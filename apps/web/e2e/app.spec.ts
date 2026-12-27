@@ -68,7 +68,7 @@ test("dataset provenance view shows licence, units and ingestion runs", async ({
   expect(dataset).toBeDefined();
   if (!dataset) return;
   await page.goto("/datasets");
-  await page.getByRole("link", { name: new RegExp(dataset.title) }).click();
+  await page.getByRole("link", { name: dataset.title }).click();
   await expect(page.getByRole("region", { name: "Source & licence" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Variables and units" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Ingestion" })).toBeVisible();

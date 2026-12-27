@@ -85,15 +85,19 @@ test("2D to 3D switch keeps the selected district and reports the published surf
 }) => {
   test.skip(isMobile, "3D switch is checked on desktop");
   const status = await terrainStatus();
-  await page.goto("/map?unit=BD2003");
-  await expect(page.getByTestId("district-drawer")).toContainText("Bandarban", {
+  const districts = await publishedUnits("district");
+  const target = districts.find((d) => d.code === "BD2003") ?? districts[0];
+  expect(target).toBeDefined();
+  if (!target) return;
+  await page.goto(`/map?unit=${encodeURIComponent(target.code)}`);
+  await expect(page.getByTestId("district-drawer")).toContainText(target.name_en, {
     timeout: 15_000,
   });
   const to3dStarted = Date.now();
   await page.getByRole("radio", { name: "3D" }).click();
   await expect(page).toHaveURL(/mode=3d/);
   await expect(page.getByRole("radio", { name: "3D" })).toBeChecked();
-  await expect(page.getByTestId("district-drawer")).toContainText("Bandarban");
+  await expect(page.getByTestId("district-drawer")).toContainText(target.name_en);
   await expect(page.getByTestId("terrain-surface")).toHaveAttribute("data-surface", status.surface);
   await expect(page.getByTestId("cesium-map")).toBeVisible({ timeout: 20_000 });
   if (status.surface === "dem" || status.surface === "preview") {
@@ -112,8 +116,8 @@ test("2D to 3D switch keeps the selected district and reports the published surf
   const to2dStarted = Date.now();
   await page.getByRole("radio", { name: "2D" }).click();
   await expect(page).not.toHaveURL(/mode=3d/);
-  await expect(page).toHaveURL(/unit=BD2003/);
-  await expect(page.getByTestId("district-drawer")).toContainText("Bandarban");
+  await expect(page).toHaveURL(new RegExp(`unit=${target.code}`));
+  await expect(page.getByTestId("district-drawer")).toContainText(target.name_en);
   await expect(page.getByTestId("maplibre-map")).toBeVisible({
     timeout: 20_000,
   });
@@ -126,7 +130,7 @@ test("2D to 3D switch keeps the selected district and reports the published surf
     expect(terrainTileRequests).toBeGreaterThan(0);
   }
   console.log(
-    `PERF viewpoint=BD2003 surface=${status.surface} 2d_to_3d_ms=${to3dMs} 3d_to_2d_ms=${to2dMs} terrain_tile_requests=${terrainTileRequests}`,
+    `PERF viewpoint=${target.code} surface=${status.surface} 2d_to_3d_ms=${to3dMs} 3d_to_2d_ms=${to2dMs} terrain_tile_requests=${terrainTileRequests}`,
   );
 });
 
@@ -403,6 +407,10 @@ test("Cesium renders and decodes published Bandarban terrain tiles", async ({
 
 test("missing terrain tiles fall back to the labelled ellipsoid", async ({ page, isMobile }) => {
   test.skip(isMobile, "3D fallback is checked on desktop");
+  const districts = await publishedUnits("district");
+  const target = districts.find((d) => d.code === "BD2003") ?? districts[0];
+  expect(target).toBeDefined();
+  if (!target) return;
   await page.route("**/api/v1/spatial/terrain/status", async (route) => {
     await route.fulfill({
       status: 200,
@@ -428,12 +436,12 @@ test("missing terrain tiles fall back to the labelled ellipsoid", async ({ page,
       }),
     });
   });
-  await page.goto("/map?unit=BD2003&mode=3d");
+  await page.goto(`/map?unit=${encodeURIComponent(target.code)}&mode=3d`);
   await expect(page.getByTestId("cesium-map")).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId("cesium-map")).toHaveAttribute("data-terrain-state", "error", {
     timeout: 20_000,
   });
-  await expect(page.getByTestId("district-drawer")).toContainText("Bandarban");
+  await expect(page.getByTestId("district-drawer")).toContainText(target.name_en);
 });
 
 test("public terrain tile routes remain 404", async () => {
