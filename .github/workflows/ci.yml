@@ -125,8 +125,9 @@ jobs:
       - name: pip-audit (API, scientific package)
         run: |
           for d in services/api models; do
+            # CVE-2026-137940: unpatched PIL.ImageMath divide-overflow; ImageMath is never imported (see docs/SECURITY.md).
             (cd "$d" && uv export --frozen --no-emit-project -q > "$RUNNER_TEMP/reqs.txt" \
-              && uvx pip-audit --strict --disable-pip -r "$RUNNER_TEMP/reqs.txt")
+              && uvx pip-audit --strict --disable-pip --ignore-vuln CVE-2026-137940 -r "$RUNNER_TEMP/reqs.txt")
           done
       - name: npm audit (production dependencies)
         working-directory: apps/web

@@ -92,7 +92,7 @@ openapi-check: openapi ## Fail if the committed API contract or generated types 
 	git diff --exit-code -- apps/web/src/lib/api/generated
 
 audit: ## Dependency vulnerability audit (Python + npm); reports only, changes nothing
-	cd services/api && uv export --frozen --no-emit-project -q > .audit-reqs.txt && uvx pip-audit --strict --disable-pip -r .audit-reqs.txt; s=$$?; rm -f .audit-reqs.txt; exit $$s
+	cd services/api && uv export --frozen --no-emit-project -q > .audit-reqs.txt && uvx pip-audit --strict --disable-pip --ignore-vuln CVE-2026-137940 -r .audit-reqs.txt; s=$$?; rm -f .audit-reqs.txt; exit $$s
 	cd models && uv export --frozen --no-emit-project -q > .audit-reqs.txt && uvx pip-audit --strict --disable-pip -r .audit-reqs.txt; s=$$?; rm -f .audit-reqs.txt; exit $$s
 	cd apps/web && npm audit --omit=dev --audit-level=moderate
 	@echo "--- full npm report incl. dev tooling (informational; see docs/SECURITY.md) ---"

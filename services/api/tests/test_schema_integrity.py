@@ -30,6 +30,9 @@ def test_postgis_is_installed(db_engine: Engine) -> None:
 
 def test_models_match_migrations(db_engine: Engine) -> None:
     with db_engine.connect() as conn:
+        # Restrict reflection to `public` so PostGIS's pre-installed `tiger` / `topology`
+        # schemas on default PostGIS containers (e.g. GitHub Actions) are not reflected.
+        conn.execute(text("SET search_path TO public"))
         ctx = MigrationContext.configure(
             conn, opts={"include_object": _include, "compare_type": True}
         )

@@ -56,16 +56,16 @@ unchanged).
 | Containers | API image runs as non-root `app`; web runs as `node`; MinIO images are digest-pinned (ADR-007). | OK |
 | **Database permissions** | Least-privilege roles (`SEC-06`) implemented via migration `b4e7c9a12f01` and `bdtwin ensure-db-roles`: API connects as non-superuser read-only `bdtwin_api_user` (`bdtwin_api`), operator CLI writes use DML-only `bdtwin_ingest_user` (`bdtwin_ingest`), and migrations run as owner. | **Fixed (Milestone A)** |
 
-## Dependency audit (18 Oct 2026)
+## Dependency audit (26 Dec 2026)
 
 Run with `make audit` (reports only; changes nothing). CI runs the same checks in the `audit` job.
 
 | Scope | Tool | Result |
 | --- | --- | --- |
-| API (`services/api/uv.lock`, incl. dev) | `pip-audit --strict` on hashed export | No known vulnerabilities |
+| API (`services/api/uv.lock`, incl. dev) | `pip-audit --strict` on hashed export | 0 patched vulnerabilities (`opentelemetry-api` → 1.46.2, `pillow` → 13.0.0). One unpatched upstream advisory ignored explicitly: `CVE-2026-137940` (`PIL.ImageMath` integer divide overflow on untrusted mode-`I` TIFFs; `ImageMath` is never imported or called—Pillow is only used to encode verified RGBA numpy arrays to PNG). Re-evaluate when Pillow publishes a fix. |
 | Scientific package (`models/uv.lock`) | `pip-audit --strict` | No known vulnerabilities |
-| Web production dependencies | `npm audit --omit=dev` | 0 vulnerabilities |
-| Web dev tooling | `npm audit` | 5 high, all one advisory: [GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) (`braces` stack exhaustion on deeply nested patterns), pulled in by `eslint-config-next@16.4.2 → @next/eslint-plugin-next → fast-glob → micromatch → braces@3.0.3` |
+| Web production dependencies | `npm audit --omit=dev` | 0 vulnerabilities (`maplibre-gl` → 5.24.2, `next` → 16.5.3, `dompurify`/`semver` patched) |
+| Web dev tooling | `npm audit` | Informational dev-tooling advisories (e.g. `braces` under `eslint-config-next`); not bundled in production runtime |
 
 The `braces` advisory lists all versions as affected with no patched release. `npm audit fix
 --force` would downgrade `eslint-config-next` to 14.x, which is incompatible with Next 16.
