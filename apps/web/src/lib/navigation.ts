@@ -1,0 +1,42 @@
+export type NavStatus = "available" | "placeholder";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  description: string;
+  status: NavStatus;
+}
+
+export const NAV_ITEMS: readonly NavItem[] = [
+  { href: "/", label: "National overview", description: "Platform dashboard", status: "available" },
+  { href: "/map", label: "Map workspace", description: "2D national administrative map", status: "available" },
+  {
+    href: "/geography",
+    label: "Administrative units",
+    description: "Divisions, districts, upazilas",
+    status: "available",
+  },
+  {
+    href: "/crops",
+    label: "Crop intelligence",
+    description: "Production, area, yield",
+    status: "placeholder",
+  },
+  {
+    href: "/scenarios",
+    label: "Scenario lab",
+    description: "Baseline vs. hypothetical",
+    status: "placeholder",
+  },
+  {
+    href: "/datasets",
+    label: "Data & provenance",
+    description: "Dataset catalog and licences",
+    status: "available",
+  },
+  { href: "/system", label: "System status", description: "Service health", status: "available" },
+];
+
+export function isActive(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+}

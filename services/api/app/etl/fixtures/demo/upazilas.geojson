@@ -1,0 +1,285 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A1-1",
+    "name": "DEMO Upazila A1-1",
+    "parent": "DEMO-A1"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       88.5,
+       21.5
+      ],
+      [
+       89.5,
+       21.5
+      ],
+      [
+       89.5,
+       23.5
+      ],
+      [
+       88.5,
+       23.5
+      ],
+      [
+       88.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A1-2",
+    "name": "DEMO Upazila A1-2",
+    "parent": "DEMO-A1"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       89.5,
+       21.5
+      ],
+      [
+       90.5,
+       21.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       89.5,
+       23.5
+      ],
+      [
+       89.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A2-1",
+    "name": "DEMO Upazila A2-1",
+    "parent": "DEMO-A2"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       88.5,
+       23.5
+      ],
+      [
+       89.5,
+       23.5
+      ],
+      [
+       89.5,
+       25.5
+      ],
+      [
+       88.5,
+       25.5
+      ],
+      [
+       88.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A2-2",
+    "name": "DEMO Upazila A2-2",
+    "parent": "DEMO-A2"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       89.5,
+       23.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       90.5,
+       25.5
+      ],
+      [
+       89.5,
+       25.5
+      ],
+      [
+       89.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B1-1",
+    "name": "DEMO Upazila B1-1",
+    "parent": "DEMO-B1"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       90.5,
+       21.5
+      ],
+      [
+       91.5,
+       21.5
+      ],
+      [
+       91.5,
+       23.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       90.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B1-2",
+    "name": "DEMO Upazila B1-2",
+    "parent": "DEMO-B1"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       91.5,
+       21.5
+      ],
+      [
+       92.5,
+       21.5
+      ],
+      [
+       92.5,
+       23.5
+      ],
+      [
+       91.5,
+       23.5
+      ],
+      [
+       91.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B2-1",
+    "name": "DEMO Upazila B2-1",
+    "parent": "DEMO-B2"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       90.5,
+       23.5
+      ],
+      [
+       91.5,
+       23.5
+      ],
+      [
+       91.5,
+       25.5
+      ],
+      [
+       90.5,
+       25.5
+      ],
+      [
+       90.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B2-2",
+    "name": "DEMO Upazila B2-2",
+    "parent": "DEMO-B2"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       91.5,
+       23.5
+      ],
+      [
+       92.5,
+       23.5
+      ],
+      [
+       92.5,
+       25.5
+      ],
+      [
+       91.5,
+       25.5
+      ],
+      [
+       91.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

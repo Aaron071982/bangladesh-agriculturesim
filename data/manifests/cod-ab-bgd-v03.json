@@ -1,0 +1,103 @@
+{
+  "is_demo": false,
+  "source": {
+    "slug": "hdx-cod-ab-bgd",
+    "name": "Humanitarian Data Exchange — COD-AB Bangladesh",
+    "publisher": "OCHA Field Information Services Section (FISS)",
+    "homepage_url": "https://data.humdata.org/dataset/cod-ab-bgd",
+    "description": "Common Operational Dataset — Administrative Boundaries (COD-AB) for Bangladesh, compiled by OCHA FISS from Bangladesh Bureau of Statistics (BBS) sources."
+  },
+  "dataset": {
+    "slug": "cod-ab-bgd",
+    "title": "Bangladesh - Subnational Administrative Boundaries",
+    "description": "COD-AB version 03. Administrative levels 1–3 (8 divisions, 64 districts, 507 upazilas and city corporations). ADM0 is not imported. The 600-feature metropolitan-thana layer and ADM4 are labelled non-COD by the publisher and are not imported.",
+    "version": "v03-20260126",
+    "source_url": "https://data.humdata.org/dataset/cod-ab-bgd",
+    "accessed_at": "2026-10-19T02:24:32Z",
+    "license_name": "Creative Commons Attribution for Intergovernmental Organisations 3.0 (CC BY-IGO 3.0)",
+    "license_url": "https://creativecommons.org/licenses/by/3.0/igo/legalcode",
+    "license_status": "verified",
+    "license_verified_by": "Aaron",
+    "license_verified_at": "2026-10-19T02:24:32Z",
+    "citation": "Bangladesh Bureau of Statistics (BBS) / OCHA Field Information Services Section (FISS), Bangladesh - Subnational Administrative Boundaries, COD-AB version 03 (resource dated 2026-01-26), accessed 2026-10-19 via the Humanitarian Data Exchange. Licensed under CC BY-IGO 3.0.",
+    "geographic_coverage": "Bangladesh, national",
+    "temporal_coverage_start": "2023-05-21",
+    "temporal_coverage_end": null,
+    "quality_notes": "Source-stated counts: ADM1 8, ADM2 64, ADM3 507 (publisher: 495 upazilas + 12 city corporations). The source has no type field distinguishing city corporations; ADM3 is labelled 'Upazila or city corporation' in the platform. No Bangla names are present in this release; none are generated. Source caveat: boundary alignments follow BBS updates as of March 2025. The admin0 property iso3 is 'BDG' (expected BGD); that anomaly is recorded and not corrected. Historical English spellings (e.g. Barisal, Chittagong) are loaded as aliases from bgd_adminpoints.geojson (valid_on 2020-11-13). This dataset is not government-certified by this platform."
+  },
+  "governance": {
+    "source_organization": "Bangladesh Bureau of Statistics (BBS); compiled by OCHA FISS",
+    "publication_date": "2026-01-26",
+    "license_evidence": "../raw/cod-ab-bgd/v03-20260126/evidence/cc-by-igo-3.0-legalcode.html",
+    "attribution": "Administrative boundaries: Bangladesh Bureau of Statistics (BBS) / OCHA FISS, COD-AB version 03. Licensed under CC BY-IGO 3.0.",
+    "commercial_use": "permitted",
+    "redistribution": "conditional",
+    "access_classification": "open",
+    "crs": "EPSG:4326 (CRS84)",
+    "intended_uses": "Geographical visualization, administrative navigation and unit selection. Internal operational display.",
+    "prohibited_uses": "Legal cadastral survey; engineering-grade analysis; presentation as government-certified boundaries; public tile publication until a steward grants approved_public."
+  },
+  "boundary_version": {
+    "code": "cod-ab-bgd-v03",
+    "name": "COD-AB Bangladesh v03 (resource 2026-01-26)",
+    "description": "OCHA COD-AB version 03. Source valid_on 2023-05-21; HDX resource last modified 2026-01-26. Internal display only until public approval is recorded.",
+    "valid_from": "2023-05-21",
+    "valid_to": null,
+    "set_default": true
+  },
+  "archive": "../raw/cod-ab-bgd/v03-20260126/source/bgd_admin_boundaries.geojson.zip",
+  "code_system": "ocha_pcode",
+  "layers": [
+    {
+      "level": "division",
+      "path": "bgd_admin1.geojson",
+      "code_field": "adm1_pcode",
+      "name_en_field": "adm1_name",
+      "area_field": "area_sqkm",
+      "valid_on_field": "valid_on",
+      "expected_count": 8
+    },
+    {
+      "level": "district",
+      "path": "bgd_admin2.geojson",
+      "code_field": "adm2_pcode",
+      "name_en_field": "adm2_name",
+      "parent_code_field": "adm1_pcode",
+      "area_field": "area_sqkm",
+      "valid_on_field": "valid_on",
+      "expected_count": 64
+    },
+    {
+      "level": "upazila",
+      "path": "bgd_admin3.geojson",
+      "code_field": "adm3_pcode",
+      "name_en_field": "adm3_name",
+      "parent_code_field": "adm2_pcode",
+      "area_field": "area_sqkm",
+      "valid_on_field": "valid_on",
+      "expected_count": 507
+    }
+  ],
+  "aliases": [
+    {
+      "path": "bgd_adminpoints.geojson",
+      "code_fields": {
+        "division": "adm1_pcode",
+        "district": "adm2_pcode",
+        "upazila": "adm3_pcode"
+      },
+      "level_field": "admin_level",
+      "name_field": "name",
+      "lang": "en",
+      "alias_type": "historical",
+      "valid_on_field": "valid_on",
+      "source_note": "Older English spellings from the COD-AB adminpoints gazetteer layer (valid_on 2020-11-13). ADM4 points are ignored."
+    }
+  ],
+  "qa": {
+    "child_outside_parent_ratio": 0.001,
+    "sibling_overlap_m2": 10000,
+    "parent_gap_ratio": 0.001,
+    "area_mismatch_ratio": 0.01
+  }
+}

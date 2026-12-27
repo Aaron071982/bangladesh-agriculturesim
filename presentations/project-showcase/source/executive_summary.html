@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Executive summary — Bangladesh National Agricultural Digital Twin</title>
+<style>
+@page { size: A4; margin: 14mm 15mm; }
+body { font-family: Carlito, Calibri, Arial, sans-serif; color: #1B2433; font-size: 10.4pt; line-height: 1.38; margin: 0; }
+h1 { font-family: Caladea, Cambria, Georgia, serif; color: #14213D; font-size: 20pt; margin: 0 0 2px; }
+.sub { color: #1E7F74; font-weight: bold; font-size: 10pt; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+.meta { color: #6B7686; font-size: 9pt; margin-bottom: 10px; }
+h2 { font-size: 11.5pt; color: #1F4D3A; margin: 11px 0 3px; }
+p { margin: 0 0 5px; } ul { margin: 2px 0 4px; padding-left: 17px; } li { margin-bottom: 2px; }
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 6px 0 2px; }
+.box { background: #F1F5F3; padding: 6px 8px; } .box b { font-size: 16pt; font-family: Caladea, Cambria, serif; display: block; }
+.g b { color: #1F4D3A; } .r b { color: #B5543A; } .box span { font-size: 8.6pt; }
+.note { font-size: 8.6pt; color: #6B7686; margin-top: 10px; border-top: 1px solid #D5DCD8; padding-top: 5px; }
+</style></head><body>
+<div class="sub">Executive summary</div>
+<h1>Bangladesh National Agricultural Digital Twin</h1>
+<div class="meta">A geographic foundation for national agricultural intelligence, simulation and decision support · Evidence as of 31 October 2026 · Internal localhost build</div>
+
+<h2>Project objective</h2>
+<p>Build a national, spatially explicit decision-support platform for Bangladesh's agricultural system, in which geography, land, water, climate, crops, markets and public finance share one map, one set of administrative codes and one provenance standard. Planners should eventually be able to compare interventions, with uncertainty shown, before committing resources.</p>
+
+<h2>Current capabilities (implemented and tested on localhost)</h2>
+<ul>
+<li><b>National interactive map</b> (MapLibre) with the full COD-AB v03 administrative hierarchy: 8 divisions, 64 districts and 507 upazilas, with source codes, parents, children and provenance.</li>
+<li><b>Search and selection</b> by name, historical alias or source code; district drawer, upazila drill-down and shareable URL views.</li>
+<li><b>Reference layers:</b> ESA WorldCover 10 m 2021 land cover and the HydroRIVERS v1 river network (25,341 reaches), each with legend, attribution and limitations. Internal publication only.</li>
+<li><b>Real 3D terrain for Bandarban</b> (CesiumJS) from two Copernicus GLO-30 cells: an immutable 755-tile release with datum conversion checked to 4.8 mm. Desktop only; one district.</li>
+<li><b>Engineering platform:</b> FastAPI + PostgreSQL/PostGIS, checksummed and licence-gated ingestion, audience-gated tiles, and a fail-closed data volume. Tests: 168 API, 55 web unit, 24 production browser and 7 scientific-package tests passed.</li>
+</ul>
+<div class="grid">
+<div class="box g"><b>45</b><span>of 144 requirements implemented</span></div>
+<div class="box g"><b>42</b><span>with passing automated tests</span></div>
+<div class="box r"><b>0</b><span>scientifically validated</span></div>
+<div class="box r"><b>No</b><span>legal approval (GOV-01 blocked)</span></div>
+<div class="box r"><b>No</b><span>government certification</span></div>
+<div class="box r"><b>No</b><span>public deployment</span></div>
+</div>
+
+<h2>Practical value today</h2>
+<p>A shared, provenance-tracked geographic frame for briefings, orientation, survey and data-collection planning, landscape context (land cover and rivers), and hill-terrain communication in Bandarban. It also works as a demonstrator and reference architecture for how national agricultural information could be organised and governed. It does not yet hold agricultural observations, forecasts or scenarios.</p>
+
+<h2>Long-term vision</h2>
+<p>Eleven further functional areas build on this foundation in gated phases: crop production (Phase 3), economics, finance and markets (Phase 4), climate, water, land and soil (Phase 5), and a policy laboratory with food security, simulation and decision support (Phase 6), followed by a pilot (Phase 7). Each requires verified data, model cards, time-aware backtesting and explicit uncertainty. Correlation is never presented as a causal policy effect.</p>
+
+<h2>Immediate next milestones</h2>
+<ul>
+<li>Rebuild the production image so tests run against the latest fixes; run a live screen-reader check.</li>
+<li>Stage 2D-D: acquire and process the 25 remaining Copernicus land cells (about 2.56 GiB) for national terrain, once credentials and machine resources allow.</li>
+<li>Phase 0: produce a verified data-source inventory; choose the pilot crop and 2–4 pilot districts.</li>
+<li>Obtain legal review (GOV-01) and an approved basemap (GEO-09); commission independent terrain validation (GEO-12).</li>
+</ul>
+<div class="note">Implemented ≠ tested ≠ scientifically validated ≠ legally approved ≠ government-certified ≠ publicly deployed. WorldCover is not a crop map; HydroRIVERS is not a hydrological model; Copernicus GLO-30 is a surface model, not bare earth. Sources: docs/REQUIREMENTS_MATRIX.md, PHASE_2_COMPLETION.md, DEMO_FEATURE_STATUS.md, NATIONAL_TERRAIN_RESEARCH.md. Full evidence: evidence/Evidence_Register.md.</div>
+</body></html>

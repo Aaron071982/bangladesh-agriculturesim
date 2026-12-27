@@ -1,0 +1,47 @@
+# Secrets / local env
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Data (never commit raw or processed datasets; only small licensed fixtures)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+*.egg-info/
+.audit-reqs.txt
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+blob-report/
+.playwright-browsers/
+apps/web/public/cesium/
+
+# Local demo host Next.js launcher & temporary captures
+.demo-web-dev.pid
+.demo-web-dev.log
+.tmp-*.png
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json

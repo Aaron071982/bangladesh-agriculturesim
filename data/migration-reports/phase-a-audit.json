@@ -1,0 +1,67 @@
+{
+  "phase": "A-B audit",
+  "generated_at": "2026-10-25T16:05:00Z",
+  "repository": "/Users/aaron/Desktop/bangladesh-agriculture",
+  "git": {
+    "working_tree": "untracked / no commit requested",
+    "commits_created": false
+  },
+  "internal_volume": {
+    "mount": "/",
+    "size": "228Gi",
+    "avail_before": "3.3Gi",
+    "avail_after_cache_cleanup": "3.8Gi",
+    "target_15_to_20_gib": false,
+    "measured_command": "df -h /"
+  },
+  "external_volume": {
+    "volume_name": "2TB",
+    "mount_point": "/Volumes/2TB",
+    "device_node": "/dev/disk6s2",
+    "volume_uuid": "EEE2F25F-3236-361A-B097-6FFF7AF72E97",
+    "partition_uuid": "7FE43FA5-D37A-438F-8D39-07C37B3EAC4D",
+    "filesystem": "Journaled HFS+",
+    "protocol": "USB",
+    "device_model_expected": "BUP Slim",
+    "solid_state": "Info not available",
+    "disk_size_bytes": 2000053862400,
+    "volume_used_bytes": 7093809152,
+    "volume_free_bytes": 1992960053248,
+    "write_status": "hung on mkdir/write; destination tree not created"
+  },
+  "classification": {
+    "immutable_source": [
+      "data/raw/copernicus-dem-glo30",
+      "data/raw/worldcover",
+      "data/raw/hydrorivers",
+      "data/raw/cod-ab-bgd",
+      "data/manifests"
+    ],
+    "derived": ["data/processed"],
+    "runtime_state_do_not_migrate": [
+      "Docker Desktop Linux disk image",
+      "Compose volumes pgdata and miniodata",
+      "active PostgreSQL / PostGIS",
+      "MinIO objects",
+      ".env credentials"
+    ],
+    "disposable_regenerable": [
+      "apps/web/.next",
+      "apps/web/playwright-report",
+      "apps/web/test-results",
+      "**/__pycache__",
+      ".pytest_cache"
+    ]
+  },
+  "sizes_bytes_approx": {
+    "data": 1073741824,
+    "data/raw": 1046478848,
+    "data/processed": 1887436,
+    "data/manifests": 12288,
+    "apps/web/.next": 482344960,
+    "apps/web/node_modules": 796917760,
+    "services/api/.venv": 330301440
+  },
+  "copy_status": "not_started",
+  "originals_deleted": false
+}

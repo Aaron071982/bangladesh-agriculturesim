@@ -1,0 +1,74 @@
+{
+  "is_demo": false,
+  "source": {
+    "slug": "REPLACE-publisher-slug",
+    "name": "REPLACE: source/portal name",
+    "publisher": "REPLACE: publishing organisation",
+    "homepage_url": null,
+    "description": null
+  },
+  "dataset": {
+    "slug": "REPLACE-dataset-slug",
+    "title": "REPLACE: dataset title exactly as published",
+    "description": null,
+    "version": "REPLACE: release identifier/date",
+    "source_url": null,
+    "accessed_at": "REPLACE: e.g. 2026-10-18T00:00:00Z",
+    "license_name": "REPLACE: licence name as stated by the publisher",
+    "license_url": null,
+    "license_status": "unverified",
+    "license_verified_by": null,
+    "license_verified_at": null,
+    "citation": "REPLACE: citation text required by the publisher",
+    "geographic_coverage": "REPLACE: e.g. Bangladesh, national",
+    "temporal_coverage_start": null,
+    "temporal_coverage_end": null,
+    "quality_notes": null
+  },
+  "governance": {
+    "source_organization": null,
+    "publication_date": null,
+    "license_evidence": null,
+    "attribution": null,
+    "commercial_use": "unknown",
+    "redistribution": "unknown",
+    "access_classification": "open",
+    "crs": "EPSG:4326",
+    "intended_uses": null,
+    "prohibited_uses": null
+  },
+  "code_system": "source_native",
+  "boundary_version": {
+    "code": "replace-version-code",
+    "name": "REPLACE: human-readable version name",
+    "description": null,
+    "valid_from": null,
+    "valid_to": null,
+    "set_default": false
+  },
+  "layers": [
+    {
+      "level": "division",
+      "path": "REPLACE-divisions.geojson",
+      "code_field": "REPLACE",
+      "name_en_field": "REPLACE",
+      "name_bn_field": null
+    },
+    {
+      "level": "district",
+      "path": "REPLACE-districts.geojson",
+      "code_field": "REPLACE",
+      "name_en_field": "REPLACE",
+      "name_bn_field": null,
+      "parent_code_field": "REPLACE: property holding the division code"
+    },
+    {
+      "level": "upazila",
+      "path": "REPLACE-upazilas.geojson",
+      "code_field": "REPLACE",
+      "name_en_field": "REPLACE",
+      "name_bn_field": null,
+      "parent_code_field": "REPLACE: property holding the district code"
+    }
+  ]
+}

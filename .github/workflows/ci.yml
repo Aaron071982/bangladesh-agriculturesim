@@ -1,0 +1,235 @@
+# Continuous integration. Uses only throwaway credentials that exist for the lifetime of a job;
+# no repository secrets are read, so the workflow is safe for pull requests from forks.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22.23"
+  UV_VERSION: "0.12.23"
+  PYTHON_VERSION: "3.12"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  web:
+    name: Web · lint, typecheck, unit tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  api:
+    name: API · ruff, mypy, unit + integration tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: imresamu/postgis:16-3.5
+        env:
+          # Test-only credentials for an ephemeral container; not a secret.
+          POSTGRES_USER: bdtwin_ci
+          POSTGRES_PASSWORD: bdtwin_ci_only
+          POSTGRES_DB: bdtwin_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bdtwin_ci -d bdtwin_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://bdtwin_ci:bdtwin_ci_only@localhost:5432/bdtwin_test
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy app tests
+      # Integration tests fail (never skip) if the database is unreachable.
+      - run: uv run pytest -ra --junitxml=test-results/junit.xml
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-test-results
+          path: services/api/test-results
+          retention-days: 7
+
+  contract:
+    name: API contract · OpenAPI schema and generated types up to date
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci
+        working-directory: apps/web
+      - run: (cd services/api && uv sync --frozen)
+      - name: Regenerate and diff
+        run: |
+          make openapi-check \
+            || { echo "::error::API contract drift - run 'make openapi' and commit the result"; exit 1; }
+
+  audit:
+    name: Dependency audit (production dependencies block; dev tooling reported)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: pip-audit (API, scientific package)
+        run: |
+          for d in services/api models; do
+            (cd "$d" && uv export --frozen --no-emit-project -q > "$RUNNER_TEMP/reqs.txt" \
+              && uvx pip-audit --strict --disable-pip -r "$RUNNER_TEMP/reqs.txt")
+          done
+      - name: npm audit (production dependencies)
+        working-directory: apps/web
+        run: npm audit --omit=dev --audit-level=moderate
+      - name: npm audit (including dev tooling; informational)
+        working-directory: apps/web
+        run: npm audit || echo "::warning::dev-dependency advisories present; see docs/SECURITY.md"
+
+  models:
+    name: Scientific package · ruff, mypy, tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: models
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: models/uv.lock
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy bdtwin_models tests
+      - run: uv run pytest -ra
+
+  e2e:
+    name: E2E · Playwright (production build, desktop + mobile)
+    needs: [web, api]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: imresamu/postgis:16-3.5
+        env:
+          # Test-only credentials for an ephemeral container; not a secret.
+          POSTGRES_USER: bdtwin_ci
+          POSTGRES_PASSWORD: bdtwin_ci_only
+          POSTGRES_DB: bdtwin_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U bdtwin_ci -d bdtwin_test"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://bdtwin_ci:bdtwin_ci_only@localhost:5432/bdtwin_test
+      REDIS_URL: redis://localhost:6379/0
+      # Object storage is deliberately not configured; readiness reports it as not_configured.
+      APP_ENV: test
+      LOG_FORMAT: json
+      CORS_ORIGINS: http://127.0.0.1:3100
+      E2E_API_URL: http://127.0.0.1:8000
+      API_INTERNAL_URL: http://127.0.0.1:8000
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          python-version: ${{ env.PYTHON_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: services/api/uv.lock
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Start API (migrate, seed synthetic DEMO grid, serve)
+        working-directory: services/api
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          uv run bdtwin seed-demo
+          nohup uv run uvicorn app.main:create_app --factory \
+            --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+
+      - name: Install web dependencies and Chromium
+        working-directory: apps/web
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Build web (production)
+        working-directory: apps/web
+        run: npm run build
+      - name: Playwright
+        working-directory: apps/web
+        run: npm run test:e2e
+
+      - if: failure()
+        run: cat "$RUNNER_TEMP/api.log"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

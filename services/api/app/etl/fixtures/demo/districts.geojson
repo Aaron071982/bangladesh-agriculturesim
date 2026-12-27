@@ -1,0 +1,145 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A1",
+    "name": "DEMO District A1",
+    "parent": "DEMO-A"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       88.5,
+       21.5
+      ],
+      [
+       90.5,
+       21.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       88.5,
+       23.5
+      ],
+      [
+       88.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-A2",
+    "name": "DEMO District A2",
+    "parent": "DEMO-A"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       88.5,
+       23.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       90.5,
+       25.5
+      ],
+      [
+       88.5,
+       25.5
+      ],
+      [
+       88.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B1",
+    "name": "DEMO District B1",
+    "parent": "DEMO-B"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       90.5,
+       21.5
+      ],
+      [
+       92.5,
+       21.5
+      ],
+      [
+       92.5,
+       23.5
+      ],
+      [
+       90.5,
+       23.5
+      ],
+      [
+       90.5,
+       21.5
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "code": "DEMO-B2",
+    "name": "DEMO District B2",
+    "parent": "DEMO-B"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       90.5,
+       23.5
+      ],
+      [
+       92.5,
+       23.5
+      ],
+      [
+       92.5,
+       25.5
+      ],
+      [
+       90.5,
+       25.5
+      ],
+      [
+       90.5,
+       23.5
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

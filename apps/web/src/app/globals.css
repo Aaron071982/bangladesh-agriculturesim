@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Design tokens. Primary green follows the Bangladesh national flag (#006A4E); the flag red is
+   reserved for alerts. All text/background pairs below meet WCAG 2.1 AA contrast. */
+@theme {
+  --color-brand-50: #e8f4ef;
+  --color-brand-100: #c7e4d7;
+  --color-brand-600: #00805d;
+  --color-brand-700: #006a4e;
+  --color-brand-800: #00543e;
+  --color-brand-900: #003b2c;
+  --color-alert-600: #c8102e;
+
+  --font-sans:
+    "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans Bengali", "Helvetica Neue", Arial,
+    sans-serif;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-brand-600);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

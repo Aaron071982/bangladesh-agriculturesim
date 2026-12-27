@@ -1,0 +1,214 @@
+# Local development stack. Requires a `.env` file (copy `.env.example`).
+# All published ports bind to 127.0.0.1 only.
+name: bdtwin
+
+x-api-env: &api-env
+  APP_ENV: ${APP_ENV:-development}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  LOG_FORMAT: ${LOG_FORMAT:-json}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}
+  TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@db:5432/${POSTGRES_DB:?}_test
+  REDIS_URL: redis://redis:6379/0
+  OBJECT_STORAGE_ENDPOINT: http://minio:9000
+  OBJECT_STORAGE_ACCESS_KEY: ${MINIO_ROOT_USER:?}
+  OBJECT_STORAGE_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?}
+  OBJECT_STORAGE_BUCKET: ${MINIO_BUCKET:-bdtwin-artifacts}
+  DATA_ROOT: /data
+  DATA_VOLUME_UUID: ${DATA_VOLUME_UUID:-}
+  CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+  # Local stack = internal deployment: serves layers approved for internal display.
+  # The application default (unset) is `public`, the most restrictive audience.
+  SPATIAL_AUDIENCE: ${SPATIAL_AUDIENCE:-internal}
+  # Optional. Empty by default so localhost Compose keeps working. When set, the
+  # API requires Authorization: Bearer <token> on spatial, geography and catalog
+  # routes. Pass the same value to the web service so the server-side hop can
+  # attach it. Never use a NEXT_PUBLIC_* variable.
+  INTERNAL_ACCESS_TOKEN: ${INTERNAL_ACCESS_TOKEN:-}
+  CDSE_USERNAME: ${CDSE_USERNAME:-}
+  CDSE_PASSWORD: ${CDSE_PASSWORD:-}
+
+services:
+  db:
+    image: ${POSTGIS_IMAGE:-imresamu/postgis:16-3.5}
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_API_USER: ${POSTGRES_API_USER:-bdtwin_api_user}
+      POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:-}
+      POSTGRES_INGEST_USER: ${POSTGRES_INGEST_USER:-bdtwin_ingest_user}
+      POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:-}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: ${MINIO_IMAGE:?}
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+
+  # One-shot: create the artifact bucket. The image has no shell, so credentials are passed via
+  # MC_HOST_<alias>; it retries until MinIO accepts connections.
+  minio-init:
+    image: ${MINIO_CLIENT_IMAGE:?}
+    command: ["mb", "--ignore-existing", "local/${MINIO_BUCKET:-bdtwin-artifacts}"]
+    environment:
+      MC_HOST_local: http://${MINIO_ROOT_USER:?}:${MINIO_ROOT_PASSWORD:?}@minio:9000
+    depends_on:
+      minio:
+        condition: service_started
+    restart: on-failure:20
+
+  migrate:
+    build:
+      context: ./services/api
+      dockerfile: ../../infra/docker/api.Dockerfile
+      target: dev
+    image: bdtwin-api:dev
+    command: ["sh", "-c", "alembic upgrade head && bdtwin geo sync-layers && bdtwin ensure-db-roles"]
+    environment:
+      <<: *api-env
+      POSTGRES_API_USER: ${POSTGRES_API_USER:-bdtwin_api_user}
+      POSTGRES_API_PASSWORD: ${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}
+      POSTGRES_INGEST_USER: ${POSTGRES_INGEST_USER:-bdtwin_ingest_user}
+      POSTGRES_INGEST_PASSWORD: ${POSTGRES_INGEST_PASSWORD:?Run 'make env' or set POSTGRES_INGEST_PASSWORD in .env}
+    volumes:
+      - ./services/api/app:/app/app
+      - ./services/api/alembic:/app/alembic
+      - ./services/api/pyproject.toml:/app/pyproject.toml:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: bdtwin-api:dev
+    command:
+      - uvicorn
+      - app.main:create_app
+      - --factory
+      - --host=0.0.0.0
+      - --port=8000
+      - --reload
+      - --reload-dir=/app/app
+    environment:
+      <<: *api-env
+      # Least-privilege runtime connection: SELECT-only role (SEC-06).
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_API_USER:-bdtwin_api_user}:${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
+      # Operator CLI write commands use the DML-only ingest role (no DDL, no DELETE).
+      INGEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_INGEST_USER:-bdtwin_ingest_user}:${POSTGRES_INGEST_PASSWORD:?Run 'make env' or set POSTGRES_INGEST_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - ./services/api/app:/app/app
+      - ./services/api/tests:/app/tests
+      - ./services/api/alembic:/app/alembic
+      - ./services/api/pyproject.toml:/app/pyproject.toml:ro
+      # Parent mount keeps .volume-identity.json visible at /data. Raw and
+      # manifests are remounted read-only so ingestion cannot mutate sources.
+      - ${HOST_DATA_ROOT:-./data}:/data
+      - ${HOST_DATA_ROOT:-./data}/raw:/data/raw:ro
+      - ${HOST_DATA_ROOT:-./data}/manifests:/data/manifests:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health/live').status==200 else 1)"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  web:
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+      target: dev
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      INTERNAL_ACCESS_TOKEN: ${INTERNAL_ACCESS_TOKEN:-}
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    volumes:
+      - ./apps/web/src:/app/src
+      - ./apps/web/public:/app/public
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 20s
+
+  # Production standalone build of the same app. The dev `web` service freezes
+  # node_modules at image build time, so it must be rebuilt after dependency changes.
+  # Run one of the two at a time: both bind host port 3000.
+  #   docker compose --profile prod up -d --no-deps web-prod
+  web-prod:
+    profiles: ["prod"]
+    build:
+      context: ./apps/web
+      dockerfile: ../../infra/docker/web.Dockerfile
+      target: prod
+    image: bdtwin-web:prod
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      INTERNAL_ACCESS_TOKEN: ${INTERNAL_ACCESS_TOKEN:-}
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 10s
+      retries: 18
+      start_period: 10s
+
+volumes:
+  pgdata:
+  miniodata:
