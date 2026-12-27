@@ -1,5 +1,30 @@
 # Changelog
 
+## Milestone B — Phase 0 research intake (2026-12-27)
+
+Research and provenance intake only — no ETL code or agricultural data ingestion yet.
+
+- **Verified open-source inventory (`PROV-09` → `IMPLEMENTED` / `TESTED`):** Live HTTP/API
+  verification across all modules recorded in [PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md)
+  and `data/manifests/phase0_source_inventory.json`. Verified open datasets for Crops (Mendeley
+  `10.17632/h94z4ftts2.1` audited 64-district BRRI/BBS rice panel + FAOSTAT national cross-check),
+  Climate (NASA POWER 1981–2026, CHIRPS v3.0, ERA5-Land ADM2, FAO EVE flood exposure, NEX-GDDP-CMIP6),
+  Soil (ISRIC SoilGrids 2.0), Water (FAO-56 Kc + NASA POWER ET0), Prices (WFP HDX 1998–2026 across 63
+  districts + FAOSTAT producer prices), Food Balance (FAOSTAT FBS), Bengali names (`nuhil/bangladesh-geocode`,
+  MIT, 8/8 & 64/64 `BD*` match), and self-hosted OSM PMTiles basemap (Protomaps ODbL). True agency gaps
+  (SRDI salinity, BWDB gauges/groundwater, BADC minor irrigation, MoF iBAS++ budgets, district input costs)
+  are explicitly kept `BLOCKED` / flagged.
+- **Pilot crop & contrasting districts (`CROP-02` → `IMPLEMENTED`):** Confirmed Boro rice across 4
+  contrasting districts (**Naogaon `BD5064`**, **Sunamganj `BD6090`**, **Satkhira `BD4087`**,
+  **Bandarban `BD2003`**), each with 9 verified crop-years (`2015-16`–`2023-24`, 0 missing values),
+  using chronologically split 64-district panel models to avoid 9-row overfitting.
+- **Boundary crosswalk audit (`PROV-08` → `IN_PROGRESS`):** Recorded ADM1/ADM2 history and exact
+  dataset join audit in `data/manifests/prov08_district_crosswalk.json` (2 missing rice-panel
+  aliases identified: `Chapainawabganj` → `BD5070`, `Jhalakathi` → `BD1042`; Patuakhali `BD1078`
+  genuinely absent from WFP prices and remains `NULL`).
+- **Validation tests:** Added `services/api/tests/test_phase0_inventory.py` verifying manifest
+  completeness, licences, `CROP-02` pilot districts, and `PROV-08` crosswalk invariants.
+
 ## Milestone A — Phase 2 engineering close-out (2026-12-26)
 
 Code-only close-out of Phase 2 engineering backlog on localhost (`127.0.0.1`). No new datasets

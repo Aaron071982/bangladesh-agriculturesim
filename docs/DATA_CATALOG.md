@@ -44,23 +44,25 @@ See [SPATIAL_DATASETS.md](SPATIAL_DATASETS.md) for checksums and licence evidenc
 
 ## Source / data gap checklist
 
-None of the following has been verified by this project. URLs and licence terms must be checked
-by a data steward before any import; entries are candidates from the blueprint, not facts.
+Updated 27 December 2026 after **Phase 0 Research Intake (Milestone B)**. See
+[PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md) and
+`data/manifests/phase0_source_inventory.json` for full live-verified URLs, licences, periods,
+and limitations. Legal review (`GOV-01`) remains open for all external sources.
 
-| # | Need | Candidate source(s) | Status | Blocking |
+| # | Need | Verified / Candidate Source(s) | Status (27 Dec 2026) | Blocking |
 | --- | --- | --- | --- | --- |
-| 1 | Admin boundaries: divisions, 64 districts, upazilas | OCHA/HDX COD-AB Bangladesh; BBS; geoBoundaries | **Not verified** — licence, release date, P-code scheme, attribution wording | Real map, district selection |
-| 2 | Bengali unit names | Same as #1 or BBS | Not verified | `name_bn` column |
-| 3 | Crop area, production, yield by district & season | BBS Yearbook of Agricultural Statistics; DAE | Not verified — access method, licence, machine-readable form | Phase 2 |
-| 4 | Pilot crop + districts | Blueprint recommends Boro rice, 2–4 districts | Decision pending | Phase 2 scope |
-| 5 | Climate: rainfall, temperature | BMD; NASA POWER; ERA5-Land; CHIRPS | Not verified | Phase 2/4 |
-| 6 | Soil, salinity, land suitability | SRDI; BARC | Not verified | Phase 4 |
-| 7 | Flood / water | BWDB; FFWC | Not verified | Phase 4 |
-| 8 | Prices | DAM; Bangladesh Bank | Not verified | Phase 3 |
-| 9 | International crop series for cross-check | FAOSTAT; World Bank | Not verified | Phase 2 validation |
-| 10 | Basemap tiles for MapLibre | Self-hosted OSM-derived tiles or a provider whose terms permit government use | Not chosen | Phase 2 map |
-| 11 | Boundary crosswalks between releases | Depends on #1 | Not started | Time series across boundary changes |
-| 12 | Elevation / terrain for optional 3D view | Copernicus DEM GLO-30 (CDSE, COP-DEM-GLO-30-F, CCM registration) | Catalogue enumerated; **download blocked** (no CDSE/CCM credentials) | GEO-12. Ellipsoid fallback in CesiumJS. Not scientifically validated |
+| 1 | Admin boundaries: divisions, 64 districts, upazilas | OCHA/HDX COD-AB Bangladesh v03 (`CC BY-IGO 3.0`) | **Ingested (`approved_internal`)**; not government-certified | `GOV-01` for public use |
+| 2 | Bengali unit names | `nuhil/bangladesh-geocode` (MIT, 8/8 div & 64/64 dist `BD*` match) | **Verified open (community MIT)**; not BBS-signed; internal-only | Ready for Milestone C (`A11Y-04`) |
+| 3 | Crop area, production, yield by district & season | Mendeley `10.17632/h94z4ftts2.1` (`CC BY 4.0`, audited BRRI/BBS 64 districts × Aus/Aman/Boro, 2015–16 to 2023–24) | **Verified open** (HTTP 200; upstream BRRI PDF HTTP 200); internal-only pending `GOV-01` | Ready for Milestone C (`CROP-03/04`) |
+| 4 | Pilot crop + districts | Boro rice in Naogaon (`BD5064`), Sunamganj (`BD6090`), Satkhira (`BD4087`), Bandarban (`BD2003`) | **Decided (`CROP-02`)** — 9 verified seasons each | Unblocked for Milestone C |
+| 5 | Climate: rainfall, temperature, solar, RH, wind | NASA POWER API v2 (1981–2026, NASA Open Data), CHIRPS v3.0 (CC BY 4.0), ERA5-Land ADM2 (Copernicus C3S) | **Verified open** (live HTTP 200) | Ready for Milestone C (`ENV-01`) & D (`WATER-01/02`) |
+| 6 | Soil, salinity, land suitability | ISRIC SoilGrids 2.0 (CC BY 4.0, 250 m COGs); **SRDI salinity** (agency gap) | Soil properties **verified open**; **coastal salinity (ECe) remains BLOCKED** on SRDI agreement | `LAND-02` (salinity), `ENV-05` |
+| 7 | Flood / water | FAO EVE Flood Exposure ADM2 (HDX CC BY 4.0); **BWDB gauges & BADC minor irrigation** (agency gap) | Satellite flood exposure **verified open**; **river flows / groundwater remain BLOCKED** on BWDB/BADC | `WATER-04`, `WATER-05` |
+| 8 | Prices & budgets | WFP Food Prices BGD (HDX CC BY-IGO, 1998–2026, 63 districts retail/wholesale) + FAOSTAT Producer Prices (ADM0); **MoF iBAS++ budgets** (agency gap) | Market & national producer prices **verified open**; **input costs & MoF budgets remain agency gaps** | `ECON-02`, `FIN-01` |
+| 9 | International crop & food balance cross-check | FAOSTAT Crops/Livestock (1961–2024, HDX CC BY-IGO) + FAOSTAT Food Balance Sheets (Asia Bulk) | **Verified open** (live HTTP 200) | Ready for Milestone C (`CROP-05`) & E (`FOOD-01`) |
+| 10 | Basemap tiles for MapLibre | Protomaps OSM PMTiles Bangladesh extract (`ODbL 1.0`, self-hosted internal-only) | **Verified open** (`20261227.pmtiles`); `GEO-09` stays open pending government approval | Ready for Milestone C internal basemap |
+| 11 | Boundary crosswalks between releases | `data/manifests/prov08_district_crosswalk.json` (ADM2 stable since 1984; 2 missing aliases identified) | **Audited (`PROV-08` `IN_PROGRESS`)** | DB alias migration in Milestone C |
+| 12 | Elevation / terrain for optional 3D view | Copernicus DEM GLO-30 (CDSE, COP-DEM-GLO-30-F, CCM registration) | Bandarban pilot live (`bandarban-2024-1-v2`); remaining 25 cells wait on CDSE credentials & calm host | Stage 2D-D side track |
 
 ## Boundary manifest template
 

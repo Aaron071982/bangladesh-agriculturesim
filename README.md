@@ -64,6 +64,7 @@ Full instructions, including running services outside Docker: [docs/DEVELOPMENT.
 - [docs/API.md](docs/API.md) — endpoints, envelopes, error codes
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, commands, testing, boundary import
 - [docs/DATA_CATALOG.md](docs/DATA_CATALOG.md) — dataset contract and source/gap checklist
+- [docs/PHASE_0_SOURCE_INVENTORY.md](docs/PHASE_0_SOURCE_INVENTORY.md) — Phase 0 live-verified source inventory, `CROP-02` pilot decision, and `PROV-08` crosswalk audit
 - [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md) — model card requirements (no models yet)
 - [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md) — explicit assumptions
 - [docs/ROADMAP.md](docs/ROADMAP.md) — milestones and dependencies

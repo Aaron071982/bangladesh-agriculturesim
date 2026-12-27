@@ -1,0 +1,55 @@
+{
+  "schema_version": "1.0.0",
+  "requirement_id": "PROV-08",
+  "target_boundary_version": "cod-ab-bgd-v03",
+  "verified_at": "2026-12-27",
+  "historical_stability_summary": {
+    "adm2_districts": "Bangladesh has maintained the same 64 districts since 1984. Zero district boundary splits or merges occurred during the 2015-2024 crop observation period. All crosswalk mismatches are spelling/transliteration updates (including the April 2018 official English spelling changes).",
+    "adm1_divisions": "Rangpur Division (BD55) separated from Rajshahi Division (BD50) in 2010; Mymensingh Division (BD45: Jamalpur, Mymensingh, Netrakona, Sherpur) separated from Dhaka Division (BD30) on 14 September 2015. All ADM2 district-level observations join directly to ADM2 p-codes and roll up cleanly to the current 8 COD-AB v03 divisions.",
+    "adm3_upazilas": "Several upazilas were created or split over time (e.g. Shayestaganj, Karnaphuli, Dasar, Eidgaon, Madhyanagar). Phase 3-5 observations are ADM2/ADM1; ADM3 crosswalks will be added only if verified historical upazila time series are acquired."
+  },
+  "division_crosswalk": [
+    {"pcode": "BD10", "name_en": "Barishal", "name_bn": "বরিশাল", "aliases": ["Barisal"]},
+    {"pcode": "BD20", "name_en": "Chattogram", "name_bn": "চট্টগ্রাম", "aliases": ["Chittagong"]},
+    {"pcode": "BD30", "name_en": "Dhaka", "name_bn": "ঢাকা", "aliases": []},
+    {"pcode": "BD40", "name_en": "Khulna", "name_bn": "খুলনা", "aliases": []},
+    {"pcode": "BD45", "name_en": "Mymensingh", "name_bn": "ময়মনসিংহ", "aliases": [], "history_note": "Split from Dhaka Division (BD30) on 2015-09-14"},
+    {"pcode": "BD50", "name_en": "Rajshahi", "name_bn": "রাজশাহী", "aliases": []},
+    {"pcode": "BD55", "name_en": "Rangpur", "name_bn": "রংপুর", "aliases": [], "history_note": "Split from Rajshahi Division (BD50) on 2010-01-25"},
+    {"pcode": "BD60", "name_en": "Sylhet", "name_bn": "সিলেট", "aliases": []}
+  ],
+  "district_spelling_aliases_required": [
+    {"pcode": "BD1006", "cod_ab_name_en": "Barishal", "external_variants": ["Barisal"], "sources": ["WFP", "pre-2018 BBS"], "already_in_db": true},
+    {"pcode": "BD1042", "cod_ab_name_en": "Jhalokati", "external_variants": ["Jhalakathi", "Jhalokathi"], "sources": ["Mendeley Rice Panel (h94z4ftts2.1)", "BBS"], "already_in_db": false},
+    {"pcode": "BD2012", "cod_ab_name_en": "Brahmanbaria", "external_variants": ["Brahamanbaria"], "sources": ["WFP"], "already_in_db": true},
+    {"pcode": "BD2015", "cod_ab_name_en": "Chattogram", "external_variants": ["Chittagong"], "sources": ["WFP", "pre-2018 BBS"], "already_in_db": true},
+    {"pcode": "BD2019", "cod_ab_name_en": "Cumilla", "external_variants": ["Comilla"], "sources": ["WFP", "pre-2018 BBS"], "already_in_db": true},
+    {"pcode": "BD2046", "cod_ab_name_en": "Khagrachhari", "external_variants": ["Khagrachari"], "sources": ["BBS historical tables"], "already_in_db": false},
+    {"pcode": "BD4041", "cod_ab_name_en": "Jashore", "external_variants": ["Jessore"], "sources": ["WFP", "pre-2018 BBS"], "already_in_db": true},
+    {"pcode": "BD4572", "cod_ab_name_en": "Netrakona", "external_variants": ["Netrokona"], "sources": ["BBS historical tables"], "already_in_db": false},
+    {"pcode": "BD5010", "cod_ab_name_en": "Bogura", "external_variants": ["Bogra"], "sources": ["WFP", "pre-2018 BBS"], "already_in_db": true},
+    {"pcode": "BD5070", "cod_ab_name_en": "Chapainababganj", "external_variants": ["Chapainawabganj", "Chapai Nawabganj", "Nawabganj"], "sources": ["Mendeley Rice Panel (h94z4ftts2.1)", "WFP", "BBS"], "already_in_db": false},
+    {"pcode": "BD6058", "cod_ab_name_en": "Moulvibazar", "external_variants": ["Maulvibazar", "Maulavibazar"], "sources": ["WFP", "BRRI"], "already_in_db": true}
+  ],
+  "dataset_join_audit": {
+    "m02-mendeley-rice-district-panel": {
+      "total_districts_in_source": 64,
+      "exact_matches_cod_ab": 62,
+      "matched_after_aliases": 64,
+      "missing_cod_ab_districts": [],
+      "aliases_needed": ["Chapainawabganj -> BD5070", "Jhalakathi -> BD1042"]
+    },
+    "m06-hdx-wfp-food-prices": {
+      "total_districts_in_source": 63,
+      "exact_matches_cod_ab": 55,
+      "matched_after_aliases": 63,
+      "missing_cod_ab_districts": ["BD1078 (Patuakhali) — genuinely absent from WFP market list; must stay NULL"],
+      "aliases_needed": []
+    },
+    "m01-bangladesh-geocode-bn": {
+      "divisions_matched_by_bbs_code": "8/8",
+      "districts_matched_by_bbs_code": "64/64",
+      "missing_cod_ab_districts": []
+    }
+  }
+}

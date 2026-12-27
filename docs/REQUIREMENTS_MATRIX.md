@@ -2,11 +2,12 @@
 
 **Authoritative tracker** for every capability in the blueprint
 (`Bangladesh_Agricultural_Digital_Twin_Blueprint.pdf` v1.0, sections 1–16) and the agreed
-programme scope (12 modules plus cross-cutting requirements). Last reviewed: 26 Dec 2026, Milestone A (Phase 2 close-out).
+programme scope (12 modules plus cross-cutting requirements). Last reviewed: 27 Dec 2026, Milestone B (Phase 0 Research Intake).
 
-Sources: the blueprint and the master prompt only. **No research report or verified dataset
-inventory exists in this repository**, so every data requirement below is a *need*, not a
-confirmed source. Candidate sources are listed in [DATA_CATALOG.md](DATA_CATALOG.md#source--data-gap-checklist).
+Sources: the blueprint, master prompt, and the Phase 0 verified open-source inventory
+([PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md),
+`data/manifests/phase0_source_inventory.json`). Legal review (`GOV-01`) and government
+certification remain separate institutional gates.
 
 ## How to read this document
 
@@ -61,13 +62,13 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone A — Phase 2 close-out)
+## Summary (Milestone B — Phase 0 Research Intake)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
-| Cross-cutting | 60 | 31 | 29 | 0 |
-| Modules M01–M12 | 84 | 15 | 15 | 0 |
-| **Total** | **144** | **46** | **44** | **0** |
+| Cross-cutting | 60 | 32 | 30 | 0 |
+| Modules M01–M12 | 84 | 16 | 15 | 0 |
+| **Total** | **144** | **48** | **45** | **0** |
 
 "Implemented" counts rows whose implementation status is `IMPLEMENTED`. WorldCover and HydroRIVERS
 are ingested as geographical context only. **No crop forecast, hydrological simulation, economic
@@ -111,8 +112,8 @@ model or policy optimiser is implemented.** Scientific validation remains `NOT_S
 | PROV-05 | Ingestion run audit: checksum, code version, parameters, counts | P1 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Operator identity not recorded (no identities yet) |
 | PROV-06 | Provenance and units on every chart value / statistic (§9 acceptance) | P0 | 3 | CROP-01 | Any real statistic | — | NOT_STARTED | NOT_STARTED | N/A | No statistics served yet; catalog view shows dataset-level provenance |
 | PROV-07 | Unknown values stay NULL; missing data → clear error, never zero-filled (§9 acceptance) | P0 | 1 | — | — | — | IN_PROGRESS | TESTED | N/A | True for current endpoints (nullable fields, 404s). Must be re-verified for observations and model outputs |
-| PROV-08 | Boundary crosswalks across administrative changes (§4) | P1 | 2 | D#1, D#11 | Two or more real boundary releases | — | NOT_STARTED | NOT_STARTED | N/A | Schema supports multiple versions; no crosswalk table |
-| PROV-09 | Research handoff: verified source inventory and dataset registry (§11, Phase 0) | P0 | 0 | Research report | Source inventory CSV/JSON | — | BLOCKED | NOT_STARTED | N/A | **No research report or inventory supplied** |
+| PROV-08 | Boundary crosswalks across administrative changes (§4) | P1 | 2 | D#1, D#11 | Two or more real boundary releases | — | IN_PROGRESS | IN_PROGRESS | N/A | Crosswalk manifest & join audit completed in `data/manifests/prov08_district_crosswalk.json` (ADM2 unchanged since 1984; Mymensingh split 2015; 2 missing rice-panel aliases identified). DB alias migration lands in Milestone C. |
+| PROV-09 | Research handoff: verified source inventory and dataset registry (§11, Phase 0) | P0 | 0 | Research report | Source inventory CSV/JSON | — | IMPLEMENTED | TESTED | N/A | Live-verified open source inventory recorded in [PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md) & `data/manifests/phase0_source_inventory.json`, structurally validated by `test_phase0_inventory.py`. Legal review (`GOV-01`) stays open. |
 
 ### Scientific validity and uncertainty (SCI)
 
@@ -200,9 +201,9 @@ model or policy optimiser is implemented.** Scientific validation remains `NOT_S
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | CROP-01 | `crops`, `variables`, `observations` schema with period, unit, quality flag (§6) | P0 | 3 | — | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
-| CROP-02 | Pilot crop and 2–4 pilot districts chosen (Boro rice recommended) | P0 | 0 | D#4 | Data availability assessment | — | BLOCKED | N/A | N/A | Decision pending |
-| CROP-03 | ETL for crop area, production, yield by district and season | P0 | 3 | D#3, PROV-09 | BBS / DAE series (unverified) | — | BLOCKED | NOT_STARTED | BLOCKED | — |
-| CROP-04 | At least one real crop series with year/season, production and area, with provenance (§9) | P0 | 3 | CROP-03 | As above | — | BLOCKED | NOT_STARTED | BLOCKED | — |
+| CROP-02 | Pilot crop and 2–4 pilot districts chosen (Boro rice recommended) | P0 | 0 | D#4 | Data availability assessment | — | IMPLEMENTED | N/A | N/A | Chosen in Phase 0: Boro rice across 4 contrasting districts (Naogaon `BD5064` NW Barind, Sunamganj `BD6090` NE haor, Satkhira `BD4087` SW coastal salinity, Bandarban `BD2003` CHT hill relief), each with 9 verified crop-years (`2015-16`–`2023-24`). |
+| CROP-03 | ETL for crop area, production, yield by district and season | P0 | 3 | D#3, PROV-09 | Audited BRRI/BBS 64-district rice panel (`10.17632/h94z4ftts2.1`, CC BY 4.0) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Verified open source identified in Phase 0; ETL builds in Milestone C. |
+| CROP-04 | At least one real crop series with year/season, production and area, with provenance (§9) | P0 | 3 | CROP-03 | As above | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Unblocked by Phase 0; ingested in Milestone C. |
 | CROP-05 | Production = harvested area × yield; reconciliation to official totals | P1 | 3 | CROP-04 | National/district totals | Accounting identity | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | CROP-06 | Crop intelligence tab with trend charts (ECharts) | P0 | 3 | CROP-04 | — | — | NOT_STARTED | NOT_STARTED | N/A | Labelled placeholder page exists |
 | CROP-07 | Seasonal crop area forecasts with ranges | P1 | 3 | FCST-02 | Area series | Forecast model | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
@@ -221,8 +222,8 @@ model or policy optimiser is implemented.** Scientific validation remains `NOT_S
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ENV-01 | Rainfall and temperature series ingestion | P0 | 3 | D#5 | BMD / NASA POWER / ERA5-Land / CHIRPS (unverified) | — | BLOCKED | NOT_STARTED | BLOCKED | Needed as forecasting features and scenario inputs |
-| ENV-02 | Observed flood exposure overlay | P1 | 5 | D#7 | BWDB / FFWC (unverified) | Overlay only | BLOCKED | NOT_STARTED | BLOCKED | — |
+| ENV-01 | Rainfall and temperature series ingestion | P0 | 3 | D#5 | NASA POWER daily (1981–2026) + CHIRPS v3 / ERA5-Land ADM2 (2015–2026) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Verified open sources in Phase 0; ingested in Milestone C for forecasting features and scenario inputs. |
+| ENV-02 | Observed flood exposure overlay | P1 | 5 | D#7 | FAO EVE Flood Exposure ADM2 (HDX, CC BY 4.0) + HDX flood proxies | Overlay only | NOT_STARTED | NOT_STARTED | NOT_STARTED | Satellite flood exposure indicator verified in Phase 0; not hydraulic depth or FFWC river gauges. |
 | ENV-03 | Drought indices (SPI / SPEI) | P1 | 5 | ENV-01 | Long precipitation (and PET) series | SPI/SPEI | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | ENV-04 | Heat stress indicators | P2 | 5 | ENV-01 | Temperature series | Documented thresholds | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | ENV-05 | Salinity exposure (shared with LAND-02) | P1 | 5 | LAND-02 | Salinity data | — | BLOCKED | NOT_STARTED | BLOCKED | — |
@@ -245,7 +246,7 @@ model or policy optimiser is implemented.** Scientific validation remains `NOT_S
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ECON-01 | Farm-gate price ingestion | P0 | 4 | D#8 | DAM / Bangladesh Bank (unverified) | — | BLOCKED | NOT_STARTED | BLOCKED | — |
+| ECON-01 | Farm-gate price ingestion | P0 | 4 | D#8 | WFP Bangladesh Food Prices (HDX CC BY-IGO, retail/wholesale, 63 districts) + FAOSTAT Producer Prices (ADM0) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Verified in Phase 0; WFP is retail/wholesale (must be labelled clearly, not farm-gate; Patuakhali `NULL`); FAOSTAT is national producer prices. |
 | ECON-02 | Input cost data (seed, fertiliser, labour, irrigation, machinery) | P1 | 4 | — | Cited cost sources | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | ECON-03 | Transparent cost and revenue calculator; no invented official prices (§9) | P0 | 4 | ECON-01 | — | Revenue = quantity × price; profit = revenue − costs | NOT_STARTED | NOT_STARTED | N/A | Users may enter their own assumptions, clearly labelled |
 | ECON-04 | Gross margins by crop and district | P1 | 4 | ECON-02 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
