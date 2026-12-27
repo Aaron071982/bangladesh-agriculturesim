@@ -65,9 +65,9 @@ dropped:
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
-| Cross-cutting | 60 | 31 | 28 | 0 |
+| Cross-cutting | 60 | 31 | 29 | 0 |
 | Modules M01–M12 | 84 | 15 | 15 | 0 |
-| **Total** | **144** | **46** | **43** | **0** |
+| **Total** | **144** | **46** | **44** | **0** |
 
 "Implemented" counts rows whose implementation status is `IMPLEMENTED`. WorldCover and HydroRIVERS
 are ingested as geographical context only. **No crop forecast, hydrological simulation, economic
@@ -88,7 +88,7 @@ model or policy optimiser is implemented.** Scientific validation remains `NOT_S
 | PLAT-05 | Typed, versioned REST API with one response envelope | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Read-only (ADR-013) |
 | PLAT-06 | Generated frontend types from OpenAPI; drift check | P1 | 1.5 | PLAT-05 | — | — | IMPLEMENTED | TESTED | N/A | Zod schemas remain hand-written but are compile-time asserted equal to the generated types |
 | PLAT-07 | Strict static checks (mypy strict, TS strict, Ruff, ESLint) | P0 | 1.5 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
-| PLAT-08 | CI pipeline (GitHub Actions) for web, api, models, DB integration, contract, audit, e2e | P0 | 1.5 | Git remote | — | — | IMPLEMENTED | NOT_STARTED | N/A | Validated with actionlint only; **never executed** because the repository has no commits or remote |
+| PLAT-08 | CI pipeline (GitHub Actions) for web, api, models, DB integration, contract, audit, e2e | P0 | 1.5 | Git remote | — | — | IMPLEMENTED | TESTED | N/A | Executed and passed all 6 jobs on GitHub Actions (`Aaron071982/bangladesh-agriculturesim`, run `52056148833`). Compose image builds remain manual/local. |
 | PLAT-09 | Deterministic e2e tests against a production build (desktop + mobile) | P1 | 1.5 | — | DEMO grid or COD-AB | — | IMPLEMENTED | TESTED | N/A | Chromium only. Rebuilt `bdtwin-web:prod` (`sha256:b1d5d173…`) passed **24 passed / 8 skipped** against live COD-AB + overlays + Bandarban 3D + read-only `bdtwin_api_user`. |
 | PLAT-10 | Reproducible dependencies (lockfiles, pinned images and actions) | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | `uv sync --frozen` / `npm ci` in CI |
 | PLAT-11 | Structured JSON logging with request IDs | P1 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | No log shipping or retention policy |
