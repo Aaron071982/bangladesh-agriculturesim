@@ -169,9 +169,7 @@ def upgrade() -> None:
     )
     op.create_index(op.f("ix_observations_admin_unit_id"), "observations", ["admin_unit_id"])
     op.create_index(op.f("ix_observations_crop_id"), "observations", ["crop_id"])
-    op.create_index(
-        "ix_observations_crop_period", "observations", ["crop_id", "period_label"]
-    )
+    op.create_index("ix_observations_crop_period", "observations", ["crop_id", "period_label"])
     op.create_index(op.f("ix_observations_dataset_id"), "observations", ["dataset_id"])
     op.create_index(
         "ix_observations_unit_var_period",
