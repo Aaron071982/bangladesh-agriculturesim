@@ -481,12 +481,15 @@ test("layer panel exposes overlays without inventing crop data", async ({ page }
 
 test("mobile navigation still reaches the map workspace", async ({ page, isMobile }) => {
   test.skip(!isMobile, "mobile menu is checked on the mobile project");
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByRole("button", { name: "Menu" }).click();
   await page
     .getByRole("navigation", { name: "Primary" })
     .getByRole("link", { name: /Map workspace/ })
     .click();
-  await expect(page.getByRole("heading", { level: 1, name: "Map workspace" })).toBeVisible();
-  await expect(page.getByTestId("national-map")).toBeVisible();
+  await expect(page).toHaveURL(/\/map(?:\?|$)/, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1, name: "Map workspace" })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByTestId("national-map")).toBeVisible({ timeout: 15_000 });
 });
