@@ -1,5 +1,43 @@
 # Changelog
 
+## Milestone E — Phase 6 policy laboratory, food balance, RBAC & audit trail (2026-12-28)
+
+Full end-to-end delivery of Phase 6 on localhost (`127.0.0.1`) completing all 6 core intelligence
+modules while preserving strict read-only `bdtwin_api_user` isolation (`SEC-06`), RBAC persona
+enforcement (`SEC-08`), append-only audit logging (`AUD-01`), and scientific honesty
+(`SCIENTIFICALLY_VALIDATED = 0`, `supports_causal_claims = false`, `GOV-01 = BLOCKED`).
+
+- **Schema, append-only audit & least-privilege writes (`SIM-01`, `AUD-01`, `SEC-06`):**
+  - Alembic revision `e7a1c4b89f23` creates `food_balance_records`, `scenarios`, `simulation_runs`,
+    `simulation_outputs` (with strict 80%/95% uncertainty & `data_nature = 'scenario'` check
+    constraints), and `audit_events` protected by PostgreSQL trigger
+    `audit_events_immutable_trigger` (`BEFORE UPDATE OR DELETE`) plus `REVOKE UPDATE, DELETE`
+    from `bdtwin_ingest`.
+  - All `GET` routes continue executing under strictly read-only `bdtwin_api_user`; authenticated
+    scenario write routes use `WriteDbSession` (`INGEST_DATABASE_URL`) and enforce persona RBAC
+    (`public_viewer` denied `403`, optional strict Bearer enforcement via `SCENARIO_AUTH_REQUIRED`).
+- **FAOSTAT Bangladesh Food Balance Sheets (`FOOD-01/02/03`):**
+  - Acquired `FoodBalanceSheets_E_Asia.zip` (`CC BY-IGO 3.0`, SHA-256 checksummed on 2 TB drive)
+    and ingested **150** annual rows (`2010–2024`) across **10** major Bangladesh staple commodity
+    groups via `bdtwin ingest-food-balance` (production, imports, exports, domestic supply,
+    `kg/cap/yr`, `kcal/cap/d`, Self-Sufficiency Ratio, and Import Dependency Ratio).
+- **Deterministic 10-stage simulation engine & Redis async worker (`SIM-02..07`, `PLAT-13`, `REPRO-01/02`):**
+  - Built pure scientific simulator in `bdtwin_models.simulation` & `app/services/simulation_engine.py`
+    coupling BRRI/BBS crop baselines, FAO-56 water demand, FAO-33 water/heat response, user-assumed
+    farm economics & fiscal subsidy outlays (`FIN-04`), and FAOSTAT national rice food-balance
+    propagation with 1,000-draw seeded Monte Carlo 80%/95% uncertainty intervals.
+  - Added Redis-backed background worker `bdtwin-worker-1` (`bdtwin run-worker`) in
+    `docker-compose.yml` consuming `bdtwin:scenario_jobs`.
+- **Interactive UIs & Policy Brief Exports (`/scenarios`, `/food-security`, `/reports/scenario/[runId]`, `/`):**
+  - Built [ScenarioLabWorkspace.tsx](apps/web/src/features/scenarios/ScenarioLabWorkspace.tsx) with
+    3 policy presets, 64-district/National selector, climate/water/subsidy sliders, deterministic
+    seed control, async Redis worker execution & polling, ECharts water & cross-sector trade-off
+    charts, 10-metric uncertainty table, saved runs history, and printable PDF/Markdown policy
+    brief exports (`DSS-05`, `GOV-04`).
+  - Built [FoodSecurityWorkspace.tsx](apps/web/src/features/food-security/FoodSecurityWorkspace.tsx)
+    and updated `/` National Overview so all 6 agricultural intelligence cards are live (0
+    remaining placeholders on live stack).
+
 ## Milestone D — Phases 4 & 5 economics, finance, water, climate & soil (2026-12-27)
 
 Full end-to-end delivery of Phases 4 and 5 on localhost (`127.0.0.1`) with all raw & processed

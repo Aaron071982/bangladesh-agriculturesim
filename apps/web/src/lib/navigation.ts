@@ -35,10 +35,16 @@ export const NAV_ITEMS: readonly NavItem[] = [
     status: "available",
   },
   {
+    href: "/food-security",
+    label: "Food security",
+    description: "FAOSTAT national food balance & SSR",
+    status: "available",
+  },
+  {
     href: "/scenarios",
     label: "Scenario lab",
-    description: "Baseline vs. hypothetical",
-    status: "placeholder",
+    description: "Policy simulation & trade-off briefs",
+    status: "available",
   },
   {
     href: "/datasets",

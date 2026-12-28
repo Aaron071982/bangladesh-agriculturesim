@@ -11,7 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { locale, setLocale, t } = useLocale();
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col overflow-x-clip">
       <a
         href="#main-content"
         className="sr-only z-50 bg-white px-4 py-2 text-brand-800 focus:not-sr-only focus:fixed focus:left-2 focus:top-2"

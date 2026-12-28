@@ -22,6 +22,7 @@ else:
 os.environ.setdefault("LOG_FORMAT", "console")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 # Tests construct settings explicitly; ignore any developer .env in the working directory.
+os.environ.pop("INGEST_DATABASE_URL", None)
 os.environ.pop("REDIS_URL", None)
 os.environ.pop("OBJECT_STORAGE_ENDPOINT", None)
 # Tests run as a public deployment (the restrictive default) unless a test opts in to internal.
@@ -48,6 +49,11 @@ API_ROOT = Path(__file__).resolve().parents[1]
 DEMO_MANIFEST = API_ROOT / "app" / "etl" / "fixtures" / "demo" / "manifest.json"
 
 TABLES = [
+    "audit_events",
+    "simulation_outputs",
+    "simulation_runs",
+    "scenarios",
+    "food_balance_records",
     "soil_profiles",
     "hazard_exposure_records",
     "water_balance_records",

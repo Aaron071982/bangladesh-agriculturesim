@@ -262,3 +262,22 @@ class SuitabilityClass(StrEnum):
     MARGINAL = "marginal"
     UNSUITABLE = "unsuitable"
     INCOMPLETE_DATA = "incomplete_data"
+
+
+# --- Policy laboratory, food security, RBAC & audit (Phase 6) --------------------------------
+
+
+class UserRole(StrEnum):
+    """Blueprint §3 persona roles for role-based access control (SEC-08)."""
+
+    PUBLIC_VIEWER = "public_viewer"
+    POLICY_ANALYST = "policy_analyst"
+    DATA_STEWARD = "data_steward"
+    SYSTEM_ADMIN = "system_admin"
+
+
+class SimulationRunStatus(StrEnum):
+    QUEUED = "queued"
+    RUNNING = "running"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"

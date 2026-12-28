@@ -14,15 +14,34 @@ export const dynamic = "force-dynamic";
  * `NEXT_PUBLIC_*` is never consulted. Do not bind this process to a shared
  * network: anyone who can reach it inherits the hop token.
  */
-async function proxy(request: NextRequest, path: string[], method: "GET" | "HEAD"): Promise<Response> {
+async function proxy(
+  request: NextRequest,
+  path: string[],
+  method: "GET" | "HEAD" | "POST",
+): Promise<Response> {
+  if (method === "POST" && path[0] !== "scenarios") {
+    return Response.json(
+      {
+        error: {
+          code: "method_not_allowed",
+          message: "POST is permitted only on scenario laboratory routes.",
+          details: [],
+          request_id: null,
+        },
+      },
+      { status: 405, headers: { "Cache-Control": "private, no-store" } },
+    );
+  }
   const target = new URL(`/api/v1/${path.map(encodeURIComponent).join("/")}`, `${apiBaseUrl()}/`);
   target.search = request.nextUrl.search;
   let upstream: Response;
   try {
+    const body = method === "POST" ? await request.text() : undefined;
     upstream = await fetch(target, {
       method,
       cache: "no-store",
       headers: upstreamApiHeaders(request),
+      body,
     });
   } catch (err) {
     return Response.json(
@@ -57,4 +76,12 @@ export async function HEAD(
 ) {
   const { path } = await context.params;
   return proxy(request, path, "HEAD");
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await context.params;
+  return proxy(request, path, "POST");
 }

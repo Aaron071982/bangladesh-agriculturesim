@@ -150,6 +150,23 @@ services:
       timeout: 5s
       retries: 12
 
+  worker:
+    image: bdtwin-api:dev
+    command: ["bdtwin", "run-worker"]
+    environment:
+      <<: *api-env
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_API_USER:-bdtwin_api_user}:${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
+      INGEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_INGEST_USER:-bdtwin_ingest_user}:${POSTGRES_INGEST_PASSWORD:?Run 'make env' or set POSTGRES_INGEST_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
+    volumes:
+      - ./services/api/app:/app/app
+      - ./services/api/pyproject.toml:/app/pyproject.toml:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
   web:
     build:
       context: ./apps/web

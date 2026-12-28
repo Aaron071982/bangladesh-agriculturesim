@@ -265,6 +265,81 @@
         "title": "AliasType",
         "type": "string"
       },
+      "AuditEventOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "actor_role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "resource_type": {
+            "title": "Resource Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "occurred_at",
+          "actor_id",
+          "actor_role",
+          "action",
+          "resource_type",
+          "resource_id",
+          "request_id",
+          "details"
+        ],
+        "title": "AuditEventOut",
+        "type": "object"
+      },
       "BoundaryVersionOut": {
         "properties": {
           "code": {
@@ -1762,6 +1837,22 @@
         "title": "Envelope[EconomicsSummaryOut]",
         "type": "object"
       },
+      "Envelope_FoodBalanceSummaryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FoodBalanceSummaryOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[FoodBalanceSummaryOut]",
+        "type": "object"
+      },
       "Envelope_LivenessOut_": {
         "properties": {
           "data": {
@@ -1824,6 +1915,38 @@
           "meta"
         ],
         "title": "Envelope[ReadinessOut]",
+        "type": "object"
+      },
+      "Envelope_ScenarioCreateOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ScenarioCreateOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ScenarioCreateOut]",
+        "type": "object"
+      },
+      "Envelope_SimulationRunOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SimulationRunOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[SimulationRunOut]",
         "type": "object"
       },
       "Envelope_SourceOut_": {
@@ -2222,6 +2345,347 @@
           "note"
         ],
         "title": "FaostatReconciliationRow",
+        "type": "object"
+      },
+      "FoodBalanceRowOut": {
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "domestic_supply_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domestic Supply Kt"
+          },
+          "export_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Export Kt"
+          },
+          "food_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Kt"
+          },
+          "food_supply_kcal_capita_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Supply Kcal Capita Day"
+          },
+          "food_supply_kg_capita_yr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Supply Kg Capita Yr"
+          },
+          "import_dependency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Dependency Pct"
+          },
+          "import_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Kt"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "production_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Kt"
+          },
+          "self_sufficiency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Self Sufficiency Pct"
+          },
+          "stock_variation_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stock Variation Kt"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "item_code",
+          "item_name",
+          "year",
+          "production_kt",
+          "import_kt",
+          "export_kt",
+          "stock_variation_kt",
+          "domestic_supply_kt",
+          "food_kt",
+          "food_supply_kg_capita_yr",
+          "food_supply_kcal_capita_day",
+          "import_dependency_pct",
+          "self_sufficiency_pct",
+          "data_nature",
+          "dataset_slug",
+          "citation"
+        ],
+        "title": "FoodBalanceRowOut",
+        "type": "object"
+      },
+      "FoodBalanceSummaryOut": {
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "observed"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FoodSecurityItemSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "latest_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Year"
+          },
+          "license_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Name"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "latest_year",
+          "items",
+          "citation",
+          "license_name",
+          "data_nature",
+          "notes"
+        ],
+        "title": "FoodBalanceSummaryOut",
+        "type": "object"
+      },
+      "FoodSecurityItemSummaryOut": {
+        "properties": {
+          "domestic_supply_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domestic Supply Kt"
+          },
+          "food_supply_kcal_capita_day": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Supply Kcal Capita Day"
+          },
+          "food_supply_kg_capita_yr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Supply Kg Capita Yr"
+          },
+          "import_dependency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Dependency Pct"
+          },
+          "import_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Import Kt"
+          },
+          "item_code": {
+            "title": "Item Code",
+            "type": "string"
+          },
+          "item_name": {
+            "title": "Item Name",
+            "type": "string"
+          },
+          "latest_year": {
+            "title": "Latest Year",
+            "type": "integer"
+          },
+          "production_kt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Kt"
+          },
+          "risk_flag": {
+            "title": "Risk Flag",
+            "type": "string"
+          },
+          "self_sufficiency_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Self Sufficiency Pct"
+          }
+        },
+        "required": [
+          "item_code",
+          "item_name",
+          "latest_year",
+          "production_kt",
+          "import_kt",
+          "domestic_supply_kt",
+          "food_supply_kg_capita_yr",
+          "food_supply_kcal_capita_day",
+          "import_dependency_pct",
+          "self_sufficiency_pct",
+          "risk_flag"
+        ],
+        "title": "FoodSecurityItemSummaryOut",
         "type": "object"
       },
       "ForecastHorizonType": {
@@ -3312,6 +3776,26 @@
         "title": "PageEnvelope[AdminUnitOut]",
         "type": "object"
       },
+      "PageEnvelope_AuditEventOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEventOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PageEnvelope[AuditEventOut]",
+        "type": "object"
+      },
       "PageEnvelope_CropObservationOut_": {
         "properties": {
           "data": {
@@ -3350,6 +3834,26 @@
           "meta"
         ],
         "title": "PageEnvelope[DatasetSummaryOut]",
+        "type": "object"
+      },
+      "PageEnvelope_FoodBalanceRowOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/FoodBalanceRowOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PageEnvelope[FoodBalanceRowOut]",
         "type": "object"
       },
       "PageEnvelope_ForecastPointOut_": {
@@ -3410,6 +3914,26 @@
           "meta"
         ],
         "title": "PageEnvelope[MarketPriceOut]",
+        "type": "object"
+      },
+      "PageEnvelope_ScenarioSummaryOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ScenarioSummaryOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PageEnvelope[ScenarioSummaryOut]",
         "type": "object"
       },
       "PageEnvelope_SearchHitOut_": {
@@ -4191,6 +4715,318 @@
         "title": "ResponseMeta",
         "type": "object"
       },
+      "ScenarioCreateIn": {
+        "properties": {
+          "admin_code": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "pattern": "^[A-Za-z0-9_-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "District code (e.g. BD5064) or null for national scope",
+            "title": "Admin Code"
+          },
+          "crop_code": {
+            "default": "rice_boro",
+            "maxLength": 64,
+            "pattern": "^[a-z0-9_]+$",
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 1500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "$ref": "#/components/schemas/ScenarioParametersIn"
+          },
+          "run_immediately": {
+            "default": true,
+            "title": "Run Immediately",
+            "type": "boolean"
+          },
+          "seed": {
+            "default": 20261228,
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Seed",
+            "type": "integer"
+          },
+          "target_period_label": {
+            "default": "2026-27",
+            "maxLength": 32,
+            "pattern": "^20(2[5-9]|3[0-4])-(2[6-9]|3[0-5])$",
+            "title": "Target Period Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioCreateIn",
+        "type": "object"
+      },
+      "ScenarioCreateOut": {
+        "properties": {
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationRunOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/ScenarioSummaryOut"
+          }
+        },
+        "required": [
+          "scenario",
+          "run"
+        ],
+        "title": "ScenarioCreateOut",
+        "type": "object"
+      },
+      "ScenarioParametersIn": {
+        "properties": {
+          "baseline_farm_gate_price_bdt_kg": {
+            "default": 32.0,
+            "maximum": 200.0,
+            "minimum": 5.0,
+            "title": "Baseline Farm Gate Price Bdt Kg",
+            "type": "number"
+          },
+          "baseline_fertilizer_cost_bdt_ha": {
+            "default": 18500.0,
+            "maximum": 200000.0,
+            "minimum": 0.0,
+            "title": "Baseline Fertilizer Cost Bdt Ha",
+            "type": "number"
+          },
+          "baseline_other_input_cost_bdt_ha": {
+            "default": 84000.0,
+            "maximum": 500000.0,
+            "minimum": 0.0,
+            "title": "Baseline Other Input Cost Bdt Ha",
+            "type": "number"
+          },
+          "farm_gate_price_shock_pct": {
+            "default": 0.0,
+            "maximum": 30.0,
+            "minimum": -30.0,
+            "title": "Farm Gate Price Shock Pct",
+            "type": "number"
+          },
+          "fertilizer_subsidy_pct": {
+            "default": 0.0,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "title": "Fertilizer Subsidy Pct",
+            "type": "number"
+          },
+          "irrigated_area_change_pct": {
+            "default": 0.0,
+            "maximum": 25.0,
+            "minimum": -25.0,
+            "title": "Irrigated Area Change Pct",
+            "type": "number"
+          },
+          "irrigation_efficiency_target": {
+            "default": 0.6,
+            "maximum": 0.85,
+            "minimum": 0.45,
+            "title": "Irrigation Efficiency Target",
+            "type": "number"
+          },
+          "rainfall_delta_pct": {
+            "default": 0.0,
+            "maximum": 40.0,
+            "minimum": -40.0,
+            "title": "Rainfall Delta Pct",
+            "type": "number"
+          },
+          "temp_delta_c": {
+            "default": 0.0,
+            "maximum": 3.5,
+            "minimum": -1.0,
+            "title": "Temp Delta C",
+            "type": "number"
+          }
+        },
+        "title": "ScenarioParametersIn",
+        "type": "object"
+      },
+      "ScenarioRunCreateIn": {
+        "properties": {
+          "seed": {
+            "default": 20261228,
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Seed",
+            "type": "integer"
+          }
+        },
+        "title": "ScenarioRunCreateIn",
+        "type": "object"
+      },
+      "ScenarioSummaryOut": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "created_role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "horizon_type": {
+            "$ref": "#/components/schemas/ForecastHorizonType"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_hypothetical": {
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "latest_run_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Run Id"
+          },
+          "latest_run_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SimulationRunStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "scope_code": {
+            "title": "Scope Code",
+            "type": "string"
+          },
+          "scope_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Name Bn"
+          },
+          "scope_name_en": {
+            "title": "Scope Name En",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "target_period_label": {
+            "title": "Target Period Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "description",
+          "scope_code",
+          "scope_name_en",
+          "scope_name_bn",
+          "crop_code",
+          "crop_name_en",
+          "target_period_label",
+          "horizon_type",
+          "parameters",
+          "assumptions",
+          "created_by",
+          "created_role",
+          "created_at",
+          "data_nature",
+          "is_hypothetical",
+          "latest_run_id",
+          "latest_run_status"
+        ],
+        "title": "ScenarioSummaryOut",
+        "type": "object"
+      },
       "SearchHitOut": {
         "properties": {
           "boundary_version": {
@@ -4266,6 +5102,371 @@
         ],
         "title": "SearchHitOut",
         "type": "object"
+      },
+      "SimulationOutputOut": {
+        "properties": {
+          "baseline_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Value"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "delta_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Pct"
+          },
+          "delta_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Value"
+          },
+          "is_hypothetical": {
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "lower_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower 80"
+          },
+          "lower_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower 95"
+          },
+          "metric_code": {
+            "title": "Metric Code",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "scenario_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Value"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper 80"
+          },
+          "upper_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper 95"
+          }
+        },
+        "required": [
+          "metric_code",
+          "metric_label",
+          "unit",
+          "baseline_value",
+          "scenario_value",
+          "delta_value",
+          "delta_pct",
+          "lower_80",
+          "upper_80",
+          "lower_95",
+          "upper_95",
+          "data_nature",
+          "is_hypothetical"
+        ],
+        "title": "SimulationOutputOut",
+        "type": "object"
+      },
+      "SimulationRunOut": {
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "code_version": {
+            "title": "Code Version",
+            "type": "string"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "scenario"
+          },
+          "dataset_checksums": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Dataset Checksums",
+            "type": "object"
+          },
+          "error_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Message"
+          },
+          "execution_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execution Ms"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "food_security_risk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Food Security Risk"
+          },
+          "horizon_type": {
+            "$ref": "#/components/schemas/ForecastHorizonType"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "is_hypothetical": {
+            "default": true,
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "model_version_slug": {
+            "title": "Model Version Slug",
+            "type": "string"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/SimulationOutputOut"
+            },
+            "title": "Outputs",
+            "type": "array"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "requested_by": {
+            "title": "Requested By",
+            "type": "string"
+          },
+          "requested_role": {
+            "$ref": "#/components/schemas/UserRole"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "integer"
+          },
+          "scenario_name": {
+            "title": "Scenario Name",
+            "type": "string"
+          },
+          "scenario_slug": {
+            "title": "Scenario Slug",
+            "type": "string"
+          },
+          "scope_code": {
+            "title": "Scope Code",
+            "type": "string"
+          },
+          "scope_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scope Name Bn"
+          },
+          "scope_name_en": {
+            "title": "Scope Name En",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SimulationRunStatus"
+          },
+          "supports_causal_claims": {
+            "default": false,
+            "title": "Supports Causal Claims",
+            "type": "boolean"
+          },
+          "target_period_label": {
+            "title": "Target Period Label",
+            "type": "string"
+          },
+          "water_balance_comparison": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Water Balance Comparison"
+          }
+        },
+        "required": [
+          "id",
+          "scenario_id",
+          "scenario_slug",
+          "scenario_name",
+          "scope_code",
+          "scope_name_en",
+          "scope_name_bn",
+          "crop_code",
+          "crop_name_en",
+          "target_period_label",
+          "horizon_type",
+          "status",
+          "seed",
+          "code_version",
+          "model_version_slug",
+          "dataset_checksums",
+          "execution_ms",
+          "started_at",
+          "finished_at",
+          "error_message",
+          "requested_by",
+          "requested_role",
+          "data_nature",
+          "is_hypothetical",
+          "supports_causal_claims",
+          "parameters",
+          "assumptions",
+          "limitations",
+          "water_balance_comparison",
+          "food_security_risk",
+          "outputs"
+        ],
+        "title": "SimulationRunOut",
+        "type": "object"
+      },
+      "SimulationRunStatus": {
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed"
+        ],
+        "title": "SimulationRunStatus",
+        "type": "string"
       },
       "SoilProfileOut": {
         "properties": {
@@ -5781,6 +6982,17 @@
         "title": "TerrainStatusOut",
         "type": "object"
       },
+      "UserRole": {
+        "description": "Blueprint \u00a73 persona roles for role-based access control (SEC-08).",
+        "enum": [
+          "public_viewer",
+          "policy_analyst",
+          "data_steward",
+          "system_admin"
+        ],
+        "title": "UserRole",
+        "type": "string"
+      },
       "VariableValueType": {
         "enum": [
           "numeric",
@@ -6875,6 +8087,96 @@
         "summary": "One unit as a GeoJSON FeatureCollection",
         "tags": [
           "administrative geography"
+        ]
+      }
+    },
+    "/api/v1/audit/events": {
+      "get": {
+        "operationId": "list_audit_events_api_v1_audit_events_get",
+        "parameters": [
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of records to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of records to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_AuditEventOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Audit Events",
+        "tags": [
+          "scenarios-food-security"
         ]
       }
     },
@@ -8111,6 +9413,211 @@
         ]
       }
     },
+    "/api/v1/food-balance": {
+      "get": {
+        "operationId": "list_food_balance_api_v1_food_balance_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "item_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Item Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2035,
+                  "minimum": 1990,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2035,
+                  "minimum": 1990,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Year"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of records to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of records to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_FoodBalanceRowOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Food Balance",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
+    "/api/v1/food-balance/summary": {
+      "get": {
+        "operationId": "get_food_balance_summary_api_v1_food_balance_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_FoodBalanceSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Food Balance Summary",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
     "/api/v1/forecasts": {
       "get": {
         "operationId": "list_forecasts_api_v1_forecasts_get",
@@ -8690,6 +10197,432 @@
         "summary": "Get District Report Markdown",
         "tags": [
           "reports"
+        ]
+      }
+    },
+    "/api/v1/scenarios": {
+      "get": {
+        "operationId": "list_scenarios_api_v1_scenarios_get",
+        "parameters": [
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of records to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of records to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_ScenarioSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Scenarios",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      },
+      "post": {
+        "operationId": "create_scenario_api_v1_scenarios_post",
+        "parameters": [
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sync",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sync",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ScenarioCreateOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Create Scenario",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
+    "/api/v1/scenarios/runs/{run_id}": {
+      "get": {
+        "operationId": "get_simulation_run_api_v1_scenarios_runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SimulationRunOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Simulation Run",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
+    "/api/v1/scenarios/runs/{run_id}/brief": {
+      "get": {
+        "operationId": "download_scenario_brief_markdown_api_v1_scenarios_runs__run_id__brief_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Download Scenario Brief Markdown",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
+    "/api/v1/scenarios/{scenario_id}/runs": {
+      "post": {
+        "operationId": "trigger_scenario_run_api_v1_scenarios__scenario_id__runs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sync",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sync",
+              "type": "boolean"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRunCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SimulationRunOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Trigger Scenario Run",
+        "tags": [
+          "scenarios-food-security"
         ]
       }
     },

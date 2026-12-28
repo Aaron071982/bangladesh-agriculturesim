@@ -48,6 +48,7 @@ from app.etl.clip import clip_polygon, unit_polygon
 from app.etl.copernicus import PILOT_DISTRICT_CODE, acquire_copernicus
 from app.etl.crops_climate import ingest_crops_and_climate
 from app.etl.economics import ingest_economics
+from app.etl.food_balance import ingest_food_balance
 from app.etl.forecasts import ingest_forecasts_artifact
 from app.etl.fsutil import AcquisitionError
 from app.etl.geocode_bn import ingest_bangla_names_and_aliases
@@ -73,6 +74,7 @@ from app.geo.demo import load_demo
 from app.geo.registry import get_layer, sync_layers
 from app.logging_config import configure_logging
 from app.main import create_app
+from app.worker.scenarios import run_worker_loop
 
 # The schema does not depend on configuration; any syntactically valid URL is enough.
 _SCHEMA_ONLY_DB_URL = "postgresql+psycopg://schema:schema@localhost:5432/schema"
@@ -489,6 +491,19 @@ def main(argv: list[str] | None = None) -> int:
     iwe.add_argument("--actor", default="bdtwin-operator")
     iwe.add_argument("--data-root", type=Path, default=None)
 
+    ifb = sub.add_parser(
+        "ingest-food-balance",
+        help="Ingest FAOSTAT Bangladesh National Food Balance Sheets (FOOD-01/02/03)",
+    )
+    ifb.add_argument("--actor", default="bdtwin-operator")
+    ifb.add_argument("--data-root", type=Path, default=None)
+
+    rw = sub.add_parser(
+        "run-worker",
+        help="Run the Redis-backed async scenario simulation worker (PLAT-13)",
+    )
+    rw.add_argument("--once", action="store_true", help="Process at most one job and exit")
+
     terr = sub.add_parser("terrain", help="Stage 2D-D terrain preparation (no bulk download)")
     tsub = terr.add_subparsers(dest="terrain_command", required=True)
     tp = tsub.add_parser("preflight", help="Resource and credential preflight (no download)")
@@ -647,6 +662,22 @@ def main(argv: list[str] | None = None) -> int:
             )
             session.commit()
         print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-food-balance":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_food_balance(session, data_root=data_root, actor=args.actor)
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "run-worker":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        processed = run_worker_loop(settings=settings, once=bool(args.once))
+        print(json.dumps({"processed": processed}, indent=2))
         return 0
     if args.command == "import-boundaries":
         return _run_import(args.manifest, args.allow_unverified_default, args.run_manifest_dir)

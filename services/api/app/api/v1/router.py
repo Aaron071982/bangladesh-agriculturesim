@@ -9,6 +9,7 @@ from app.api.v1 import (
     forecasts,
     health,
     reports,
+    scenarios,
     spatial,
     water,
 )
@@ -24,3 +25,4 @@ api_v1.include_router(forecasts.router)
 api_v1.include_router(reports.router)
 api_v1.include_router(economics.router)
 api_v1.include_router(water.router)
+api_v1.include_router(scenarios.router)

@@ -110,6 +110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Audit Events */
+        get: operations["list_audit_events_api_v1_audit_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/boundary-versions": {
         parameters: {
             query?: never;
@@ -314,6 +331,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/food-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Food Balance */
+        get: operations["list_food_balance_api_v1_food_balance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/food-balance/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Food Balance Summary */
+        get: operations["get_food_balance_summary_api_v1_food_balance_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecasts": {
         parameters: {
             query?: never;
@@ -433,6 +484,75 @@ export interface paths {
         get: operations["get_district_report_markdown_api_v1_reports_district__code__markdown_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Scenarios */
+        get: operations["list_scenarios_api_v1_scenarios_get"];
+        put?: never;
+        /** Create Scenario */
+        post: operations["create_scenario_api_v1_scenarios_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Simulation Run */
+        get: operations["get_simulation_run_api_v1_scenarios_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/runs/{run_id}/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Scenario Brief Markdown */
+        get: operations["download_scenario_brief_markdown_api_v1_scenarios_runs__run_id__brief_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/scenarios/{scenario_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Trigger Scenario Run */
+        post: operations["trigger_scenario_run_api_v1_scenarios__scenario_id__runs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -867,6 +987,31 @@ export interface components {
          * @enum {string}
          */
         AliasType: "official" | "alternate_spelling" | "historical";
+        /** AuditEventOut */
+        AuditEventOut: {
+            /** Action */
+            action: string;
+            /** Actor Id */
+            actor_id: string;
+            actor_role: components["schemas"]["UserRole"];
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            } | null;
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Request Id */
+            request_id: string | null;
+            /** Resource Id */
+            resource_id: string | null;
+            /** Resource Type */
+            resource_type: string;
+        };
         /** BoundaryVersionOut */
         BoundaryVersionOut: {
             /** Code */
@@ -1283,6 +1428,11 @@ export interface components {
             data: components["schemas"]["EconomicsSummaryOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[FoodBalanceSummaryOut] */
+        Envelope_FoodBalanceSummaryOut_: {
+            data: components["schemas"]["FoodBalanceSummaryOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[LivenessOut] */
         Envelope_LivenessOut_: {
             data: components["schemas"]["LivenessOut"];
@@ -1301,6 +1451,16 @@ export interface components {
         /** Envelope[ReadinessOut] */
         Envelope_ReadinessOut_: {
             data: components["schemas"]["ReadinessOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[ScenarioCreateOut] */
+        Envelope_ScenarioCreateOut_: {
+            data: components["schemas"]["ScenarioCreateOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[SimulationRunOut] */
+        Envelope_SimulationRunOut_: {
+            data: components["schemas"]["SimulationRunOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[SourceOut] */
@@ -1423,6 +1583,80 @@ export interface components {
             implied_milled_to_paddy_ratio: number | null;
             /** Note */
             note: string;
+        };
+        /** FoodBalanceRowOut */
+        FoodBalanceRowOut: {
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Domestic Supply Kt */
+            domestic_supply_kt: number | null;
+            /** Export Kt */
+            export_kt: number | null;
+            /** Food Kt */
+            food_kt: number | null;
+            /** Food Supply Kcal Capita Day */
+            food_supply_kcal_capita_day: number | null;
+            /** Food Supply Kg Capita Yr */
+            food_supply_kg_capita_yr: number | null;
+            /** Import Dependency Pct */
+            import_dependency_pct: number | null;
+            /** Import Kt */
+            import_kt: number | null;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Production Kt */
+            production_kt: number | null;
+            /** Self Sufficiency Pct */
+            self_sufficiency_pct: number | null;
+            /** Stock Variation Kt */
+            stock_variation_kt: number | null;
+            /** Year */
+            year: number;
+        };
+        /** FoodBalanceSummaryOut */
+        FoodBalanceSummaryOut: {
+            /** Citation */
+            citation: string | null;
+            /** @default observed */
+            data_nature: components["schemas"]["DataNature"];
+            /** Items */
+            items: components["schemas"]["FoodSecurityItemSummaryOut"][];
+            /** Latest Year */
+            latest_year: number | null;
+            /** License Name */
+            license_name: string | null;
+            /** Notes */
+            notes: string[];
+        };
+        /** FoodSecurityItemSummaryOut */
+        FoodSecurityItemSummaryOut: {
+            /** Domestic Supply Kt */
+            domestic_supply_kt: number | null;
+            /** Food Supply Kcal Capita Day */
+            food_supply_kcal_capita_day: number | null;
+            /** Food Supply Kg Capita Yr */
+            food_supply_kg_capita_yr: number | null;
+            /** Import Dependency Pct */
+            import_dependency_pct: number | null;
+            /** Import Kt */
+            import_kt: number | null;
+            /** Item Code */
+            item_code: string;
+            /** Item Name */
+            item_name: string;
+            /** Latest Year */
+            latest_year: number;
+            /** Production Kt */
+            production_kt: number | null;
+            /** Risk Flag */
+            risk_flag: string;
+            /** Self Sufficiency Pct */
+            self_sufficiency_pct: number | null;
         };
         /**
          * ForecastHorizonType
@@ -1807,6 +2041,12 @@ export interface components {
             data: components["schemas"]["AdminUnitOut"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** PageEnvelope[AuditEventOut] */
+        PageEnvelope_AuditEventOut_: {
+            /** Data */
+            data: components["schemas"]["AuditEventOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** PageEnvelope[CropObservationOut] */
         PageEnvelope_CropObservationOut_: {
             /** Data */
@@ -1817,6 +2057,12 @@ export interface components {
         PageEnvelope_DatasetSummaryOut_: {
             /** Data */
             data: components["schemas"]["DatasetSummaryOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** PageEnvelope[FoodBalanceRowOut] */
+        PageEnvelope_FoodBalanceRowOut_: {
+            /** Data */
+            data: components["schemas"]["FoodBalanceRowOut"][];
             meta: components["schemas"]["PageMeta"];
         };
         /** PageEnvelope[ForecastPointOut] */
@@ -1835,6 +2081,12 @@ export interface components {
         PageEnvelope_MarketPriceOut_: {
             /** Data */
             data: components["schemas"]["MarketPriceOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** PageEnvelope[ScenarioSummaryOut] */
+        PageEnvelope_ScenarioSummaryOut_: {
+            /** Data */
+            data: components["schemas"]["ScenarioSummaryOut"][];
             meta: components["schemas"]["PageMeta"];
         };
         /** PageEnvelope[SearchHitOut] */
@@ -2090,6 +2342,144 @@ export interface components {
             /** Request Id */
             request_id: string | null;
         };
+        /** ScenarioCreateIn */
+        ScenarioCreateIn: {
+            /**
+             * Admin Code
+             * @description District code (e.g. BD5064) or null for national scope
+             */
+            admin_code?: string | null;
+            /**
+             * Crop Code
+             * @default rice_boro
+             */
+            crop_code: string;
+            /** Description */
+            description?: string | null;
+            /** Name */
+            name: string;
+            parameters?: components["schemas"]["ScenarioParametersIn"];
+            /**
+             * Run Immediately
+             * @default true
+             */
+            run_immediately: boolean;
+            /**
+             * Seed
+             * @default 20261228
+             */
+            seed: number;
+            /**
+             * Target Period Label
+             * @default 2026-27
+             */
+            target_period_label: string;
+        };
+        /** ScenarioCreateOut */
+        ScenarioCreateOut: {
+            run: components["schemas"]["SimulationRunOut"] | null;
+            scenario: components["schemas"]["ScenarioSummaryOut"];
+        };
+        /** ScenarioParametersIn */
+        ScenarioParametersIn: {
+            /**
+             * Baseline Farm Gate Price Bdt Kg
+             * @default 32
+             */
+            baseline_farm_gate_price_bdt_kg: number;
+            /**
+             * Baseline Fertilizer Cost Bdt Ha
+             * @default 18500
+             */
+            baseline_fertilizer_cost_bdt_ha: number;
+            /**
+             * Baseline Other Input Cost Bdt Ha
+             * @default 84000
+             */
+            baseline_other_input_cost_bdt_ha: number;
+            /**
+             * Farm Gate Price Shock Pct
+             * @default 0
+             */
+            farm_gate_price_shock_pct: number;
+            /**
+             * Fertilizer Subsidy Pct
+             * @default 0
+             */
+            fertilizer_subsidy_pct: number;
+            /**
+             * Irrigated Area Change Pct
+             * @default 0
+             */
+            irrigated_area_change_pct: number;
+            /**
+             * Irrigation Efficiency Target
+             * @default 0.6
+             */
+            irrigation_efficiency_target: number;
+            /**
+             * Rainfall Delta Pct
+             * @default 0
+             */
+            rainfall_delta_pct: number;
+            /**
+             * Temp Delta C
+             * @default 0
+             */
+            temp_delta_c: number;
+        };
+        /** ScenarioRunCreateIn */
+        ScenarioRunCreateIn: {
+            /**
+             * Seed
+             * @default 20261228
+             */
+            seed: number;
+        };
+        /** ScenarioSummaryOut */
+        ScenarioSummaryOut: {
+            /** Assumptions */
+            assumptions: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            created_role: components["schemas"]["UserRole"];
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            data_nature: components["schemas"]["DataNature"];
+            /** Description */
+            description: string | null;
+            horizon_type: components["schemas"]["ForecastHorizonType"];
+            /** Id */
+            id: number;
+            /** Is Hypothetical */
+            is_hypothetical: boolean;
+            /** Latest Run Id */
+            latest_run_id: number | null;
+            latest_run_status: components["schemas"]["SimulationRunStatus"] | null;
+            /** Name */
+            name: string;
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Scope Code */
+            scope_code: string;
+            /** Scope Name Bn */
+            scope_name_bn: string | null;
+            /** Scope Name En */
+            scope_name_en: string;
+            /** Slug */
+            slug: string;
+            /** Target Period Label */
+            target_period_label: string;
+        };
         /** SearchHitOut */
         SearchHitOut: {
             /** Boundary Version */
@@ -2114,6 +2504,113 @@ export interface components {
             name_en: string;
             parent: components["schemas"]["AdminUnitRef"] | null;
         };
+        /** SimulationOutputOut */
+        SimulationOutputOut: {
+            /** Baseline Value */
+            baseline_value: number | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Delta Pct */
+            delta_pct: number | null;
+            /** Delta Value */
+            delta_value: number | null;
+            /** Is Hypothetical */
+            is_hypothetical: boolean;
+            /** Lower 80 */
+            lower_80: number | null;
+            /** Lower 95 */
+            lower_95: number | null;
+            /** Metric Code */
+            metric_code: string;
+            /** Metric Label */
+            metric_label: string;
+            /** Scenario Value */
+            scenario_value: number | null;
+            /** Unit */
+            unit: string;
+            /** Upper 80 */
+            upper_80: number | null;
+            /** Upper 95 */
+            upper_95: number | null;
+        };
+        /** SimulationRunOut */
+        SimulationRunOut: {
+            /** Assumptions */
+            assumptions: string[];
+            /** Code Version */
+            code_version: string;
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** @default scenario */
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Checksums */
+            dataset_checksums: {
+                [key: string]: string;
+            };
+            /** Error Message */
+            error_message: string | null;
+            /** Execution Ms */
+            execution_ms: number | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Food Security Risk */
+            food_security_risk: string | null;
+            horizon_type: components["schemas"]["ForecastHorizonType"];
+            /** Id */
+            id: number;
+            /**
+             * Is Hypothetical
+             * @default true
+             */
+            is_hypothetical: boolean;
+            /** Limitations */
+            limitations: string[];
+            /** Model Version Slug */
+            model_version_slug: string;
+            /** Outputs */
+            outputs: components["schemas"]["SimulationOutputOut"][];
+            /** Parameters */
+            parameters: {
+                [key: string]: unknown;
+            };
+            /** Requested By */
+            requested_by: string;
+            requested_role: components["schemas"]["UserRole"];
+            /** Scenario Id */
+            scenario_id: number;
+            /** Scenario Name */
+            scenario_name: string;
+            /** Scenario Slug */
+            scenario_slug: string;
+            /** Scope Code */
+            scope_code: string;
+            /** Scope Name Bn */
+            scope_name_bn: string | null;
+            /** Scope Name En */
+            scope_name_en: string;
+            /** Seed */
+            seed: number;
+            /** Started At */
+            started_at: string | null;
+            status: components["schemas"]["SimulationRunStatus"];
+            /**
+             * Supports Causal Claims
+             * @default false
+             */
+            supports_causal_claims: boolean;
+            /** Target Period Label */
+            target_period_label: string;
+            /** Water Balance Comparison */
+            water_balance_comparison: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * SimulationRunStatus
+         * @enum {string}
+         */
+        SimulationRunStatus: "queued" | "running" | "succeeded" | "failed";
         /** SoilProfileOut */
         SoilProfileOut: {
             /** Admin Code */
@@ -2461,6 +2958,12 @@ export interface components {
             /** Vertical Datum */
             vertical_datum: string | null;
         };
+        /**
+         * UserRole
+         * @description Blueprint §3 persona roles for role-based access control (SEC-08).
+         * @enum {string}
+         */
+        UserRole: "public_viewer" | "policy_analyst" | "data_steward" | "system_admin";
         /**
          * VariableValueType
          * @enum {string}
@@ -2903,6 +3406,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GeoJSONFeatureCollection"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_audit_events_api_v1_audit_events_get: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of records to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_AuditEventOut_"];
                 };
             };
             /** @description Bad Request */
@@ -3554,6 +4118,126 @@ export interface operations {
             };
         };
     };
+    list_food_balance_api_v1_food_balance_get: {
+        parameters: {
+            query?: {
+                item_code?: string | null;
+                start_year?: number | null;
+                end_year?: number | null;
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of records to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_FoodBalanceRowOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_food_balance_summary_api_v1_food_balance_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_FoodBalanceSummaryOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_forecasts_api_v1_forecasts_get: {
         parameters: {
             query?: {
@@ -3869,6 +4553,311 @@ export interface operations {
                 };
                 content: {
                     "text/markdown": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_scenarios_api_v1_scenarios_get: {
+        parameters: {
+            query?: {
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of records to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_ScenarioSummaryOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_scenario_api_v1_scenarios_post: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+                sync?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ScenarioCreateOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_simulation_run_api_v1_scenarios_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SimulationRunOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_scenario_brief_markdown_api_v1_scenarios_runs__run_id__brief_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    trigger_scenario_run_api_v1_scenarios__scenario_id__runs_post: {
+        parameters: {
+            query?: {
+                sync?: boolean;
+            };
+            header?: never;
+            path: {
+                scenario_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioRunCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SimulationRunOut_"];
                 };
             };
             /** @description Bad Request */

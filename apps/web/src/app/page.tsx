@@ -9,25 +9,38 @@ import {
   getAdminSummary,
   getCropSummary,
   getEconomicsSummary,
+  getFoodBalanceSummary,
   getReadiness,
   getWaterSummary,
   listDatasets,
   listForecastModels,
+  listScenarios,
 } from "@/lib/api/endpoints";
 
 export const dynamic = "force-dynamic";
 
 export default async function NationalOverviewPage() {
-  const [readiness, summary, datasets, cropSummary, models, econSummary, waterSummary] =
-    await Promise.all([
-      getReadiness(),
-      getAdminSummary(),
-      listDatasets(),
-      getCropSummary(),
-      listForecastModels(),
-      getEconomicsSummary(),
-      getWaterSummary(),
-    ]);
+  const [
+    readiness,
+    summary,
+    datasets,
+    cropSummary,
+    models,
+    econSummary,
+    waterSummary,
+    foodSummary,
+    scenariosRes,
+  ] = await Promise.all([
+    getReadiness(),
+    getAdminSummary(),
+    listDatasets(),
+    getCropSummary(),
+    listForecastModels(),
+    getEconomicsSummary(),
+    getWaterSummary(),
+    getFoodBalanceSummary(),
+    listScenarios(),
+  ]);
 
   const liveCrop = cropSummary.ok && cropSummary.data.data.national_totals_by_crop.length > 0
     ? cropSummary.data.data
@@ -39,9 +52,14 @@ export default async function NationalOverviewPage() {
   const liveWater = waterSummary.ok && waterSummary.data.data.districts_with_water_balance > 0
     ? waterSummary.data.data
     : null;
+  const liveFood = foodSummary.ok && foodSummary.data.data.items.length > 0
+    ? foodSummary.data.data
+    : null;
+  const liveScenarios = scenariosRes.ok ? scenariosRes.data.data : [];
   const riceRetail = liveEcon?.commodities.find(
     (c) => c.commodity_code === "rice_coarse" && c.price_stage === "retail",
   );
+  const riceFbs = liveFood?.items.find((i) => i.item_code === "rice_products");
 
   return (
     <>
@@ -197,18 +215,57 @@ export default async function NationalOverviewPage() {
       </div>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <PlaceholderPanel
-          title="Scenario laboratory & policy simulation"
-          plannedPhase="Phase 6 (policy laboratory)"
-          description="Baseline vs. hypothetical policy scenarios with async worker, explicit assumptions, and uncertainty."
-          requires={["Async scenario worker", "RBAC & audit trail (SEC-01..03)"]}
-        />
-        <PlaceholderPanel
-          title="National food balance sheet"
-          plannedPhase="Phase 6 (food security)"
-          description="Production, milled conversion, imports, stocks, per-capita availability & import gap."
-          requires={["Phase 6 scenario & balance sheet integration"]}
-        />
+        {liveFood ? (
+          <Card title="National food balance" badge={<DataNatureBadge nature="observed" />}>
+            <p className="text-xs text-slate-700">
+              Rice self-sufficiency ({riceFbs?.latest_year ?? liveFood.latest_year}):{" "}
+              <strong className="font-mono text-brand-800">
+                {riceFbs?.self_sufficiency_pct?.toFixed(1) ?? "—"}%
+              </strong>{" "}
+              ·{" "}
+              <strong className="font-mono">
+                {riceFbs?.food_supply_kcal_capita_day?.toFixed(0) ?? "—"} kcal/cap/d
+              </strong>
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600">
+              FAOSTAT national food balance across <strong>{liveFood.items.length}</strong> staple
+              commodity groups (production, imports, domestic supply, SSR &amp; IDR).
+            </p>
+            <Link
+              href="/food-security"
+              className="mt-3 inline-block text-xs font-semibold text-brand-700 underline"
+            >
+              Open Food Security &amp; Balance →
+            </Link>
+          </Card>
+        ) : (
+          <PlaceholderPanel
+            title="National food balance sheet"
+            plannedPhase="Phase 6 (food security)"
+            description="Production, imports, stocks, per-capita availability & import gap."
+            requires={["FAOSTAT Food Balance Sheet ingestion"]}
+          />
+        )}
+
+        <Card title="Policy simulation laboratory" badge={<DataNatureBadge nature="scenario" />}>
+          <p className="text-xs text-slate-700">
+            Reproducible 10-stage FAO-33 &amp; food-balance policy simulator backed by Redis async
+            worker, RBAC, and append-only audit trail.{" "}
+            {liveScenarios.length > 0 && (
+              <strong>{liveScenarios.length} saved scenario run(s)</strong>
+            )}
+          </p>
+          <p className="mt-1.5 text-xs text-slate-600">
+            Compare hypothetical rainfall, warming, irrigation efficiency &amp; subsidy trade-offs
+            with 80%/95% uncertainty bands and printable PDF/Markdown policy briefs.
+          </p>
+          <Link
+            href="/scenarios"
+            className="mt-3 inline-block text-xs font-semibold text-brand-700 underline"
+          >
+            Open Policy Scenario Lab →
+          </Link>
+        </Card>
       </div>
     </>
   );

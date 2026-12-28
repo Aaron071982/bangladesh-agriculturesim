@@ -288,7 +288,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
         </div>
 
         <div className="mt-3 flex flex-wrap items-end gap-4">
-          <div>
+          <div className="min-w-0 max-w-full">
             <label htmlFor="water-district" className="block text-xs font-semibold text-slate-700">
               District (all 64 COD-AB districts)
             </label>
@@ -296,7 +296,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
               id="water-district"
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               {districts.map((d) => {
                 const fmt = formatPlaceName(d.name_en, d.name_bn);
@@ -309,7 +309,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0 max-w-full">
             <label htmlFor="water-crop" className="block text-xs font-semibold text-slate-700">
               Rice season (FAO-56 Kc)
             </label>
@@ -317,7 +317,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
               id="water-crop"
               value={selectedCrop}
               onChange={(e) => setSelectedCrop(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               <option value="rice_boro">Boro rice (Dec–May, irrigated dry season)</option>
               <option value="rice_aman">Aman rice (Jul–Nov, monsoon)</option>

@@ -20,6 +20,13 @@ from app.db.models.intelligence import (
     ModelVersion,
     Observation,
 )
+from app.db.models.phase6 import (
+    AuditEvent,
+    FoodBalanceRecord,
+    Scenario,
+    SimulationOutput,
+    SimulationRun,
+)
 from app.db.models.phase45 import (
     HazardExposureRecord,
     MarketPrice,
@@ -42,10 +49,12 @@ __all__ = [
     "AdminNameAlias",
     "AdminUnit",
     "AdminUnitSimplified",
+    "AuditEvent",
     "BoundaryVersion",
     "Crop",
     "Dataset",
     "DatasetVariable",
+    "FoodBalanceRecord",
     "Forecast",
     "GovernanceEvent",
     "HazardExposureRecord",
@@ -54,6 +63,9 @@ __all__ = [
     "MarketPrice",
     "ModelVersion",
     "Observation",
+    "Scenario",
+    "SimulationOutput",
+    "SimulationRun",
     "SoilProfile",
     "Source",
     "SpatialAsset",

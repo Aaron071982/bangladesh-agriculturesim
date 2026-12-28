@@ -101,8 +101,25 @@ class Settings(BaseSettings):
             "trust model. Never a frontend (NEXT_PUBLIC_*) variable."
         ),
     )
+    scenario_auth_required: bool = Field(
+        default=False,
+        description=(
+            "When True (or outside development/test), scenario mutations require a valid "
+            "Bearer token matching SCENARIO_AUTH_TOKEN or INTERNAL_ACCESS_TOKEN (SEC-07/08)."
+        ),
+    )
+    scenario_auth_token: str | None = Field(
+        default=None,
+        description="Optional Bearer token authorizing scenario write mutations (never logged).",
+    )
 
-    @field_validator("data_volume_uuid", "host_data_root", "ingest_database_url", mode="before")
+    @field_validator(
+        "data_volume_uuid",
+        "host_data_root",
+        "ingest_database_url",
+        "scenario_auth_token",
+        mode="before",
+    )
     @classmethod
     def empty_optional_is_none(cls, value: object) -> object:
         if value is None:

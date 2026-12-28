@@ -115,3 +115,25 @@ Every forecasting model persisted in `model_versions` validates against the stri
 - **Preliminary topsoil rice suitability (`LAND-04`):** Derived from ISRIC SoilGrids 2.0 0–30 cm
   topsoil (`pH`, `SOC`, clay fraction, bulk density). Explicitly excludes coastal soil salinity
   (`salinity_ec_ds_m = NULL`, `BLOCKED` pending SRDI) and local hydraulic flood depth.
+
+---
+
+## Active Phase 6 policy simulation model (`bdtwin-policy-sim-fao33-v1`)
+
+- **Scope & inputs (`SIM-01..07`, `REPRO-01/02`):** Deterministic 10-stage pipeline coupling
+  real observed BRRI/BBS district/national crop baselines, FAO-56 water balance baselines, and
+  FAOSTAT Bangladesh Rice Food Balance Sheets (`2010–2024`, `0.67` milled/paddy ratio) with
+  explicit hypothetical policy & climate levers (rainfall Δ%, temperature Δ°C, irrigation
+  efficiency target `η`, harvested area Δ%, fertilizer subsidy %, farm-gate price shock %).
+- **Biophysical response approximations:** FAO Irrigation & Drainage Paper 33 rice yield
+  response factor (`Ky = 1.20`), temperature ET0 elasticity (`+4.5%/°C`), and flowering
+  heat-stress penalty (`-4.0%/°C` above baseline `T_max`).
+- **Uncertainty quantification (`SCI-04`):** Deterministic 1,000-draw seeded Monte Carlo
+  propagating Phase 3 baseline yield RMSE (`0.2134 t/ha`) plus ±25% parameter uncertainty on `Ky`
+  and heat sensitivity (`±0.03` on irrigation efficiency `η`), producing ordered 80% and 95%
+  intervals persisted in `simulation_outputs`.
+- **Non-causal status (`SCI-05`):** `supports_causal_claims = false`, `data_nature = scenario`,
+  `is_hypothetical = true`. Farm input costs (`ECON-02`) and MoF subsidy baselines (`FIN-01`)
+  are transparent user assumptions; SRDI salinity and BWDB hydraulic/aquifer constraints remain
+  excluded pending agency data agreements. Not scientifically peer-reviewed (`SCI-08`) or
+  government-certified.

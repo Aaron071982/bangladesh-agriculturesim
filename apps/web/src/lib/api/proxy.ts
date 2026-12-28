@@ -16,6 +16,12 @@ export function upstreamApiHeaders(
   if (requestId) headers["x-request-id"] = requestId;
   const range = request.headers.get("range");
   if (range) headers.range = range;
+  const contentType = request.headers.get("content-type");
+  if (contentType) headers["content-type"] = contentType;
+  const actorId = request.headers.get("x-actor-id");
+  if (actorId) headers["x-actor-id"] = actorId;
+  const actorRole = request.headers.get("x-actor-role");
+  if (actorRole) headers["x-actor-role"] = actorRole;
 
   const incoming = request.headers.get("authorization");
   if (incoming) {

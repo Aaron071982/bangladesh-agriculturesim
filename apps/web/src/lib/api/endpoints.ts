@@ -12,11 +12,14 @@ import {
   districtReportSchema,
   economicsSummarySchema,
   envelope,
+  foodBalanceSummarySchema,
   modelVersionSchema,
   pageEnvelope,
   priceForecastSuiteSchema,
   readinessSchema,
+  scenarioSummarySchema,
   searchHitSchema,
+  simulationRunSchema,
   spatialLayerMetadataSchema,
   spatialLayerSchema,
   waterSummarySchema,
@@ -89,3 +92,12 @@ export const getPriceForecasts = () =>
   apiGet("/economics/forecasts", envelope(priceForecastSuiteSchema));
 
 export const getWaterSummary = () => apiGet("/water/summary", envelope(waterSummarySchema));
+
+export const getFoodBalanceSummary = () =>
+  apiGet("/food-balance/summary", envelope(foodBalanceSummarySchema));
+
+export const listScenarios = () =>
+  apiGet("/scenarios?limit=50", pageEnvelope(scenarioSummarySchema));
+
+export const getSimulationRun = (runId: number) =>
+  apiGet(`/scenarios/runs/${runId}`, envelope(simulationRunSchema));

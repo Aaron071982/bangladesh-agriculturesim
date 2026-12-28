@@ -1,27 +1,49 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { DataNatureBadge } from "@/components/ui/Badges";
-import { PageHeader, PlaceholderPanel } from "@/components/ui/Panel";
+import { PageHeader } from "@/components/ui/Panel";
+import { ScenarioLabWorkspace } from "@/features/scenarios/ScenarioLabWorkspace";
+import {
+  getSimulationRun,
+  listAdminUnits,
+  listCrops,
+  listScenarios,
+} from "@/lib/api/endpoints";
 
-export const metadata: Metadata = { title: "Scenario lab" };
+export const metadata: Metadata = { title: "Policy scenario laboratory" };
+export const dynamic = "force-dynamic";
 
-export default function ScenariosPage() {
+export default async function ScenariosPage() {
+  const [cropsRes, districtsRes, scenariosRes] = await Promise.all([
+    listCrops(),
+    listAdminUnits({ level: "district", limit: 500 }),
+    listScenarios(),
+  ]);
+
+  const scenarios = scenariosRes.ok ? scenariosRes.data.data : [];
+  const latestRunId = scenarios.find((s) => s.latest_run_id != null)?.latest_run_id ?? null;
+  const latestRunRes = latestRunId ? await getSimulationRun(latestRunId) : null;
+
   return (
     <>
       <PageHeader
-        title="Scenario lab"
-        description="Not implemented. No scenario has been run and no policy effect is estimated."
+        title="Policy scenario laboratory"
+        description="Reproducible hypothetical policy & climate simulation workbench (SIM-01..07, REPRO-01/02): test rainfall, warming, irrigation efficiency, area, and subsidy levers against real BRRI/BBS, FAO-56, and FAOSTAT Food Balance baselines."
       />
-      <p className="mb-4 flex items-center gap-2 text-sm text-slate-700">
-        All outputs from this module will be labelled <DataNatureBadge nature="scenario" /> and
-        list their assumptions. Policy effects are not causal unless supported by cited evidence.
-      </p>
-      <PlaceholderPanel
-        title="Baseline vs. scenario comparison"
-        plannedPhase="Phase 5"
-        description="Select district, crop and year; adjust rainfall or irrigation assumptions; compare against the baseline with uncertainty intervals."
-        requires={["Backtested baseline model", "Validated response functions", "Run reproducibility metadata"]}
-      />
+      <Suspense
+        fallback={
+          <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+            Loading policy simulation laboratory…
+          </div>
+        }
+      >
+        <ScenarioLabWorkspace
+          crops={cropsRes.ok ? cropsRes.data.data : []}
+          districts={districtsRes.ok ? districtsRes.data.data : []}
+          initialScenarios={scenarios}
+          initialRun={latestRunRes && latestRunRes.ok ? latestRunRes.data.data : null}
+        />
+      </Suspense>
     </>
   );
 }

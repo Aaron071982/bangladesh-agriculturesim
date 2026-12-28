@@ -14,6 +14,7 @@ const NAV_LABELS: Record<string, { label: MessageKey; desc: MessageKey }> = {
   "/crops": { label: "navCrops", desc: "navCropsDesc" },
   "/economics": { label: "navEconomics", desc: "navEconomicsDesc" },
   "/water": { label: "navWater", desc: "navWaterDesc" },
+  "/food-security": { label: "navFood", desc: "navFoodDesc" },
   "/scenarios": { label: "navScenarios", desc: "navScenariosDesc" },
   "/datasets": { label: "navDatasets", desc: "navDatasetsDesc" },
   "/system": { label: "navSystem", desc: "navSystemDesc" },
@@ -30,7 +31,7 @@ export function SideNav() {
     <>
       <button
         type="button"
-        className="no-print fixed right-4 top-3 z-40 rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white lg:hidden"
+        className="no-print fixed right-4 top-3 z-50 rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white lg:hidden"
         aria-controls="primary-navigation"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}

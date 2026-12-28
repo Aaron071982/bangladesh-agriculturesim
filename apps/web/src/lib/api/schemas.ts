@@ -795,6 +795,145 @@ export const soilProfileSchema = z.object({
 });
 export type SoilProfile = Schemas["SoilProfileOut"];
 
+// --- Phase 6: Food Balance Sheets, Scenarios, Runs & Audit ------------------
+export const userRoleSchema = z.enum([
+  "public_viewer",
+  "policy_analyst",
+  "data_steward",
+  "system_admin",
+]);
+export type UserRole = z.infer<typeof userRoleSchema>;
+
+export const simulationRunStatusSchema = z.enum(["queued", "running", "succeeded", "failed"]);
+export type SimulationRunStatus = z.infer<typeof simulationRunStatusSchema>;
+
+export const foodBalanceRowSchema = z.object({
+  item_code: z.string(),
+  item_name: z.string(),
+  year: z.number().int(),
+  production_kt: z.number().nullable(),
+  import_kt: z.number().nullable(),
+  export_kt: z.number().nullable(),
+  stock_variation_kt: z.number().nullable(),
+  domestic_supply_kt: z.number().nullable(),
+  food_kt: z.number().nullable(),
+  food_supply_kg_capita_yr: z.number().nullable(),
+  food_supply_kcal_capita_day: z.number().nullable(),
+  import_dependency_pct: z.number().nullable(),
+  self_sufficiency_pct: z.number().nullable(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+});
+export type FoodBalanceRow = Schemas["FoodBalanceRowOut"];
+
+export const foodSecurityItemSummarySchema = z.object({
+  item_code: z.string(),
+  item_name: z.string(),
+  latest_year: z.number().int(),
+  production_kt: z.number().nullable(),
+  import_kt: z.number().nullable(),
+  domestic_supply_kt: z.number().nullable(),
+  food_supply_kg_capita_yr: z.number().nullable(),
+  food_supply_kcal_capita_day: z.number().nullable(),
+  import_dependency_pct: z.number().nullable(),
+  self_sufficiency_pct: z.number().nullable(),
+  risk_flag: z.string(),
+});
+export type FoodSecurityItemSummary = Schemas["FoodSecurityItemSummaryOut"];
+
+export const foodBalanceSummarySchema = z.object({
+  latest_year: z.number().int().nullable(),
+  items: z.array(foodSecurityItemSummarySchema),
+  citation: z.string().nullable(),
+  license_name: z.string().nullable(),
+  data_nature: dataNatureSchema,
+  notes: z.array(z.string()),
+});
+export type FoodBalanceSummary = Schemas["FoodBalanceSummaryOut"];
+
+export const simulationOutputSchema = z.object({
+  metric_code: z.string(),
+  metric_label: z.string(),
+  unit: z.string(),
+  baseline_value: z.number().nullable(),
+  scenario_value: z.number().nullable(),
+  delta_value: z.number().nullable(),
+  delta_pct: z.number().nullable(),
+  lower_80: z.number().nullable(),
+  upper_80: z.number().nullable(),
+  lower_95: z.number().nullable(),
+  upper_95: z.number().nullable(),
+  data_nature: dataNatureSchema,
+  is_hypothetical: z.boolean(),
+});
+export type SimulationOutput = Schemas["SimulationOutputOut"];
+
+export const simulationRunSchema = z.object({
+  id: z.number().int(),
+  scenario_id: z.number().int(),
+  scenario_slug: z.string(),
+  scenario_name: z.string(),
+  scope_code: z.string(),
+  scope_name_en: z.string(),
+  scope_name_bn: z.string().nullable(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  target_period_label: z.string(),
+  horizon_type: forecastHorizonTypeSchema,
+  status: simulationRunStatusSchema,
+  seed: z.number().int(),
+  code_version: z.string(),
+  model_version_slug: z.string(),
+  dataset_checksums: z.record(z.string(), z.string()),
+  execution_ms: z.number().int().nullable(),
+  started_at: z.string().nullable(),
+  finished_at: z.string().nullable(),
+  error_message: z.string().nullable(),
+  requested_by: z.string(),
+  requested_role: userRoleSchema,
+  data_nature: dataNatureSchema,
+  is_hypothetical: z.boolean(),
+  supports_causal_claims: z.boolean(),
+  parameters: z.record(z.string(), z.unknown()),
+  assumptions: z.array(z.string()),
+  limitations: z.array(z.string()),
+  water_balance_comparison: z.record(z.string(), z.unknown()).nullable(),
+  food_security_risk: z.string().nullable(),
+  outputs: z.array(simulationOutputSchema),
+});
+export type SimulationRun = Schemas["SimulationRunOut"];
+
+export const scenarioSummarySchema = z.object({
+  id: z.number().int(),
+  slug: z.string(),
+  name: z.string(),
+  description: z.string().nullable(),
+  scope_code: z.string(),
+  scope_name_en: z.string(),
+  scope_name_bn: z.string().nullable(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  target_period_label: z.string(),
+  horizon_type: forecastHorizonTypeSchema,
+  parameters: z.record(z.string(), z.unknown()),
+  assumptions: z.array(z.string()),
+  created_by: z.string(),
+  created_role: userRoleSchema,
+  created_at: z.string(),
+  data_nature: dataNatureSchema,
+  is_hypothetical: z.boolean(),
+  latest_run_id: z.number().int().nullable(),
+  latest_run_status: simulationRunStatusSchema.nullable(),
+});
+export type ScenarioSummary = Schemas["ScenarioSummaryOut"];
+
+export const scenarioCreateSchema = z.object({
+  scenario: scenarioSummarySchema,
+  run: simulationRunSchema.nullable(),
+});
+export type ScenarioCreateResponse = Schemas["ScenarioCreateOut"];
+
 // --- Contract assertions (compile-time only) --------------------------------
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

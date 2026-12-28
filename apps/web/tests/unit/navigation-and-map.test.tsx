@@ -23,7 +23,7 @@ describe("navigation", () => {
     const current = screen.getByRole("link", { current: "page" });
     expect(current).toHaveTextContent("Data & provenance");
     const planned = NAV_ITEMS.filter((i) => i.status === "placeholder").length;
-    expect(screen.getAllByText("Planned")).toHaveLength(planned);
+    expect(screen.queryAllByText("Planned")).toHaveLength(planned);
   });
 
   it("mobile menu toggle exposes expanded state", async () => {

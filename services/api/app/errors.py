@@ -57,6 +57,11 @@ class UnauthorizedError(AppError):
     code = "unauthorized"
 
 
+class ForbiddenError(AppError):
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "forbidden"
+
+
 _HTTP_CODES = {
     400: "invalid_request",
     401: "unauthorized",

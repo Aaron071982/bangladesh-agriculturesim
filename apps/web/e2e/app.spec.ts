@@ -4,13 +4,16 @@ import { catalogDatasets, childrenOf, publishedUnits } from "./helpers";
 
 async function openNav(page: Page) {
   const toggle = page.getByRole("button", { name: "Menu" });
-  if (await toggle.isVisible()) await toggle.click();
+  if (await toggle.isVisible()) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await toggle.click();
+  }
 }
 
 test("national overview renders live status, national rice KPIs and remaining placeholders", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { level: 1, name: "National overview" })).toBeVisible();
-  await expect(page.getByText("Phases 3-5 — Crops, Economics, Water & Soil")).toBeVisible();
+  await expect(page.getByText("Phases 3-6 — Full National Digital Twin Prototype")).toBeVisible();
 
   const status = page.getByRole("region", { name: "Platform status" });
   await expect(status.getByText("Ready", { exact: true })).toBeVisible();
@@ -20,13 +23,13 @@ test("national overview renders live status, national rice KPIs and remaining pl
 
   const placeholders = page.getByTestId("placeholder-panel");
   const placeholderCount = await placeholders.count();
-  // Live stack has 2 remaining Phase 6 placeholders; CI demo-only grid has 6.
-  expect([2, 6]).toContain(placeholderCount);
+  // Live stack has 0 remaining placeholders; CI demo-only grid has 5.
+  expect([0, 5]).toContain(placeholderCount);
   await expect(page.getByTestId("national-map")).toBeVisible();
 });
 
 test("language toggle switches UI between English and Bangla cleanly", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.getByTestId("locale-bn").click();
   await expect(page.getByText("বাংলাদেশ কৃষি ডিজিটাল টুইন")).toBeVisible();
   await page.getByTestId("locale-en").click();
@@ -53,18 +56,23 @@ test("crop intelligence workspace renders charts, model cards and district expor
 });
 
 test("primary navigation reaches every section", async ({ page }) => {
-  const sections: [string, string][] = [
-    ["Map workspace", "Map workspace"],
-    ["Administrative units", "Administrative units"],
-    ["Crop intelligence", "Crop intelligence"],
-    ["Scenario lab", "Scenario lab"],
-    ["Data & provenance", "Data & provenance"],
-    ["System status", "System status"],
+  test.setTimeout(90_000);
+  const sections: [string, string, string][] = [
+    ["Administrative units", "/geography", "Administrative units"],
+    ["Crop intelligence", "/crops", "Crop intelligence"],
+    ["Economics & finance", "/economics", "Economics & finance"],
+    ["Water, climate & soil", "/water", "Water, climate & soil"],
+    ["Food security", "/food-security", "Food security & national balance"],
+    ["Scenario lab", "/scenarios", "Policy scenario laboratory"],
+    ["Data & provenance", "/datasets", "Data & provenance"],
+    ["System status", "/system", "System status"],
+    ["Map workspace", "/map", "Map workspace"],
   ];
-  await page.goto("/");
-  for (const [link, heading] of sections) {
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  for (const [link, path, heading] of sections) {
     await openNav(page);
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: new RegExp(link) }).click();
+    await expect(page).toHaveURL(new RegExp(`${path}(?:\\?|$)`), { timeout: 15_000 });
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 15_000 });
   }
 });
@@ -147,5 +155,37 @@ test("water & soil workspace renders FAO-56 irrigation, 30-yr drought, flood exp
 
   if ((await page.getByTestId("salinity-blocked-box").count()) > 0) {
     await expect(page.getByTestId("salinity-blocked-box")).toContainText("NULL (BLOCKED)");
+  }
+});
+
+test("food security workspace renders FAOSTAT balance charts when loaded", async ({ page }) => {
+  await page.goto("/food-security");
+  await expect(page.getByTestId("food-security-workspace")).toBeVisible();
+  if ((await page.getByTestId("fbs-supply-chart").count()) > 0) {
+    await expect(page.getByTestId("fbs-supply-chart")).toBeVisible();
+    await expect(page.getByTestId("fbs-ratio-chart")).toBeVisible();
+  }
+});
+
+test("policy scenario lab renders builder, hypothetical banner, and executes live simulation with PDF brief", async ({
+  page,
+}) => {
+  await page.goto("/scenarios");
+  await expect(page.getByTestId("scenario-lab-workspace")).toBeVisible();
+  await expect(page.getByTestId("scenario-hypothetical-banner")).toContainText(
+    "supports_causal_claims = false",
+  );
+  await expect(page.getByTestId("scenario-builder-form")).toBeVisible();
+
+  // When real crops are loaded (live stack), verify results panel & PDF brief link.
+  if ((await page.getByTestId("scenario-results-panel").count()) > 0) {
+    await expect(page.getByTestId("scenario-water-chart")).toBeVisible();
+    await expect(page.getByTestId("scenario-delta-chart")).toBeVisible();
+    const pdfBtn = page.getByTestId("open-scenario-pdf-brief");
+    if (await pdfBtn.isVisible()) {
+      await pdfBtn.click();
+      await expect(page.getByTestId("scenario-policy-brief")).toBeVisible();
+      await expect(page.getByTestId("print-pdf-button")).toBeVisible();
+    }
   }
 });

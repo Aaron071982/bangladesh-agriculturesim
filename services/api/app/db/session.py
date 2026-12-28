@@ -34,8 +34,17 @@ def get_ingest_sessionmaker() -> sessionmaker[Session]:
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI dependency yielding a request-scoped session."""
+    """FastAPI dependency yielding a request-scoped read-only session (bdtwin_api)."""
     session = get_sessionmaker()()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def get_write_db() -> Iterator[Session]:
+    """FastAPI dependency yielding a DML-scoped session (bdtwin_ingest) for scenarios & audit."""
+    session = get_ingest_sessionmaker()()
     try:
         yield session
     finally:

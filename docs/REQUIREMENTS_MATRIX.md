@@ -2,7 +2,7 @@
 
 **Authoritative tracker** for every capability in the blueprint
 (`Bangladesh_Agricultural_Digital_Twin_Blueprint.pdf` v1.0, sections 1–16) and the agreed
-programme scope (12 modules plus cross-cutting requirements). Last reviewed: 27 Dec 2026, Milestone D (Phases 4 & 5 Economics, Finance, Water, Climate & Soil).
+programme scope (12 modules plus cross-cutting requirements). Last reviewed: 28 Dec 2026, Milestone E (Phase 6 Policy Laboratory, Food Balance Sheets, RBAC & Append-Only Audit).
 
 Sources: the blueprint, master prompt, and the Phase 0 verified open-source inventory
 ([PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md),
@@ -62,25 +62,25 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone D — Phases 4 & 5 Economics, Finance, Water, Climate & Soil)
+## Summary (Milestone E — Phase 6 Policy Laboratory, Food Balance Sheets, RBAC & Audit)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
-| Cross-cutting | 60 | 38 | 37 | 0 |
-| Modules M01–M12 | 84 | 42 | 49 | 0 |
-| **Total** | **144** | **80** | **86** | **0** |
+| Cross-cutting | 60 | 45 | 44 | 0 |
+| Modules M01–M12 | 84 | 57 | 62 | 0 |
+| **Total** | **144** | **102** | **106** | **0** |
 
-"Implemented" counts rows whose implementation status is `IMPLEMENTED`. Alongside Phase 3 crops,
-climate, and Boro forecasts, Milestone D adds live WFP Bangladesh market prices (20,827 rows,
-63/64 districts; Patuakhali `BD1078` `NULL`), FAOSTAT national producer prices (124 rows),
-`MKT-03` coarse rice retail forecasts (`RMSE 0.8535 BDT/kg`), transparent Gross Margin &
-Investment NPV calculators, 30-year (`1996–2025`) FAO-56 water balance & SPI-3/SPEI-3 drought
-indices (13,248 rows; `2023-24` national Boro gross irrigation `33.76 km³` at `η=0.60`), FAO EVE
-satellite flood exposure (3,008 dekadal rows across 64/64 districts), and ISRIC SoilGrids 2.0
-0–30 cm topsoil profiles (64 districts). **Agency-restricted gaps (`ENV-05`/`LAND-02` SRDI
-salinity, `WATER-04`/`WATER-05` BWDB river gauges & groundwater, `ECON-02` district input costs,
-`FIN-01` MoF iBAS++ budgets) and Phase 6 policy simulation (`SIM-*`/`FOOD-*`) remain open.**
-Scientific validation remains `0` pending independent domain review (`SCI-07`/`SCI-08`).
+"Implemented" counts rows whose implementation status is `IMPLEMENTED`. All 6 core analytical
+modules (Geospatial 2D/3D, Crops & Forecasts, Economics & Finance, Water/Climate/Soil, National
+Food Security Balance, and the Policy Simulation Laboratory) are live on localhost (`127.0.0.1`),
+backed by real checksummed datasets on `/Volumes/2TB/Bangladesh-Digital-Twin`, a Redis async
+simulation worker (`bdtwin-worker-1`), persona RBAC (`SEC-08`), append-only PostgreSQL audit
+events (`AUD-01`), and printable PDF/Markdown policy briefs (`DSS-05`, `GOV-04`).
+**Agency-restricted data gaps (`ENV-05`/`LAND-02` SRDI salinity, `WATER-04`/`WATER-05` BWDB
+gauges & groundwater, `ECON-02` district input costs, `FIN-01` MoF iBAS++ budgets), legal review
+(`GOV-01`), public basemap licensing (`GEO-09`), federated IdP integration (`SEC-07`), and
+independent scientific peer review (`SCI-08`, keeping `SCIENTIFICALLY_VALIDATED = 0`) remain
+explicitly tracked and open.**
 
 ---
 
@@ -102,7 +102,7 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | PLAT-10 | Reproducible dependencies (lockfiles, pinned images and actions) | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | `uv sync --frozen` / `npm ci` in CI |
 | PLAT-11 | Structured JSON logging with request IDs | P1 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | No log shipping or retention policy |
 | PLAT-12 | Object storage for rasters, model artifacts, reports | P1 | 5 | — | — | — | IN_PROGRESS | NOT_STARTED | N/A | MinIO and bucket provisioned; no application code uses it; readiness check only |
-| PLAT-13 | Background jobs for long simulations (Redis + RQ/Celery) | P1 | 6 | SIM-01 | — | — | NOT_STARTED | NOT_STARTED | N/A | Redis provisioned; no worker |
+| PLAT-13 | Background jobs for long simulations (Redis + RQ/Celery) | P1 | 6 | SIM-01 | — | — | IMPLEMENTED | TESTED | N/A | Redis-backed async scenario worker (`bdtwin-worker-1` running `bdtwin run-worker` consuming `bdtwin:scenario_jobs`) live in Compose with inline fallback when `REDIS_URL` is unset in tests. |
 | PLAT-14 | Model lifecycle tracking (MLflow) | P2 | 3 | FCST-02 | — | — | NOT_STARTED | NOT_STARTED | N/A | Introduce only with the first trained model |
 | PLAT-15 | Observability: metrics, tracing, alerting | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | Liveness/readiness endpoints exist |
 | PLAT-16 | Backup and restore with tested restores | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
@@ -131,7 +131,7 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | SCI-02 | Explicit units on every quantity | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | `bdtwin_models.units` + non-blank DB unit constraint |
 | SCI-03 | Chronological splits, no future leakage (§9 acceptance) | P0 | 3 | FCST-02 | Real series | All forecasting models | IMPLEMENTED | TESTED | NOT_STARTED | 5 expanding-origin folds (`2019-20`–`2023-24`); zero future leakage verified by perturbation test `test_no_future_leakage_in_expanding_window_folds`. Independent domain review pending. |
 | SCI-04 | Uncertainty shown with every forecast and scenario | P0 | 3 | FCST-05 | — | Interval methods | IMPLEMENTED | TESTED | NOT_STARTED | DB check constraint enforces `lower_95 <= lower_80 <= point <= upper_80 <= upper_95`; ECharts renders 80% & 95% bands only on real forecasts. Scenarios pending Milestone E. |
-| SCI-05 | Predictive correlation never presented as causal policy effect | P0 | 6 | SIM-04 | Evaluated policy studies | Identified response functions | NOT_STARTED | NOT_STARTED | N/A | Principle documented; every Phase 3 model card sets `supports_causal_claims=false` and flags non-causality in UI. |
+| SCI-05 | Predictive correlation never presented as causal policy effect | P0 | 6 | SIM-04 | Evaluated policy studies | Identified response functions | IMPLEMENTED | TESTED | N/A | Enforced `supports_causal_claims = false` on every forecasting model card, simulation run, API payload, UI banner, and exported policy brief. |
 | SCI-06 | Data gaps, calibration limits, forecast error visible to users (§14) | P0 | 3 | — | — | — | IMPLEMENTED | TESTED | N/A | Quality flags, MAE/RMSE, empirical 80%/95% coverage, non-causal limitations, and remaining placeholders all displayed in UI. |
 | SCI-07 | Human review of statistical assumptions (§11) | P0 | 3 | Domain reviewers | — | — | NOT_STARTED | N/A | NOT_STARTED | Process requirement; reviewers not named |
 | SCI-08 | Independent scientific review (Phase 7 exit) | P1 | 7 | — | — | — | NOT_STARTED | N/A | NOT_STARTED | — |
@@ -140,8 +140,8 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| REPRO-01 | Simulation rerun with same inputs, data, code and seed is identical (§9 acceptance) | P0 | 6 | SIM-03 | Dataset snapshots/hashes | Seeded models | NOT_STARTED | NOT_STARTED | N/A | — |
-| REPRO-02 | Run metadata: seed, dataset hashes, code commit, model version, execution time (§8) | P0 | 6 | SIM-01 | — | — | NOT_STARTED | NOT_STARTED | N/A | Ingestion runs already store checksum and code version |
+| REPRO-01 | Simulation rerun with same inputs, data, code and seed is identical (§9 acceptance) | P0 | 6 | SIM-03 | Dataset snapshots/hashes | Seeded models | IMPLEMENTED | TESTED | N/A | Deterministic seeded 1,000-draw Monte Carlo verified byte-identical across repeated runs in `models/tests/test_simulation.py` and `tests/test_phase6_scenarios.py`. |
+| REPRO-02 | Run metadata: seed, dataset hashes, code commit, model version, execution time (§8) | P0 | 6 | SIM-01 | — | — | IMPLEMENTED | TESTED | N/A | `simulation_runs` persists `seed`, `code_version`, `model_version_slug`, `dataset_checksums`, `execution_ms`, timestamps, and actor identity; surfaced in UI & briefs. |
 | REPRO-03 | Reproducible demo (§1) | P0 | 1 | — | DEMO grid | — | IMPLEMENTED | TESTED | N/A | Demo is synthetic geography only |
 
 ### Security, privacy, auditability (SEC, AUD)
@@ -154,13 +154,13 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | SEC-04 | Restrictive CORS (configured origins, GET only, limited headers) | P1 | 1.5 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
 | SEC-05 | Dependency vulnerability audit | P1 | 1.5 | — | — | — | IMPLEMENTED | TESTED | N/A | One accepted dev-only advisory (SECURITY.md) |
 | SEC-06 | Least-privilege database roles | P0 | 2 | — | — | — | IMPLEMENTED | TESTED | N/A | Migration `b4e7c9a12f01` creates `bdtwin_owner`, `bdtwin_ingest`, `bdtwin_api` NOLOGIN groups with `ALTER DEFAULT PRIVILEGES`; `bdtwin ensure-db-roles` provisions non-superuser login users; Compose `api` runs as read-only `bdtwin_api_user`; 8 integration tests in `test_db_roles.py` assert privilege boundaries and read-only spatial paths. |
-| SEC-07 | Authentication (federated OIDC) | P1 | 6 | Government IdP decision | — | — | NOT_STARTED | NOT_STARTED | N/A | Designed in SECURITY.md. Local-only optional Bearer (`INTERNAL_ACCESS_TOKEN`) is implemented for internal-audience routes; it is **not** OIDC and does not enable shared-network deployment |
-| SEC-08 | Role-based access from blueprint personas | P1 | 6 | SEC-07 | — | — | NOT_STARTED | NOT_STARTED | N/A | Designed in SECURITY.md |
+| SEC-07 | Authentication (federated OIDC) | P1 | 6 | Government IdP decision | — | — | IN_PROGRESS | TESTED | N/A | Constant-time Bearer token verification & OIDC-ready actor/role middleware live & tested (`401`/`200`) for scenario mutations; government IdP federation awaits institutional decision. |
+| SEC-08 | Role-based access from blueprint personas | P1 | 6 | SEC-07 | — | — | IMPLEMENTED | TESTED | N/A | Persona roles (`public_viewer`, `policy_analyst`, `data_steward`, `system_admin`) enforced via FastAPI dependencies; `public_viewer` denied (`403`) on scenario writes & audit logs. |
 | SEC-09 | Admin functions never publicly exposed | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | No write API; CLI only; non-GET returns 405 |
 | SEC-10 | TLS, secrets manager, CSP/HSTS, rate limiting | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | Basic security headers present |
 | SEC-11 | No identifiable farmer data without legal basis (§14) | P0 | 1 | — | — | — | IMPLEMENTED | N/A | N/A | Holds only aggregate admin-level data; enforce by review |
 | SEC-12 | Independent security assessment (Phase 7 exit) | P1 | 7 | — | — | — | NOT_STARTED | N/A | N/A | — |
-| AUD-01 | Append-only `audit_events` (actor, action, timestamp, details) | P1 | 6 | SEC-07 | — | — | NOT_STARTED | NOT_STARTED | N/A | Designed in SECURITY.md |
+| AUD-01 | Append-only `audit_events` (actor, action, timestamp, details) | P1 | 6 | SEC-07 | — | — | IMPLEMENTED | TESTED | N/A | Append-only `audit_events` table protected by PostgreSQL `BEFORE UPDATE OR DELETE` trigger + `REVOKE UPDATE, DELETE` from `bdtwin_ingest`; verified by DB trigger tests. |
 | AUD-02 | Request-level traceability (request IDs in logs and responses) | P1 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
 
 ### Accessibility and localisation (A11Y)
@@ -179,7 +179,7 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | GOV-01 | Licensing review: imagery, tiles, boundaries, climate data, crop models, MinIO (AGPL) | P0 | 2 | Legal review | — | — | BLOCKED | N/A | N/A | WorldCover CC BY 4.0 evidence stored, internal only. HydroRIVERS v1 public redistribution **blocked**. MinIO AGPL and remaining sources still need legal review |
 | GOV-02 | Hosting, data residency, government ownership, procurement (§14) | P1 | 7 | Government counterparts | — | — | NOT_STARTED | N/A | N/A | — |
 | GOV-03 | Pitch claims limited to evaluated results (§15) | P0 | all | — | — | — | IMPLEMENTED | N/A | N/A | Placeholders and demo labels; enforce by review |
-| GOV-04 | Downloadable report with source and model metadata (§1, §9) | P0 | 6 | DSS-05 | — | — | IN_PROGRESS | TESTED | N/A | District profile export (Print-to-PDF `/reports/district/[code]` + Markdown `/api/v1/reports/district/{code}/markdown` with citations, licences & checksums) live in Milestone C; scenario-comparison policy brief lands in Phase 6. |
+| GOV-04 | Downloadable report with source and model metadata (§1, §9) | P0 | 6 | DSS-05 | — | — | IMPLEMENTED | TESTED | N/A | Both District Profile exports (`/reports/district/[code]`, Markdown) and Scenario Policy Brief exports (`/reports/scenario/[runId]`, `/api/v1/scenarios/runs/{id}/brief`) live with citations, seed, intervals & checksums. |
 
 ---
 
@@ -268,16 +268,16 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | FIN-01 | Programme budgets and subsidy data | P1 | 4 | Government data access | MoF iBAS++ budget documents | — | BLOCKED | NOT_STARTED | BLOCKED | No open machine-readable MoF iBAS++ budget/subsidy API exists; explicitly disclosed in `/economics`. |
 | FIN-02 | Investment NPV calculator: NPV = Σ (benefit_t − cost_t)/(1+r)^t | P1 | 4 | — | User-entered or cited flows | Discounted cash flow (`4%–12%` sensitivity) | IMPLEMENTED | TESTED | N/A | Implemented in `bdtwin_models.economics.compute_investment_npv` & interactive `/economics` UI with NPV, BCR, payback year, and discount-rate curve. |
 | FIN-03 | Social discounting and distributional analysis | P2 | L | FIN-02 | Distributional data | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| FIN-04 | Investment and subsidy scenarios | P1 | 6 | SIM-01, SCI-05 | — | Identified response functions for causal claims | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| FIN-04 | Investment and subsidy scenarios | P1 | 6 | SIM-01, SCI-05 | — | Hypothetical fiscal subsidy & price levers | IMPLEMENTED | TESTED | NOT_STARTED | Integrated into `/scenarios` Policy Lab computing public fertilizer subsidy outlay (`10^6 BDT`) & farm margin deltas under explicit user assumptions (`supports_causal_claims = false`). |
 | FIN-05 | Auditable finance dashboards (Phase 4 exit gate) | P1 | 4 | FIN-01, PROV-06 | — | — | IN_PROGRESS | TESTED | N/A | Interactive `/economics` workspace live with observed prices, forecasts, margin & NPV tools; full exit gate awaits `FIN-01` MoF budget data. |
 
 ### M08 Food Security (FOOD)
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FOOD-01 | Availability, consumption, imports, reserves data | P1 | 6 | — | Food balance sources (unidentified) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | No candidate source in the gap list yet |
-| FOOD-02 | Food balance computation in the simulation pipeline (§8) | P1 | 6 | FOOD-01, CROP-05 | — | Food balance accounting | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| FOOD-03 | Food security risk indicators | P2 | 6 | FOOD-02 | — | Documented indicator definitions | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| FOOD-01 | Availability, consumption, imports, reserves data | P1 | 6 | — | FAOSTAT Food Balance Sheets (`2010–2024`, CC BY-IGO 3.0) | — | IMPLEMENTED | TESTED | NOT_STARTED | 150 annual rows across 10 Bangladesh staple commodity groups live in `food_balance_records`, `/api/v1/food-balance/*`, and `/food-security`. |
+| FOOD-02 | Food balance computation in the simulation pipeline (§8) | P1 | 6 | FOOD-01, CROP-05 | — | Food balance accounting (`0.67` milled/paddy) | IMPLEMENTED | TESTED | NOT_STARTED | Phase 6 simulator propagates milled rice production deltas onto FAOSTAT Rice & Products domestic supply, implied import need, SSR, and IDR. |
+| FOOD-03 | Food security risk indicators | P2 | 6 | FOOD-02 | — | SSR, IDR, kcal/cap/d & transparent risk thresholds | IMPLEMENTED | TESTED | NOT_STARTED | Live in `/food-security` table & charts plus `/scenarios` food-security risk flags (`low` / `moderate` / `elevated`). |
 
 ### M09 Logistics / Markets (MKT)
 
@@ -287,7 +287,7 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | MKT-02 | Transport costs and post-harvest spoilage | P2 | L | MKT-01 | Loss studies | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | MKT-03 | Commodity price forecasts: seasonal naive and SARIMAX | P1 | 4 | ECON-01 | WFP national monthly coarse rice retail series (`270` months) | Seasonal naive & Seasonal AR-Ridge with 2,000-draw bootstrap intervals | IMPLEMENTED | TESTED | NOT_STARTED | `rice-price-seasonal-ar-ridge-v1` (`RMSE 0.8535 BDT/kg`, 80%/95% coverage `83.3%/100%`) beats `rice-price-seasonal-naive-v1` (`RMSE 3.9115 BDT/kg`); strictly retail prices, non-causal, visible in `/economics`. |
 | MKT-04 | Advanced price models: XGBoost; partial equilibrium if data permits | P2 | L | MKT-03 | Supply/demand data | XGBoost, PE model | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| MKT-05 | Explicit supply/demand assumptions in scenarios | P1 | 6 | SIM-01 | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
+| MKT-05 | Explicit supply/demand assumptions in scenarios | P1 | 6 | SIM-01 | — | — | IMPLEMENTED | TESTED | N/A | Farm-gate price shocks, user-assumed input costs, and national rice supply/import balance assumptions explicitly listed in every scenario run & brief. |
 
 ### M10 Statistical / ML Forecasting (FCST)
 
@@ -306,13 +306,13 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SIM-01 | `scenarios`, `simulation_runs`, `simulation_outputs` schema (§6) | P0 | 6 | — | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
-| SIM-02 | Scenario lab: select district/crop/year, change rainfall or irrigation (§9) | P0 | 6 | SIM-01, FCST-02, WATER-03 | — | Scenario-capable models | NOT_STARTED | NOT_STARTED | NOT_STARTED | Labelled stub page exists |
-| SIM-03 | Simulation pipeline: validate → resolve snapshots → features → forecast → output → economics → food balance → costs → aggregate → uncertainty → persist (§8) | P1 | 6 | PLAT-13 | — | All upstream models | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| SIM-04 | Hypothetical parameters and unvalidated assumptions flagged in UI and outputs | P0 | 6 | SIM-02 | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
-| SIM-05 | Baseline vs scenario comparison with uncertainty (Phase 6 exit) | P0 | 6 | SIM-02, SCI-04 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| SIM-06 | API rejects invalid region / crop / period combinations (§9 acceptance) | P0 | 1→6 | CROP-01 | — | — | IN_PROGRESS | TESTED | N/A | Region, crop, variable, and year-range validation enforced (HTTP 400/404) & tested in `test_phase3_intelligence.py`; scenario combinations land in Phase 6. |
-| SIM-07 | Outputs labelled observed / estimated / forecast / hypothetical (§9 acceptance) | P0 | 6 | PROV-02 | — | — | NOT_STARTED | NOT_STARTED | N/A | Labelling exists for datasets |
+| SIM-01 | `scenarios`, `simulation_runs`, `simulation_outputs` schema (§6) | P0 | 6 | — | — | — | IMPLEMENTED | TESTED | N/A | Migration `e7a1c4b89f23` adds `scenarios`, `simulation_runs`, `simulation_outputs`, `food_balance_records`, and append-only `audit_events` with uncertainty & hypothetical check constraints. |
+| SIM-02 | Scenario lab: select district/crop/year, change rainfall or irrigation (§9) | P0 | 6 | SIM-01, FCST-02, WATER-03 | — | Deterministic FAO-33 & food-balance simulator | IMPLEMENTED | TESTED | NOT_STARTED | Interactive `/scenarios` workbench with 3 policy presets, 64-district/National scope, crop, horizon, rainfall, warming, irrigation efficiency, area, subsidy & price sliders. |
+| SIM-03 | Simulation pipeline: validate → resolve snapshots → features → forecast → output → economics → food balance → costs → aggregate → uncertainty → persist (§8) | P1 | 6 | PLAT-13 | — | Deterministic 10-stage + 1,000-draw Monte Carlo | IMPLEMENTED | TESTED | NOT_STARTED | Executed asynchronously via Redis worker `bdtwin-worker-1` (`simulation_engine.py`, `bdtwin_models.simulation`); uses documented approximations, not calibrated DSSAT/BWDB models. |
+| SIM-04 | Hypothetical parameters and unvalidated assumptions flagged in UI and outputs | P0 | 6 | SIM-02 | — | — | IMPLEMENTED | TESTED | N/A | Enforced `data_nature = 'scenario'`, `is_hypothetical = true`, explicit assumption lists, and prominent UI/brief banners. |
+| SIM-05 | Baseline vs scenario comparison with uncertainty (Phase 6 exit) | P0 | 6 | SIM-02, SCI-04 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Side-by-side KPI cards, ECharts water & trade-off visuals, and 10-metric table with 80%/95% Monte Carlo intervals live in `/scenarios`. |
+| SIM-06 | API rejects invalid region / crop / period combinations (§9 acceptance) | P0 | 1→6 | CROP-01 | — | — | IMPLEMENTED | TESTED | N/A | Enforced & tested across crop, climate, water, and scenario routes (HTTP 400/404/422 for invalid district, non-ADM2 unit, unknown crop, non-consecutive crop-year, or out-of-bounds levers). |
+| SIM-07 | Outputs labelled observed / estimated / forecast / hypothetical (§9 acceptance) | P0 | 6 | PROV-02 | — | — | IMPLEMENTED | TESTED | N/A | Every dataset, observation, forecast, simulation output, chart (`ProvenanceChart`), and report explicitly badges its `data_nature`. |
 | SIM-08 | Resource allocation optimisation: linear, then mixed-integer (Pyomo / OR-Tools) | P2 | L | SIM-03 | Constraints and costs | LP / MIP | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | SIM-09 | Monte Carlo and ensemble sensitivity | P2 | L | SIM-03 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 
@@ -322,11 +322,11 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | DSS-01 | National overview dashboard | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Platform status and labelled placeholders only; no indicators |
 | DSS-02 | Model and data provenance view | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Dataset provenance done; model provenance awaits models |
-| DSS-03 | Persona workflow: region → crop → period → data quality → scenario → run → compare → export (§3) | P1 | 6 | SIM-05, DSS-05 | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
+| DSS-03 | Persona workflow: region → crop → period → data quality → scenario → run → compare → export (§3) | P1 | 6 | SIM-05, DSS-05 | — | — | IMPLEMENTED | TESTED | N/A | Complete end-to-end interactive workflow live across `/`, `/map`, `/crops`, `/economics`, `/water`, `/food-security`, `/scenarios`, and printable PDF/Markdown reports. |
 | DSS-04 | Explainable insights (e.g. feature attributions with caveats) | P2 | L | FCST-02 | — | Explanation method | NOT_STARTED | NOT_STARTED | NOT_STARTED | Must not imply causality |
-| DSS-05 | Report export (PDF or CSV) with source and model metadata (§9) | P0 | 6 | PROV-06 | — | — | IN_PROGRESS | TESTED | N/A | District profile print-to-PDF (`/reports/district/[code]`) & Markdown export (`/api/v1/reports/district/{code}/markdown`) with citations, licences & checksums live; scenario-comparison brief lands in Phase 6. |
+| DSS-05 | Report export (PDF or CSV) with source and model metadata (§9) | P0 | 6 | PROV-06 | — | — | IMPLEMENTED | TESTED | N/A | Print-to-PDF & downloadable Markdown reports live for both District Profiles (`/reports/district/[code]`) and Scenario Policy Briefs (`/reports/scenario/[runId]`) with SHA-256 checksums, seed, intervals, and disclaimers. |
 | DSS-06 | Alerts (thresholds on hazards / prices) | P2 | L | ENV-02, MKT-03 | Timely data feeds | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| DSS-07 | Policy and budget trade-off comparison for planners | P1 | 6 | FIN-04, SIM-05 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| DSS-07 | Policy and budget trade-off comparison for planners | P1 | 6 | FIN-04, SIM-05 | — | — | IMPLEMENTED | TESTED | N/A | Side-by-side yield, production, irrigation volume, farm gross margin, public subsidy fiscal cost, and rice self-sufficiency trade-offs live in `/scenarios`. |
 | DSS-08 | Model documentation (model cards) visible in the UI | P1 | 3 | SCI-01, FCST-02 | — | — | IMPLEMENTED | TESTED | N/A | Interactive Model Card viewer live in `/crops` showing features, units, pilot RMSE, limitations, non-causal status, and dataset checksums. |
 
 ---

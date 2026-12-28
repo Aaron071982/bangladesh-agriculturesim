@@ -365,7 +365,7 @@ export function EconomicsWorkspace({ summary, forecasts, cropSummary, districts 
       {/* Section 1: Observed WFP & FAOSTAT Market Prices */}
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-end gap-4">
-          <div>
+          <div className="min-w-0 max-w-full">
             <label htmlFor="econ-commodity" className="block text-xs font-semibold text-slate-700">
               Commodity &amp; Price Stage
             </label>
@@ -373,7 +373,7 @@ export function EconomicsWorkspace({ summary, forecasts, cropSummary, districts 
               id="econ-commodity"
               value={selectedCommodityKey}
               onChange={(e) => setSelectedCommodityKey(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               {summary.commodities.map((c) => {
                 const key = `${c.commodity_code}::${c.price_stage}`;
@@ -386,7 +386,7 @@ export function EconomicsWorkspace({ summary, forecasts, cropSummary, districts 
             </select>
           </div>
 
-          <div>
+          <div className="min-w-0 max-w-full">
             <label htmlFor="econ-district" className="block text-xs font-semibold text-slate-700">
               Geography
             </label>
@@ -395,7 +395,7 @@ export function EconomicsWorkspace({ summary, forecasts, cropSummary, districts 
               disabled={isProducer}
               value={isProducer ? "NATIONAL" : selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="mt-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 disabled:bg-slate-100"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 disabled:bg-slate-100 sm:w-auto"
             >
               <option value="NATIONAL">National mean (all reporting markets)</option>
               {districts.map((d) => {
