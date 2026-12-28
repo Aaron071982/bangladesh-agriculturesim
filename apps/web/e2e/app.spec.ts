@@ -10,7 +10,7 @@ async function openNav(page: Page) {
 test("national overview renders live status, national rice KPIs and remaining placeholders", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "National overview" })).toBeVisible();
-  await expect(page.getByText("Phase 3 — Crop & Climate Intelligence")).toBeVisible();
+  await expect(page.getByText("Phases 3-5 — Crops, Economics, Water & Soil")).toBeVisible();
 
   const status = page.getByRole("region", { name: "Platform status" });
   await expect(status.getByText("Ready", { exact: true })).toBeVisible();
@@ -20,8 +20,8 @@ test("national overview renders live status, national rice KPIs and remaining pl
 
   const placeholders = page.getByTestId("placeholder-panel");
   const placeholderCount = await placeholders.count();
-  // Live stack with real crops/forecasts has 2 remaining placeholders; CI demo-only grid has 4.
-  expect([2, 4]).toContain(placeholderCount);
+  // Live stack has 2 remaining Phase 6 placeholders; CI demo-only grid has 6.
+  expect([2, 6]).toContain(placeholderCount);
   await expect(page.getByTestId("national-map")).toBeVisible();
 });
 
@@ -117,4 +117,35 @@ test("skip link moves focus to main content", async ({ page, isMobile }) => {
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#main-content")).toBeFocused();
+});
+
+test("economics workspace renders WFP prices, MKT-03 forecasts, and margin/NPV calculators", async ({
+  page,
+}) => {
+  await page.goto("/economics");
+  await expect(page.getByTestId("economics-workspace")).toBeVisible();
+  await expect(page.getByTestId("gross-margin-calculator")).toBeVisible();
+  await expect(page.getByTestId("npv-calculator")).toBeVisible();
+  await expect(page.getByText(/Patuakhali/i).first()).toBeVisible();
+
+  // When real Phase 4 WFP data is loaded (live stack), verify price & forecast charts too.
+  if ((await page.getByTestId("economics-forecast-chart").count()) > 0) {
+    await expect(page.getByTestId("economics-price-chart")).toBeVisible();
+    await expect(page.getByTestId("economics-forecast-chart")).toBeVisible();
+  }
+});
+
+test("water & soil workspace renders FAO-56 irrigation, 30-yr drought, flood exposure, and SRDI salinity block", async ({
+  page,
+}) => {
+  await page.goto("/water");
+  await expect(page.getByTestId("water-soil-workspace")).toBeVisible();
+  await expect(page.getByTestId("water-irrigation-chart")).toBeVisible();
+  await expect(page.getByTestId("water-drought-chart")).toBeVisible();
+  await expect(page.getByTestId("water-flood-chart")).toBeVisible();
+  await expect(page.getByTestId("soil-profile-card")).toBeVisible();
+
+  if ((await page.getByTestId("salinity-blocked-box").count()) > 0) {
+    await expect(page.getByTestId("salinity-blocked-box")).toContainText("NULL (BLOCKED)");
+  }
 });

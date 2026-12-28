@@ -1,5 +1,50 @@
 # Changelog
 
+## Milestone D — Phases 4 & 5 economics, finance, water, climate & soil (2026-12-27)
+
+Full end-to-end delivery of Phases 4 and 5 on localhost (`127.0.0.1`) with all raw & processed
+datasets stored exclusively on the external 2 TB data volume
+(`/Volumes/2TB/Bangladesh-Digital-Twin`), read-only `bdtwin_api_user` enforcement, and strict
+scientific honesty (`SCIENTIFICALLY_VALIDATED = 0`, `GOV-01 = BLOCKED`, `ENV-05`/`LAND-02`
+SRDI salinity `NULL`/`BLOCKED`, `WATER-04`/`WATER-05` BWDB/groundwater `BLOCKED`, `ECON-02` &
+`FIN-01` explicitly disclosed as agency gaps).
+
+- **Schema & migration:** Alembic revision `d4e9b2f73a18` adds `market_prices` (with explicit
+  `price_stage`), `water_balance_records`, `hazard_exposure_records`, and `soil_profiles`
+  (`salinity_ec_ds_m = NULL` enforced until SRDI agreement), verified by `test_schema_integrity`
+  and `test_db_roles`.
+- **Open-data acquisition & ETL (`bdtwin ingest-economics`, `bdtwin ingest-water-env`):**
+  - **WFP Bangladesh Food Prices (`CC BY-IGO 3.0`):** **20,827** monthly district & national rows
+    across **63/64** districts (`0` unmatched; Patuakhali `BD1078` genuinely absent and kept
+    `NULL`), strictly tagged `retail` or `wholesale` (100 KG wholesale lots normalized to `BDT/kg`).
+  - **FAOSTAT Producer Prices (`CC BY-IGO 3.0`):** **124** annual ADM0 national producer price
+    rows (`BDT/t`).
+  - **NASA POWER 30-Year (`1996–2025` with `WS2M`) + FAO-56 Water Balance & Drought (`WATER-01..03`,
+    `ENV-03/04`):** **13,248** records across all 64 districts (`10,752` monthly 30-yr calibrated
+    SPI-3/SPEI-3 & `T_max > 35°C` heat-stress rows + `2,496` seasonal Boro/Aman/Aus irrigation
+    records with documented `η = 0.60`; national `2023-24` Boro gross irrigation = `33.76 km³`).
+  - **FAO EVE Satellite Flood Exposure (`CC BY 4.0`, `ENV-02`):** **3,008** dekadal ADM2 rows
+    across all **64/64** districts matched on exact COD-AB `admin2_pcode`, clearly labelled
+    satellite extent exposure (not hydraulic flood depth or BWDB gauges).
+  - **ISRIC SoilGrids 2.0 Topsoil (`CC BY 4.0`, `LAND-02` partial / `LAND-04`):** **64** district
+    0–30 cm depth-weighted topsoil profiles (`63` valid land centroids, `1` water centroid marked
+    `incomplete_data`, all `64` keeping `salinity_ec_ds_m = NULL` / `blocked_srdi_agreement`).
+- **Scientific models (`bdtwin_models.water`, `bdtwin_models.economics`):**
+  - Pure FAO-56 Penman–Monteith ET0, USDA SCS effective rainfall, 30-yr SPI-3/SPEI-3, Gross
+    Margin & ±15% sensitivity (`ECON-03/06`), Investment NPV (`FIN-02`), and `MKT-03` coarse rice
+    retail price forecast suite (`rice-price-seasonal-ar-ridge-v1` RMSE `0.8535 BDT/kg` beats
+    `rice-price-seasonal-naive-v1` RMSE `3.9115 BDT/kg`, 2,000-draw residual-bootstrap intervals,
+    validated Model Cards, `supports_causal_claims = false`).
+- **Read-only API & Interactive Web UI (`/economics`, `/water`, `/`):**
+  - Added read-only scalar-SQL endpoints `/api/v1/economics/{summary,prices,forecasts}`,
+    `/api/v1/water/{summary,balance,drought}`, and `/api/v1/environment/{hazards,soil}` verified
+    under `bdtwin_api` role.
+  - Built interactive `/economics` (WFP/FAOSTAT price explorer, Patuakhali `NULL` callout,
+    `MKT-03` forecast & Model Card viewer, Gross Margin ±15% tornado calculator, and Investment
+    NPV 4%–12% curve calculator) and `/water` (pilot chips, FAO-56 irrigation chart, 30-yr
+    SPI-3/SPEI-3 drought chart, FAO EVE flood chart, SoilGrids 2.0 topsoil card, and prominent
+    SRDI/BWDB blocked banners), localized in `EN / বাংলা`, and wired into `/` National Overview.
+
 ## Milestone C — Phase 3 crop intelligence, climate `ENV-01`, forecasting & core UI (2026-12-27)
 
 Full end-to-end Phase 3 delivery on localhost (`127.0.0.1`) backed by real, checksummed open

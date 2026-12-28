@@ -10,13 +10,16 @@ import {
   datasetSchema,
   datasetSummarySchema,
   districtReportSchema,
+  economicsSummarySchema,
   envelope,
   modelVersionSchema,
   pageEnvelope,
+  priceForecastSuiteSchema,
   readinessSchema,
   searchHitSchema,
   spatialLayerMetadataSchema,
   spatialLayerSchema,
+  waterSummarySchema,
   type AdminLevel,
 } from "./schemas";
 
@@ -78,3 +81,11 @@ export const listForecastModels = () =>
 
 export const getDistrictReport = (code: string) =>
   apiGet(`/reports/district/${encodeURIComponent(code)}`, envelope(districtReportSchema));
+
+export const getEconomicsSummary = () =>
+  apiGet("/economics/summary", envelope(economicsSummarySchema));
+
+export const getPriceForecasts = () =>
+  apiGet("/economics/forecasts", envelope(priceForecastSuiteSchema));
+
+export const getWaterSummary = () => apiGet("/water/summary", envelope(waterSummarySchema));

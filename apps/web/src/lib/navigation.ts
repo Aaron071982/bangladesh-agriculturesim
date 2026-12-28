@@ -23,6 +23,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
     status: "available",
   },
   {
+    href: "/economics",
+    label: "Economics & finance",
+    description: "WFP prices, forecasts, margin & NPV",
+    status: "available",
+  },
+  {
+    href: "/water",
+    label: "Water, climate & soil",
+    description: "FAO-56 irrigation, drought, flood & soil",
+    status: "available",
+  },
+  {
     href: "/scenarios",
     label: "Scenario lab",
     description: "Baseline vs. hypothetical",

@@ -70,3 +70,48 @@ Every forecasting model persisted in `model_versions` validates against the stri
    `2025-26` and `2026-27` substitute each district's 2012–2025 historical climate normal.
 5. **Non-causal (`supports_causal_claims = false`):** Models capture predictive correlations only
    and omit unobserved BADC irrigation pump and SRDI salinity series (planned for Phase 5).
+
+---
+
+## Active Phase 4 models — Coarse rice retail price (`MKT-03`)
+
+- **Training & evaluation series:** National monthly mean coarse rice **retail** market price
+  (`BDT/kg`) aggregated from WFP VAM / DAM Bangladesh Food Prices (`wfp-food-prices-bgd`,
+  `CC BY-IGO 3.0`, **270** monthly observations across 63 reporting districts; Patuakhali `BD1078`
+  is absent and kept `NULL`).
+- **Evaluation protocol (`MKT-03`, `SCI-03`):** Strictly chronological 24-month rolling-origin
+  out-of-sample evaluation with zero future leakage (verified by perturbation test
+  `test_price_forecast_suite_has_no_future_leakage_and_validates_model_cards`).
+- **Uncertainty quantification:** Empirical out-of-sample residual bootstrap (2,000 draws,
+  `seed=20261227`) producing 80% and 95% intervals widened by $\sqrt{h}$ for $h = 1..12$ months.
+- **Artifact:** `<DATA_ROOT>/processed/economics/rice_price_forecasts_v1.json` served read-only
+  via `GET /api/v1/economics/forecasts` and inspectable in `/economics`.
+
+| Model slug | Target (unit) | Role | OOS MAE | OOS RMSE | 80% Cov. | 95% Cov. | Beats baseline? |
+| --- | --- | --- | ---: | ---: | ---: | ---: | --- |
+| `rice-price-seasonal-naive-v1` | `rice_coarse_retail_bdt_kg` (`BDT/kg`) | Baseline | `3.6075` | `3.9115` | `83.3%` | `100.0%` | — |
+| `rice-price-seasonal-ar-ridge-v1` | `rice_coarse_retail_bdt_kg` (`BDT/kg`) | Candidate (AR-Ridge) | **`0.6881`** | **`0.8535`** | `83.3%` | `100.0%` | **Yes** (−78.2% RMSE vs naive) |
+
+- **Limitations:** Strictly models retail market prices (never farm-gate); purely univariate
+  seasonal autoregressive specification that does not model import tariffs, PFDS procurement,
+  exchange-rate shifts, or fuel shocks; `supports_causal_claims = false`; not peer-reviewed or
+  government-certified.
+
+---
+
+## Active Phase 5 deterministic biophysical models (`WATER-01..03`, `ENV-03/04`, `LAND-04`)
+
+- **FAO-56 Penman–Monteith ET0 & seasonal irrigation (`bdtwin_models.water`):** Computes monthly
+  reference evapotranspiration (`ET0`) from 30-year (`1996–2025`) NASA POWER district-centroid
+  climatology (`T2M`, `T2M_MIN`, `T2M_MAX`, `RH2M`, `WS2M`, `ALLSKY_SFC_SW_DWN`, `PRECTOTCORR`),
+  crop water requirement `ETc = Kc × ET0` using published FAO-56 Table 12 single crop coefficients
+  for Boro/Aman/Aus, USDA SCS effective rainfall, and gross seasonal irrigation volume using
+  documented efficiency `η = 0.60` and BRRI/BBS harvested area (`2023-24` national Boro gross
+  irrigation = `33.76 km³`). All records are labelled `estimated`; BADC minor-irrigation survey,
+  BWDB river gauges (`WATER-04`), and groundwater piezometers (`WATER-05`) remain blocked.
+- **30-year SPI-3 / SPEI-3 drought & heat stress (`ENV-03/04`):** Calendar-month-conditioned
+  empirical Weibull normal quantiles calibrated across the 30-year (`1996–2025`) baseline;
+  flowering heat-stress threshold `T_max > 35.0 °C`.
+- **Preliminary topsoil rice suitability (`LAND-04`):** Derived from ISRIC SoilGrids 2.0 0–30 cm
+  topsoil (`pH`, `SOC`, clay fraction, bulk density). Explicitly excludes coastal soil salinity
+  (`salinity_ec_ds_m = NULL`, `BLOCKED` pending SRDI) and local hydraulic flood depth.

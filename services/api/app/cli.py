@@ -47,6 +47,7 @@ from app.etl.boundaries import BoundaryImportError, import_boundaries
 from app.etl.clip import clip_polygon, unit_polygon
 from app.etl.copernicus import PILOT_DISTRICT_CODE, acquire_copernicus
 from app.etl.crops_climate import ingest_crops_and_climate
+from app.etl.economics import ingest_economics
 from app.etl.forecasts import ingest_forecasts_artifact
 from app.etl.fsutil import AcquisitionError
 from app.etl.geocode_bn import ingest_bangla_names_and_aliases
@@ -65,6 +66,7 @@ from app.etl.terrain_preflight import credential_status, run_preflight
 from app.etl.terrain_process_cli import process_one_cell
 from app.etl.terrain_verify import verify_cell_archive, write_verification_report
 from app.etl.volume import verify_data_root
+from app.etl.water_environment import ingest_water_and_environment
 from app.etl.worldcover import acquire_worldcover
 from app.geo import governance
 from app.geo.demo import load_demo
@@ -471,6 +473,22 @@ def main(argv: list[str] | None = None) -> int:
     ifc.add_argument("artifact", type=Path, help="Path to forecasts JSON artifact")
     ifc.add_argument("--boundary-version", default="cod-ab-bgd-v03")
 
+    iecon = sub.add_parser(
+        "ingest-economics",
+        help="Ingest WFP retail/wholesale food prices and FAOSTAT national producer prices",
+    )
+    iecon.add_argument("--boundary-version", default="cod-ab-bgd-v03")
+    iecon.add_argument("--actor", default="bdtwin-operator")
+    iecon.add_argument("--data-root", type=Path, default=None)
+
+    iwe = sub.add_parser(
+        "ingest-water-env",
+        help="Ingest FAO-56 water/drought, FAO EVE flood exposure, and ISRIC SoilGrids 2.0 topsoil",
+    )
+    iwe.add_argument("--boundary-version", default="cod-ab-bgd-v03")
+    iwe.add_argument("--actor", default="bdtwin-operator")
+    iwe.add_argument("--data-root", type=Path, default=None)
+
     terr = sub.add_parser("terrain", help="Stage 2D-D terrain preparation (no bulk download)")
     tsub = terr.add_subparsers(dest="terrain_command", required=True)
     tp = tsub.add_parser("preflight", help="Resource and credential preflight (no download)")
@@ -596,6 +614,36 @@ def main(argv: list[str] | None = None) -> int:
                 session,
                 artifact_path=args.artifact,
                 boundary_version_code=args.boundary_version,
+            )
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-economics":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_economics(
+                session,
+                data_root=data_root,
+                boundary_version_code=args.boundary_version,
+                actor=args.actor,
+            )
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-water-env":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_water_and_environment(
+                session,
+                data_root=data_root,
+                boundary_version_code=args.boundary_version,
+                actor=args.actor,
             )
             session.commit()
         print(json.dumps(result, indent=2))

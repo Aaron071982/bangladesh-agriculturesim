@@ -1,6 +1,17 @@
 from fastapi import APIRouter
 
-from app.api.v1 import admin_units, catalog, climate, crops, forecasts, health, reports, spatial
+from app.api.v1 import (
+    admin_units,
+    catalog,
+    climate,
+    crops,
+    economics,
+    forecasts,
+    health,
+    reports,
+    spatial,
+    water,
+)
 
 api_v1 = APIRouter(prefix="/api/v1")
 api_v1.include_router(health.router)
@@ -11,3 +22,5 @@ api_v1.include_router(crops.router)
 api_v1.include_router(climate.router)
 api_v1.include_router(forecasts.router)
 api_v1.include_router(reports.router)
+api_v1.include_router(economics.router)
+api_v1.include_router(water.router)

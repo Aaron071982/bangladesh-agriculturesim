@@ -574,6 +574,227 @@ export const districtReportSchema = z.object({
 });
 export type DistrictReport = Schemas["DistrictReportOut"];
 
+// --- Phase 4 & 5: Economics, Water, Hazards, Soil --------------------------
+export const priceStageSchema = z.enum(["farm_gate", "producer_national", "wholesale", "retail"]);
+export type PriceStage = z.infer<typeof priceStageSchema>;
+
+export const hazardTypeSchema = z.enum(["flood_exposure", "drought", "heat_stress", "salinity"]);
+export type HazardType = z.infer<typeof hazardTypeSchema>;
+
+export const suitabilityClassSchema = z.enum([
+  "high",
+  "moderate",
+  "marginal",
+  "unsuitable",
+  "incomplete_data",
+]);
+export type SuitabilityClass = z.infer<typeof suitabilityClassSchema>;
+
+export const marketPriceSchema = z.object({
+  admin_code: z.string().nullable(),
+  admin_name_en: z.string().nullable(),
+  admin_name_bn: z.string().nullable(),
+  commodity_code: z.string(),
+  commodity_name: z.string(),
+  price_stage: priceStageSchema,
+  unit: z.string(),
+  currency: z.string(),
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  value: z.number().nullable(),
+  market_count: z.number().int(),
+  data_nature: dataNatureSchema,
+  quality_flag: observationQualityFlagSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+  is_demo: z.boolean(),
+});
+export type MarketPrice = Schemas["MarketPriceOut"];
+
+export const commoditySnapshotSchema = z.object({
+  commodity_code: z.string(),
+  commodity_name: z.string(),
+  price_stage: priceStageSchema,
+  unit: z.string(),
+  latest_period: z.string(),
+  latest_value: z.number().nullable(),
+  yoy_change_pct: z.number().nullable(),
+  observations_count: z.number().int(),
+  dataset_slug: z.string(),
+});
+export type CommoditySnapshot = Schemas["CommoditySnapshotOut"];
+
+export const economicsSummarySchema = z.object({
+  wfp_latest_period: z.string().nullable(),
+  wfp_districts_reporting: z.number().int(),
+  wfp_missing_districts: z.array(z.string()),
+  faostat_latest_year: z.string().nullable(),
+  commodities: z.array(commoditySnapshotSchema),
+  data_gap_notices: z.array(z.string()),
+  wfp_citation: z.string().nullable(),
+  faostat_citation: z.string().nullable(),
+  data_nature: dataNatureSchema,
+});
+export type EconomicsSummary = Schemas["EconomicsSummaryOut"];
+
+export const priceForecastPointSchema = z.object({
+  period_label: z.string(),
+  point_estimate: z.number(),
+  lower_80: z.number(),
+  upper_80: z.number(),
+  lower_95: z.number(),
+  upper_95: z.number(),
+  actual_value: z.number().nullable(),
+  is_backtest: z.boolean(),
+});
+export type PriceForecastPoint = Schemas["PriceForecastPointOut"];
+
+export const priceForecastModelSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  algorithm: z.string(),
+  target_variable: z.string(),
+  target_unit: z.string(),
+  price_stage: z.string(),
+  is_baseline: z.boolean(),
+  beats_baselines: z.boolean(),
+  seed: z.number().int(),
+  backtest_metrics: z.record(z.string(), z.unknown()),
+  model_card: z.record(z.string(), z.unknown()),
+  forecasts: z.array(priceForecastPointSchema),
+});
+export type PriceForecastModel = Schemas["PriceForecastModelOut"];
+
+export const priceHistoryPointSchema = z.object({
+  period_label: z.string(),
+  year: z.number().int(),
+  month: z.number().int(),
+  value: z.number(),
+  market_count: z.number().int(),
+});
+
+export const priceForecastSuiteSchema = z.object({
+  generated_at: z.string().nullable(),
+  commodity_code: z.string(),
+  commodity_name: z.string(),
+  price_stage: z.string(),
+  unit: z.string(),
+  series_metadata: z.record(z.string(), z.unknown()),
+  history: z.array(priceHistoryPointSchema),
+  models: z.array(priceForecastModelSchema),
+});
+export type PriceForecastSuite = Schemas["PriceForecastSuiteOut"];
+
+export const waterBalanceSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  crop_code: z.string().nullable(),
+  crop_name_en: z.string().nullable(),
+  record_kind: z.string(),
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  et0_mm: z.number().nullable(),
+  etc_mm: z.number().nullable(),
+  precip_mm: z.number().nullable(),
+  effective_precip_mm: z.number().nullable(),
+  net_irrigation_mm: z.number().nullable(),
+  gross_irrigation_mm: z.number().nullable(),
+  irrigation_volume_mcm: z.number().nullable(),
+  irrigation_efficiency: z.number().nullable(),
+  spi_3: z.number().nullable(),
+  spei_3: z.number().nullable(),
+  heat_stress_months: z.number().int().nullable(),
+  max_temp_c: z.number().nullable(),
+  data_nature: dataNatureSchema,
+  method_note: z.string().nullable(),
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+});
+export type WaterBalance = Schemas["WaterBalanceOut"];
+
+export const pilotWaterSnapshotSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  agro_regime: z.string(),
+  latest_crop_year: z.string(),
+  boro_etc_mm: z.number().nullable(),
+  boro_effective_precip_mm: z.number().nullable(),
+  boro_gross_irrigation_mm: z.number().nullable(),
+  boro_irrigation_volume_mcm: z.number().nullable(),
+  latest_spi_3: z.number().nullable(),
+  latest_spei_3: z.number().nullable(),
+  latest_drought_period: z.string().nullable(),
+  peak_flood_cropland_ha: z.number().nullable(),
+  soil_ph: z.number().nullable(),
+  suitability_boro: suitabilityClassSchema.nullable(),
+  salinity_status: z.string().nullable(),
+});
+export type PilotWaterSnapshot = Schemas["PilotWaterSnapshotOut"];
+
+export const waterSummarySchema = z.object({
+  latest_crop_year: z.string().nullable(),
+  latest_drought_period: z.string().nullable(),
+  national_boro_gross_irrigation_mcm: z.number().nullable(),
+  mean_boro_gross_irrigation_mm: z.number().nullable(),
+  irrigation_efficiency: z.number(),
+  districts_with_water_balance: z.number().int(),
+  districts_with_flood_exposure: z.number().int(),
+  districts_with_soil_profiles: z.number().int(),
+  pilot_districts: z.array(pilotWaterSnapshotSchema),
+  data_gap_notices: z.array(z.string()),
+  water_citation: z.string().nullable(),
+  flood_citation: z.string().nullable(),
+  soil_citation: z.string().nullable(),
+});
+export type WaterSummary = Schemas["WaterSummaryOut"];
+
+export const hazardExposureSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  hazard_type: hazardTypeSchema,
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  exposed_area_ha: z.number().nullable(),
+  exposed_cropland_ha: z.number().nullable(),
+  exposed_share_pct: z.number().nullable(),
+  severity_index: z.number().nullable(),
+  unit: z.string(),
+  data_nature: dataNatureSchema,
+  source_notes: z.string().nullable(),
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+});
+export type HazardExposure = Schemas["HazardExposureOut"];
+
+export const soilProfileSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  depth_interval: z.string(),
+  ph_h2o: z.number().nullable(),
+  soc_g_kg: z.number().nullable(),
+  clay_pct: z.number().nullable(),
+  sand_pct: z.number().nullable(),
+  silt_pct: z.number().nullable(),
+  bulk_density_kg_dm3: z.number().nullable(),
+  salinity_ec_ds_m: z.number().nullable(),
+  salinity_status: z.string(),
+  suitability_boro: suitabilityClassSchema,
+  suitability_aman: suitabilityClassSchema,
+  suitability_aus: suitabilityClassSchema,
+  suitability_notes: z.string().nullable(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+});
+export type SoilProfile = Schemas["SoilProfileOut"];
+
 // --- Contract assertions (compile-time only) --------------------------------
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

@@ -8,7 +8,9 @@ import { NationalMap } from "@/features/map/NationalMap";
 import {
   getAdminSummary,
   getCropSummary,
+  getEconomicsSummary,
   getReadiness,
+  getWaterSummary,
   listDatasets,
   listForecastModels,
 } from "@/lib/api/endpoints";
@@ -16,18 +18,30 @@ import {
 export const dynamic = "force-dynamic";
 
 export default async function NationalOverviewPage() {
-  const [readiness, summary, datasets, cropSummary, models] = await Promise.all([
-    getReadiness(),
-    getAdminSummary(),
-    listDatasets(),
-    getCropSummary(),
-    listForecastModels(),
-  ]);
+  const [readiness, summary, datasets, cropSummary, models, econSummary, waterSummary] =
+    await Promise.all([
+      getReadiness(),
+      getAdminSummary(),
+      listDatasets(),
+      getCropSummary(),
+      listForecastModels(),
+      getEconomicsSummary(),
+      getWaterSummary(),
+    ]);
 
   const liveCrop = cropSummary.ok && cropSummary.data.data.national_totals_by_crop.length > 0
     ? cropSummary.data.data
     : null;
   const liveModels = models.ok ? models.data.data : [];
+  const liveEcon = econSummary.ok && econSummary.data.data.commodities.length > 0
+    ? econSummary.data.data
+    : null;
+  const liveWater = waterSummary.ok && waterSummary.data.data.districts_with_water_balance > 0
+    ? waterSummary.data.data
+    : null;
+  const riceRetail = liveEcon?.commodities.find(
+    (c) => c.commodity_code === "rice_coarse" && c.price_stage === "retail",
+  );
 
   return (
     <>
@@ -120,17 +134,80 @@ export default async function NationalOverviewPage() {
           />
         )}
 
+        {liveEcon ? (
+          <Card title="Market prices & economics" badge={<DataNatureBadge nature="observed" />}>
+            <p className="text-xs text-slate-700">
+              Coarse rice (retail):{" "}
+              <strong className="font-mono text-brand-800">
+                {riceRetail?.latest_value?.toFixed(2) ?? "—"} BDT/kg
+              </strong>{" "}
+              ({riceRetail?.latest_period ?? liveEcon.wfp_latest_period})
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600">
+              WFP VAM retail/wholesale across <strong>{liveEcon.wfp_districts_reporting}/64</strong>{" "}
+              districts (Patuakhali <code>BD1078</code> NULL) + FAOSTAT producer prices + MKT-03
+              forecasts &amp; NPV/margin tools.
+            </p>
+            <Link
+              href="/economics"
+              className="mt-3 inline-block text-xs font-semibold text-brand-700 underline"
+            >
+              Open Economics &amp; Finance →
+            </Link>
+          </Card>
+        ) : (
+          <PlaceholderPanel
+            title="Market prices & economics"
+            plannedPhase="Phase 4 (economics)"
+            description="WFP market prices, FAOSTAT producer prices, gross margin & NPV calculators."
+            requires={["WFP & FAOSTAT price ingestion"]}
+          />
+        )}
+
+        {liveWater ? (
+          <Card title="Water, drought & soil" badge={<DataNatureBadge nature="estimated" />}>
+            <p className="text-xs text-slate-700">
+              National Boro gross irrigation ({liveWater.latest_crop_year}):{" "}
+              <strong className="font-mono text-brand-800">
+                {liveWater.national_boro_gross_irrigation_mcm != null
+                  ? `${(liveWater.national_boro_gross_irrigation_mcm / 1000).toFixed(2)} km³`
+                  : "—"}
+              </strong>{" "}
+              (η={liveWater.irrigation_efficiency})
+            </p>
+            <p className="mt-1.5 text-xs text-slate-600">
+              64 districts · 30-yr SPI-3/SPEI-3, FAO EVE flood exposure &amp; SoilGrids 2.0 topsoil
+              (BWDB gauges &amp; SRDI salinity remain blocked).
+            </p>
+            <Link
+              href="/water"
+              className="mt-3 inline-block text-xs font-semibold text-brand-700 underline"
+            >
+              Open Water, Climate &amp; Soil →
+            </Link>
+          </Card>
+        ) : (
+          <PlaceholderPanel
+            title="Water, drought & soil"
+            plannedPhase="Phase 5 (water & environment)"
+            description="FAO-56 irrigation demand, 30-year SPI/SPEI drought, flood exposure & soil."
+            requires={["NASA POWER 30-yr & FAO EVE ingestion"]}
+          />
+        )}
+      </div>
+
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
         <PlaceholderPanel
-          title="Food security"
-          plannedPhase="Phase 4/6 (economics & balance)"
-          description="Availability, market prices, imports, reserves and risk indicators."
-          requires={["WFP food prices & food balance sheet ingestion"]}
+          title="Scenario laboratory & policy simulation"
+          plannedPhase="Phase 6 (policy laboratory)"
+          description="Baseline vs. hypothetical policy scenarios with async worker, explicit assumptions, and uncertainty."
+          requires={["Async scenario worker", "RBAC & audit trail (SEC-01..03)"]}
         />
         <PlaceholderPanel
-          title="Scenario comparison"
-          plannedPhase="Phase 6 (policy laboratory)"
-          description="Baseline vs. hypothetical scenarios with explicit assumptions and uncertainty."
-          requires={["Async scenario worker", "Documented response functions"]}
+          title="National food balance sheet"
+          plannedPhase="Phase 6 (food security)"
+          description="Production, milled conversion, imports, stocks, per-capita availability & import gap."
+          requires={["Phase 6 scenario & balance sheet integration"]}
         />
       </div>
     </>

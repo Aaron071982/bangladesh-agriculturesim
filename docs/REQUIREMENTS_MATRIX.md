@@ -2,7 +2,7 @@
 
 **Authoritative tracker** for every capability in the blueprint
 (`Bangladesh_Agricultural_Digital_Twin_Blueprint.pdf` v1.0, sections 1–16) and the agreed
-programme scope (12 modules plus cross-cutting requirements). Last reviewed: 27 Dec 2026, Milestone C (Phase 3 Crop Intelligence, Climate `ENV-01`, Forecasting & Core UI).
+programme scope (12 modules plus cross-cutting requirements). Last reviewed: 27 Dec 2026, Milestone D (Phases 4 & 5 Economics, Finance, Water, Climate & Soil).
 
 Sources: the blueprint, master prompt, and the Phase 0 verified open-source inventory
 ([PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md),
@@ -62,20 +62,24 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone C — Phase 3 Crops, Climate `ENV-01`, Forecasting & Core UI)
+## Summary (Milestone D — Phases 4 & 5 Economics, Finance, Water, Climate & Soil)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
 | Cross-cutting | 60 | 38 | 37 | 0 |
-| Modules M01–M12 | 84 | 31 | 33 | 0 |
-| **Total** | **144** | **69** | **70** | **0** |
+| Modules M01–M12 | 84 | 42 | 49 | 0 |
+| **Total** | **144** | **80** | **86** | **0** |
 
-"Implemented" counts rows whose implementation status is `IMPLEMENTED`. Official BRRI/BBS district
-rice statistics (`2012-13`–`2023-24`, 6,912 obs), NASA POWER monthly agroclimatology (`2012–2025`,
-75,264 obs), FAOSTAT national reconciliation, 5 chronologically backtested Boro models (2,560
-forecasts with 80%/95% residual-bootstrap intervals), verified Bangla division/district names, and
-an internal self-hosted OSM PMTiles basemap are live. **Hydrological simulation (`WATER-*`),
-economics (`ECON-*`/`FIN-*`), and policy scenario laboratory (`SIM-*`) remain unimplemented.**
+"Implemented" counts rows whose implementation status is `IMPLEMENTED`. Alongside Phase 3 crops,
+climate, and Boro forecasts, Milestone D adds live WFP Bangladesh market prices (20,827 rows,
+63/64 districts; Patuakhali `BD1078` `NULL`), FAOSTAT national producer prices (124 rows),
+`MKT-03` coarse rice retail forecasts (`RMSE 0.8535 BDT/kg`), transparent Gross Margin &
+Investment NPV calculators, 30-year (`1996–2025`) FAO-56 water balance & SPI-3/SPEI-3 drought
+indices (13,248 rows; `2023-24` national Boro gross irrigation `33.76 km³` at `η=0.60`), FAO EVE
+satellite flood exposure (3,008 dekadal rows across 64/64 districts), and ISRIC SoilGrids 2.0
+0–30 cm topsoil profiles (64 districts). **Agency-restricted gaps (`ENV-05`/`LAND-02` SRDI
+salinity, `WATER-04`/`WATER-05` BWDB river gauges & groundwater, `ECON-02` district input costs,
+`FIN-01` MoF iBAS++ budgets) and Phase 6 policy simulation (`SIM-*`/`FOOD-*`) remain open.**
 Scientific validation remains `0` pending independent domain review (`SCI-07`/`SCI-08`).
 
 ---
@@ -218,19 +222,19 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | LAND-01 | Land cover layer | P1 | 5 | GEO-13 | Licensed land cover product | — | IMPLEMENTED | TESTED | NOT_STARTED | ESA WorldCover v200 2021. Class 40 is cropland, not rice. Not scientifically validated for Bangladesh |
-| LAND-02 | Soil properties and salinity layers | P1 | 5 | D#6 | SRDI / BARC (unverified) | — | BLOCKED | NOT_STARTED | BLOCKED | — |
+| LAND-02 | Soil properties and salinity layers | P1 | 5 | D#6 | ISRIC SoilGrids 2.0 (CC BY 4.0) ingested; SRDI salinity blocked | — | BLOCKED | TESTED | BLOCKED | ISRIC SoilGrids 2.0 topsoil (0-30 cm pH, SOC, clay/sand/silt, bulk density) ingested for 64 districts (63 valid, 1 water centroid NULL); coastal salinity (`salinity_ec_ds_m`) stays `NULL`/`BLOCKED` pending SRDI agreement. |
 | LAND-03 | Erosion indicators | P2 | L | LAND-01 | Erosion data | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| LAND-04 | Soil and crop suitability assessment | P1 | 5 | LAND-02 | Soil + agro-climatic data | Suitability method with documented thresholds | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| LAND-04 | Soil and crop suitability assessment | P1 | 5 | LAND-02 | ISRIC SoilGrids 2.0 topsoil | Transparent EcoCrop-inspired thresholds | IMPLEMENTED | TESTED | NOT_STARTED | Preliminary Boro/Aman/Aus topsoil suitability live in `soil_profiles` & `/water`; explicitly flags that SRDI coastal salinity & local flood depth are excluded. |
 
 ### M04 Environmental / Climate (ENV)
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | ENV-01 | Rainfall and temperature series ingestion | P0 | 3 | D#5 | NASA POWER Agroclimatology API v2 (`2012–2025`, 64 districts) | — | IMPLEMENTED | TESTED | NOT_STARTED | 75,264 monthly observations across 7 variables (`precip_mm`, `temp_mean_c`, `temp_min_c`, `temp_max_c`, `rh_mean_pct`, `soil_wetness_root`, `solar_rad_mj_m2_d`) labelled `estimated` (not BMD gauges). |
-| ENV-02 | Observed flood exposure overlay | P1 | 5 | D#7 | FAO EVE Flood Exposure ADM2 (HDX, CC BY 4.0) + HDX flood proxies | Overlay only | NOT_STARTED | NOT_STARTED | NOT_STARTED | Satellite flood exposure indicator verified in Phase 0; not hydraulic depth or FFWC river gauges. |
-| ENV-03 | Drought indices (SPI / SPEI) | P1 | 5 | ENV-01 | Long precipitation (and PET) series | SPI/SPEI | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| ENV-04 | Heat stress indicators | P2 | 5 | ENV-01 | Temperature series | Documented thresholds | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| ENV-05 | Salinity exposure (shared with LAND-02) | P1 | 5 | LAND-02 | Salinity data | — | BLOCKED | NOT_STARTED | BLOCKED | — |
+| ENV-02 | Observed flood exposure overlay | P1 | 5 | D#7 | FAO EVE Flood Exposure ADM2 (HDX, CC BY 4.0) | Satellite extent overlay | IMPLEMENTED | TESTED | NOT_STARTED | 3,008 dekadal rows across 64/64 districts (`ha` total & cropland flood exposure) live in `hazard_exposure_records` & `/water`; explicitly labelled satellite extent exposure only (not hydraulic depth or BWDB river stage). |
+| ENV-03 | Drought indices (SPI / SPEI) | P1 | 5 | ENV-01 | 30-yr (`1996–2025`) NASA POWER precipitation & FAO-56 ET0 | Calendar-month Weibull SPI-3 & SPEI-3 | IMPLEMENTED | TESTED | NOT_STARTED | 10,752 monthly drought records (`2012–2025` calibrated on 30-yr `1996–2025` baseline) live in `water_balance_records` & `/water`; labelled `estimated`. |
+| ENV-04 | Heat stress indicators | P2 | 5 | ENV-01 | 30-yr NASA POWER `T2M_MAX` | `T_max > 35.0 °C` agronomic flowering threshold | IMPLEMENTED | TESTED | NOT_STARTED | Monthly & seasonal heat-stress month counts + peak `T_max` stored across all 64 districts; reanalysis estimate (not BMD gauges). |
+| ENV-05 | Salinity exposure (shared with LAND-02) | P1 | 5 | LAND-02 | SRDI coastal salinity (unverified) | — | BLOCKED | TESTED | BLOCKED | Enforced `salinity_ec_ds_m = NULL` and `salinity_status = "blocked_srdi_agreement"` in DB, API, and `/water` UI until custodian SRDI agreement exists. |
 | ENV-06 | Crop-stage drought impact and soil moisture models | P2 | L | ENV-03 | Soil moisture | Impact model | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | ENV-07 | Calibrated hydraulic flood model (HEC-RAS) | P2 | L | Local hydraulics data | River geometry, gauges | HEC-RAS calibration | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | ENV-08 | Climate projections for 2032–2035 scenarios (CMIP6) | P2 | 6 | Licence | CMIP6 downscaled data | Bias correction | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
@@ -239,33 +243,33 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| WATER-01 | Crop water requirement: ETc = Kc × ET0 | P1 | 5 | ENV-01 | Kc by crop stage; ET0 inputs | FAO-56 single coefficient | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| WATER-02 | FAO-56 Penman–Monteith ET0 and field water balance | P1 | 5 | WATER-01 | Radiation, wind, humidity, soil | Penman–Monteith | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| WATER-03 | Irrigation needs by district and season | P0 | 5 | WATER-01 | Irrigated area | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Needed for the MVP irrigation scenario |
-| WATER-04 | Surface water constraints | P1 | 5 | D#7 | River flows | — | BLOCKED | NOT_STARTED | BLOCKED | — |
-| WATER-05 | Groundwater water balance | P1 | 5 | — | Groundwater levels, abstraction | Water balance | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| WATER-01 | Crop water requirement: ETc = Kc × ET0 | P1 | 5 | ENV-01 | FAO-56 Table 12 rice `Kc` (Boro/Aman/Aus); NASA POWER ET0 | FAO-56 single coefficient | IMPLEMENTED | TESTED | NOT_STARTED | Computed in `bdtwin_models.water` for all 64 districts × 3 rice seasons (`2012-13`–`2024-25`, 2,496 seasonal records), labelled `estimated`. |
+| WATER-02 | FAO-56 Penman–Monteith ET0 and field water balance | P1 | 5 | WATER-01 | NASA POWER 30-yr (`T2M`, `T2M_MIN`, `T2M_MAX`, `RH2M`, `WS2M`, `ALLSKY_SFC_SW_DWN`, `PRECTOTCORR`) | FAO-56 Penman–Monteith + USDA SCS `P_eff` | IMPLEMENTED | TESTED | NOT_STARTED | Pure scientific implementation in `bdtwin_models.water`, unit-tested against physical bounds; uses district-centroid reanalysis estimates. |
+| WATER-03 | Irrigation needs by district and season | P0 | 5 | WATER-01 | BRRI/BBS harvested area + documented efficiency (`η = 0.60`) | Net & gross irrigation (`mm` and `10^6 m³`) | IMPLEMENTED | TESTED | NOT_STARTED | Live in `water_balance_records`, `/api/v1/water/*`, and `/water` (national `2023-24` Boro gross irrigation `33.76 km³`); BADC minor-irrigation survey remains an agency gap. |
+| WATER-04 | Surface water constraints | P1 | 5 | D#7 | BWDB river flows & gauge stages | — | BLOCKED | NOT_STARTED | BLOCKED | Blocked pending BWDB agency data agreement; explicitly disclosed in `/water`. |
+| WATER-05 | Groundwater water balance | P1 | 5 | D#7 | BWDB/BADC piezometers & abstraction | Water balance | BLOCKED | NOT_STARTED | BLOCKED | Blocked pending BWDB/BADC groundwater monitoring agreement; explicitly disclosed in `/water`. |
 | WATER-06 | Groundwater model (MODFLOW) after aquifer calibration | P2 | L | WATER-05 | Aquifer properties | Calibrated MODFLOW | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 
 ### M06 Agricultural Economics (ECON)
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ECON-01 | Farm-gate price ingestion | P0 | 4 | D#8 | WFP Bangladesh Food Prices (HDX CC BY-IGO, retail/wholesale, 63 districts) + FAOSTAT Producer Prices (ADM0) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Verified in Phase 0; WFP is retail/wholesale (must be labelled clearly, not farm-gate; Patuakhali `NULL`); FAOSTAT is national producer prices. |
-| ECON-02 | Input cost data (seed, fertiliser, labour, irrigation, machinery) | P1 | 4 | — | Cited cost sources | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| ECON-03 | Transparent cost and revenue calculator; no invented official prices (§9) | P0 | 4 | ECON-01 | — | Revenue = quantity × price; profit = revenue − costs | NOT_STARTED | NOT_STARTED | N/A | Users may enter their own assumptions, clearly labelled |
-| ECON-04 | Gross margins by crop and district | P1 | 4 | ECON-02 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| ECON-01 | Farm-gate price ingestion | P0 | 4 | D#8 | WFP Bangladesh Food Prices (20,827 rows, 63/64 districts) + FAOSTAT Producer Prices (124 ADM0 rows) | — | IN_PROGRESS | TESTED | NOT_STARTED | WFP retail/wholesale & FAOSTAT ADM0 producer prices ingested and strictly tagged by `price_stage` (`Patuakhali BD1078` kept `NULL`); true district farm-gate DAM series remains an agency gap. |
+| ECON-02 | Input cost data (seed, fertiliser, labour, irrigation, machinery) | P1 | 4 | Government data access | Cited district input cost series | — | BLOCKED | NOT_STARTED | BLOCKED | No open machine-readable official district input-cost API exists; calculators require transparent user-entered assumptions. |
+| ECON-03 | Transparent cost and revenue calculator; no invented official prices (§9) | P0 | 4 | ECON-01 | Real district Boro yield + explicit user assumptions | Revenue = quantity × price; profit = revenue − costs | IMPLEMENTED | TESTED | N/A | Interactive calculator in `/economics` + `bdtwin_models.economics.compute_gross_margin`, badged `User assumption (ECON-02 gap)`. |
+| ECON-04 | Gross margins by crop and district | P1 | 4 | ECON-02 | — | Gross margin, unit cost, BCR, breakeven | IN_PROGRESS | TESTED | NOT_STARTED | Deterministic engine & UI live seeded with observed Boro yield; full official district-by-district margin table awaits `ECON-02` input-cost data. |
 | ECON-05 | Household economics | P2 | L | Survey data, SEC-11 | Household surveys (legal basis needed) | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | Privacy constraints apply |
-| ECON-06 | Sensitivity and uncertainty analysis of financial results | P1 | 4 | ECON-03 | — | Sensitivity analysis | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| ECON-06 | Sensitivity and uncertainty analysis of financial results | P1 | 4 | ECON-03 | — | ±15% input/output tornado sensitivity | IMPLEMENTED | TESTED | NOT_STARTED | Live interactive tornado sensitivity chart in `/economics` & unit-tested in `bdtwin_models` + Vitest. |
 
 ### M07 Government Finance (FIN)
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| FIN-01 | Programme budgets and subsidy data | P1 | 4 | Government data access | Budget documents | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| FIN-02 | Investment NPV calculator: NPV = Σ (benefit_t − cost_t)/(1+r)^t | P1 | 4 | — | User-entered or cited flows | Discounting | NOT_STARTED | NOT_STARTED | N/A | — |
+| FIN-01 | Programme budgets and subsidy data | P1 | 4 | Government data access | MoF iBAS++ budget documents | — | BLOCKED | NOT_STARTED | BLOCKED | No open machine-readable MoF iBAS++ budget/subsidy API exists; explicitly disclosed in `/economics`. |
+| FIN-02 | Investment NPV calculator: NPV = Σ (benefit_t − cost_t)/(1+r)^t | P1 | 4 | — | User-entered or cited flows | Discounted cash flow (`4%–12%` sensitivity) | IMPLEMENTED | TESTED | N/A | Implemented in `bdtwin_models.economics.compute_investment_npv` & interactive `/economics` UI with NPV, BCR, payback year, and discount-rate curve. |
 | FIN-03 | Social discounting and distributional analysis | P2 | L | FIN-02 | Distributional data | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | FIN-04 | Investment and subsidy scenarios | P1 | 6 | SIM-01, SCI-05 | — | Identified response functions for causal claims | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| FIN-05 | Auditable finance dashboards (Phase 4 exit gate) | P1 | 4 | FIN-01, PROV-06 | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
+| FIN-05 | Auditable finance dashboards (Phase 4 exit gate) | P1 | 4 | FIN-01, PROV-06 | — | — | IN_PROGRESS | TESTED | N/A | Interactive `/economics` workspace live with observed prices, forecasts, margin & NPV tools; full exit gate awaits `FIN-01` MoF budget data. |
 
 ### M08 Food Security (FOOD)
 
@@ -281,7 +285,7 @@ Scientific validation remains `0` pending independent domain review (`SCI-07`/`S
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | MKT-01 | Roads, warehouses, market locations; market access | P2 | L | — | Licensed transport/facility data | Accessibility metric | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | MKT-02 | Transport costs and post-harvest spoilage | P2 | L | MKT-01 | Loss studies | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| MKT-03 | Commodity price forecasts: seasonal naive and SARIMAX | P1 | 4 | ECON-01 | Price series | Seasonal naive, SARIMAX | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| MKT-03 | Commodity price forecasts: seasonal naive and SARIMAX | P1 | 4 | ECON-01 | WFP national monthly coarse rice retail series (`270` months) | Seasonal naive & Seasonal AR-Ridge with 2,000-draw bootstrap intervals | IMPLEMENTED | TESTED | NOT_STARTED | `rice-price-seasonal-ar-ridge-v1` (`RMSE 0.8535 BDT/kg`, 80%/95% coverage `83.3%/100%`) beats `rice-price-seasonal-naive-v1` (`RMSE 3.9115 BDT/kg`); strictly retail prices, non-causal, visible in `/economics`. |
 | MKT-04 | Advanced price models: XGBoost; partial equilibrium if data permits | P2 | L | MKT-03 | Supply/demand data | XGBoost, PE model | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
 | MKT-05 | Explicit supply/demand assumptions in scenarios | P1 | 6 | SIM-01 | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
 

@@ -237,3 +237,28 @@ class ForecastHorizonType(StrEnum):
     NEAR_TERM_2026_2028 = "near_term_2026_2028"
     MEDIUM_TERM_2029_2031 = "medium_term_2029_2031"
     SCENARIO_2032_2035 = "scenario_2032_2035"
+
+
+# --- Economics, water, environment & soil (Phases 4 & 5) -------------------------------------
+
+
+class PriceStage(StrEnum):
+    FARM_GATE = "farm_gate"
+    PRODUCER_NATIONAL = "producer_national"
+    WHOLESALE = "wholesale"
+    RETAIL = "retail"
+
+
+class HazardType(StrEnum):
+    FLOOD_EXPOSURE = "flood_exposure"
+    DROUGHT = "drought"
+    HEAT_STRESS = "heat_stress"
+    SALINITY = "salinity"
+
+
+class SuitabilityClass(StrEnum):
+    HIGH = "high"
+    MODERATE = "moderate"
+    MARGINAL = "marginal"
+    UNSUITABLE = "unsuitable"
+    INCOMPLETE_DATA = "incomplete_data"

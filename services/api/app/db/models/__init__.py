@@ -20,6 +20,12 @@ from app.db.models.intelligence import (
     ModelVersion,
     Observation,
 )
+from app.db.models.phase45 import (
+    HazardExposureRecord,
+    MarketPrice,
+    SoilProfile,
+    WaterBalanceRecord,
+)
 from app.db.models.spatial import (
     LayerPublication,
     SpatialAsset,
@@ -42,14 +48,18 @@ __all__ = [
     "DatasetVariable",
     "Forecast",
     "GovernanceEvent",
+    "HazardExposureRecord",
     "IngestionRun",
     "LayerPublication",
+    "MarketPrice",
     "ModelVersion",
     "Observation",
+    "SoilProfile",
     "Source",
     "SpatialAsset",
     "SpatialLayer",
     "SpatialQualityAssessment",
     "VectorFeature",
     "VectorFeatureSet",
+    "WaterBalanceRecord",
 ]
