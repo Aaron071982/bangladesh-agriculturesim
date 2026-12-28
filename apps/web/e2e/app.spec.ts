@@ -7,6 +7,7 @@ async function openNav(page: Page) {
   if (await toggle.isVisible()) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await toggle.click();
+    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
   }
 }
 
@@ -68,7 +69,8 @@ test("primary navigation reaches every section", async ({ page }) => {
     ["System status", "/system", "System status"],
     ["Map workspace", "/map", "Map workspace"],
   ];
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/system");
+  await expect(page.getByRole("heading", { level: 1, name: "System status" })).toBeVisible();
   for (const [link, path, heading] of sections) {
     await openNav(page);
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: new RegExp(link) }).click();
