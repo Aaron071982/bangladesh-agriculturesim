@@ -3,6 +3,7 @@ const API_URL = (process.env.E2E_API_URL ?? "http://127.0.0.1:8000").replace(/\/
 export interface AdminUnitLite {
   code: string;
   name_en: string;
+  name_bn?: string | null;
   level: string;
   children_count: number;
 }

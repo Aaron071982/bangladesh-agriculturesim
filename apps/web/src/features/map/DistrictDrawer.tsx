@@ -1,12 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-import { DemoBadge } from "@/components/ui/Badges";
+import { DataNatureBadge, DemoBadge } from "@/components/ui/Badges";
 import { MetricSlot } from "@/features/intelligence/MetricSlot";
 import { SourceCitation, UncertaintyNote, UnavailableTranslation } from "@/features/intelligence/SourceCitation";
-import type { AdminUnit, SpatialLayerMetadata } from "@/lib/api/schemas";
+import { browserGet } from "@/lib/api/browser";
+import {
+  districtReportSchema,
+  envelope,
+  type AdminUnit,
+  type DistrictReport,
+  type SpatialLayerMetadata,
+} from "@/lib/api/schemas";
+import { useLocale } from "@/lib/i18n/LocaleContext";
 
 const LEVEL_LABEL: Record<string, string> = {
   division: "Division",
@@ -27,9 +35,16 @@ export function DistrictDrawer({
   onClose: () => void;
   onSelectChild: (code: string) => void;
 }) {
+  const { t } = useLocale();
   const closeRef = useRef<HTMLButtonElement>(null);
   const previouslyFocused = useRef<HTMLElement | null>(null);
   const unitCode = unit?.code ?? null;
+  const unitLevel = unit?.level ?? null;
+
+  const [reportState, setReportState] = useState<{ code: string; report: DistrictReport | null }>({
+    code: "",
+    report: null,
+  });
 
   useEffect(() => {
     if (!unitCode) return;
@@ -40,8 +55,24 @@ export function DistrictDrawer({
     };
   }, [unitCode]);
 
+  useEffect(() => {
+    if (!unitCode || unitLevel !== "district") return;
+    let cancelled = false;
+    void browserGet(
+      `/reports/district/${encodeURIComponent(unitCode)}`,
+      envelope(districtReportSchema),
+    ).then((res) => {
+      if (cancelled) return;
+      setReportState({ code: unitCode, report: res.ok ? res.data.data : null });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [unitCode, unitLevel]);
+
   if (!unit) return null;
 
+  const report = reportState.code === unit.code ? reportState.report : null;
   const bbox = unit.bbox;
   const centroid = unit.centroid;
 
@@ -75,13 +106,84 @@ export function DistrictDrawer({
       )}
 
       {unit.name_bn ? (
-        <p className="mb-3 text-sm" lang="bn">
+        <p className="mb-3 text-sm font-medium text-slate-800" lang="bn">
           {unit.name_bn}
         </p>
       ) : (
         <div className="mb-3">
           <UnavailableTranslation language="Bangla" />
         </div>
+      )}
+
+      {unit.level === "district" && (
+        <div className="mb-4 flex flex-wrap gap-1.5">
+          <Link
+            href={`/crops?unit=${encodeURIComponent(unit.code)}`}
+            className="rounded-md bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-800"
+          >
+            {t("openCrops")}
+          </Link>
+          <Link
+            href={`/reports/district/${encodeURIComponent(unit.code)}`}
+            className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            {t("exportPdf")}
+          </Link>
+          <a
+            href={`/api/v1/reports/district/${encodeURIComponent(unit.code)}/markdown`}
+            download={`bdtwin-district-${unit.code}.md`}
+            className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
+          >
+            .md
+          </a>
+        </div>
+      )}
+
+      {report && report.crop_latest.length > 0 && (
+        <section className="mb-4 rounded-md border border-emerald-200 bg-emerald-50/50 p-3 text-xs">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="font-semibold text-slate-900">
+              Rice production ({report.latest_crop_year})
+            </h3>
+            <DataNatureBadge nature="observed" />
+          </div>
+          <ul className="space-y-1 font-mono text-[11px] text-slate-800">
+            {report.crop_latest.map((c) => (
+              <li key={c.crop_code} className="flex justify-between gap-2">
+                <span className="font-sans font-medium">{c.crop_name_en}</span>
+                <span>
+                  {c.yield_t_ha !== null ? `${c.yield_t_ha.toFixed(2)} t/ha` : "NULL"} ·{" "}
+                  {c.production_mt !== null ? `${Math.round(c.production_mt).toLocaleString()} t` : "NULL"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1.5 text-[10px] text-slate-600">
+            Source: BRRI / BBS Yearbooks (milled rice).
+          </p>
+        </section>
+      )}
+
+      {report?.climate_summary && (
+        <section className="mb-4 rounded-md border border-sky-200 bg-sky-50/50 p-3 text-xs">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <h3 className="font-semibold text-slate-900">Climate (2012-2025)</h3>
+            <DataNatureBadge nature="estimated" />
+          </div>
+          <p className="font-mono text-[11px] text-slate-800">
+            Rain:{" "}
+            {report.climate_summary.mean_annual_precip_mm !== null
+              ? `${Math.round(report.climate_summary.mean_annual_precip_mm)} mm/yr`
+              : "NULL"}{" "}
+            · Mean T:{" "}
+            {report.climate_summary.mean_temp_c !== null
+              ? `${report.climate_summary.mean_temp_c.toFixed(1)} °C`
+              : "NULL"}
+          </p>
+          <p className="mt-1 text-[10px] text-slate-600">
+            Source: NASA POWER (estimated reanalysis; not BMD gauges).
+          </p>
+        </section>
       )}
 
       <dl className="grid grid-cols-1 gap-2 text-sm">
@@ -177,8 +279,12 @@ export function DistrictDrawer({
       </section>
 
       <section className="mt-4 space-y-2" aria-label="Data availability">
-        <MetricSlot title="Crop production" domain="crop" status="unavailable" />
-        <MetricSlot title="Climate and hazards" domain="climate" status="unavailable" />
+        {!report?.crop_latest.length && (
+          <MetricSlot title="Crop production" domain="crop" status="unavailable" />
+        )}
+        {!report?.climate_summary && (
+          <MetricSlot title="Climate and hazards" domain="climate" status="unavailable" />
+        )}
         <MetricSlot title="Economic indicators" domain="economic" status="unavailable" />
         <MetricSlot title="Policy scenarios" domain="policy" status="unavailable" />
       </section>

@@ -211,3 +211,29 @@ class RunStage(StrEnum):
     PUBLISHED = "published"
     REJECTED = "rejected"
     FAILED = "failed"
+
+
+# --- Agricultural intelligence & forecasting (Phase 3) ---------------------------------------
+
+
+class CropSeason(StrEnum):
+    BORO = "boro"
+    AMAN = "aman"
+    AUS = "aus"
+    RABI = "rabi"
+    KHARIF_1 = "kharif_1"
+    KHARIF_2 = "kharif_2"
+    ANNUAL = "annual"
+
+
+class ObservationQualityFlag(StrEnum):
+    OK = "ok"
+    VERIFIED_CORRECTION = "verified_correction"
+    FLAGGED_REVIEW = "flagged_review"
+    MISSING = "missing"
+
+
+class ForecastHorizonType(StrEnum):
+    NEAR_TERM_2026_2028 = "near_term_2026_2028"
+    MEDIUM_TERM_2029_2031 = "medium_term_2029_2031"
+    SCENARIO_2032_2035 = "scenario_2032_2035"

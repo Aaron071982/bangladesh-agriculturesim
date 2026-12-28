@@ -14,12 +14,13 @@ export const dynamic = "force-dynamic";
  * `NEXT_PUBLIC_*` is never consulted. Do not bind this process to a shared
  * network: anyone who can reach it inherits the hop token.
  */
-async function proxy(request: NextRequest, path: string[]): Promise<Response> {
+async function proxy(request: NextRequest, path: string[], method: "GET" | "HEAD"): Promise<Response> {
   const target = new URL(`/api/v1/${path.map(encodeURIComponent).join("/")}`, `${apiBaseUrl()}/`);
   target.search = request.nextUrl.search;
   let upstream: Response;
   try {
     upstream = await fetch(target, {
+      method,
       cache: "no-store",
       headers: upstreamApiHeaders(request),
     });
@@ -36,7 +37,7 @@ async function proxy(request: NextRequest, path: string[]): Promise<Response> {
       { status: 502, headers: { "Cache-Control": "private, no-store" } },
     );
   }
-  return new Response(upstream.body, {
+  return new Response(method === "HEAD" ? null : upstream.body, {
     status: upstream.status,
     headers: proxyResponseHeaders(upstream),
   });
@@ -47,5 +48,13 @@ export async function GET(
   context: { params: Promise<{ path: string[] }> },
 ) {
   const { path } = await context.params;
-  return proxy(request, path);
+  return proxy(request, path, "GET");
+}
+
+export async function HEAD(
+  request: NextRequest,
+  context: { params: Promise<{ path: string[] }> },
+) {
+  const { path } = await context.params;
+  return proxy(request, path, "HEAD");
 }

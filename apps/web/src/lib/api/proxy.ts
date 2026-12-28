@@ -14,6 +14,8 @@ export function upstreamApiHeaders(
   };
   const requestId = request.headers.get("x-request-id");
   if (requestId) headers["x-request-id"] = requestId;
+  const range = request.headers.get("range");
+  if (range) headers.range = range;
 
   const incoming = request.headers.get("authorization");
   if (incoming) {
@@ -38,5 +40,15 @@ export function proxyResponseHeaders(upstream: Response): Headers {
   if (requestId) headers.set("X-Request-ID", requestId);
   const challenge = upstream.headers.get("www-authenticate");
   if (challenge) headers.set("WWW-Authenticate", challenge);
+  const acceptRanges = upstream.headers.get("accept-ranges");
+  if (acceptRanges) headers.set("Accept-Ranges", acceptRanges);
+  const contentRange = upstream.headers.get("content-range");
+  if (contentRange) headers.set("Content-Range", contentRange);
+  const contentLength = upstream.headers.get("content-length");
+  if (contentLength) headers.set("Content-Length", contentLength);
+  const contentDisposition = upstream.headers.get("content-disposition");
+  if (contentDisposition) headers.set("Content-Disposition", contentDisposition);
+  const etag = upstream.headers.get("etag");
+  if (etag) headers.set("ETag", etag);
   return headers;
 }

@@ -1,33 +1,50 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { PageHeader, PlaceholderPanel } from "@/components/ui/Panel";
+import { ErrorNotice, PageHeader } from "@/components/ui/Panel";
+import { CropWorkspace } from "@/features/crops/CropWorkspace";
+import {
+  getCropSummary,
+  listAdminUnits,
+  listCrops,
+  listForecastModels,
+} from "@/lib/api/endpoints";
 
 export const metadata: Metadata = { title: "Crop intelligence" };
+export const dynamic = "force-dynamic";
 
-export default function CropsPage() {
+export default async function CropsPage() {
+  const [cropsRes, summaryRes, modelsRes, districtsRes] = await Promise.all([
+    listCrops(),
+    getCropSummary(),
+    listForecastModels(),
+    listAdminUnits({ level: "district", limit: 500 }),
+  ]);
+
   return (
     <>
       <PageHeader
         title="Crop intelligence"
-        description="Not implemented. No crop statistics are stored or displayed."
+        description="Official BRRI/BBS district rice series (2012-13 to 2023-24), NASA POWER agroclimatology (estimated), FAOSTAT reconciliation (CROP-05), and chronologically backtested Boro forecasts with uncertainty intervals."
       />
-      <div className="grid gap-4 md:grid-cols-2">
-        <PlaceholderPanel
-          title="Historical crop series"
-          plannedPhase="Phase 2"
-          description="Area, yield and production by crop, season and district, each value linked to its source dataset and unit."
-          requires={[
-            "Verified, licensed source (e.g. BBS Yearbook of Agricultural Statistics)",
-            "Pilot crop and districts approved (blueprint recommends Boro rice)",
-          ]}
-        />
-        <PlaceholderPanel
-          title="Yield forecast"
-          plannedPhase="Phase 2"
-          description="Baseline and XGBoost forecasts with chronological backtesting, MAE/RMSE and uncertainty bands."
-          requires={["Ingested historical series", "Completed model card"]}
-        />
-      </div>
+      {!cropsRes.ok ? (
+        <ErrorNotice failure={cropsRes} what="crop catalog" />
+      ) : (
+        <Suspense
+          fallback={
+            <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+              Loading crop intelligence workspace…
+            </div>
+          }
+        >
+          <CropWorkspace
+            crops={cropsRes.data.data}
+            summary={summaryRes.ok ? summaryRes.data.data : null}
+            models={modelsRes.ok ? modelsRes.data.data : []}
+            districts={districtsRes.ok ? districtsRes.data.data : []}
+          />
+        </Suspense>
+      )}
     </>
   );
 }

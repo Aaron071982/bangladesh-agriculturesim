@@ -34,8 +34,12 @@ test("national map lists every published district and opens the drawer", async (
   await expect(drawer).toBeVisible();
   await expect(drawer).toContainText(first.name_en);
   await expect(drawer).toContainText(first.code);
-  await expect(page.getByTestId("unavailable-translation")).toBeVisible();
-  await expect(page.getByTestId("metric-slot-crop")).toContainText("not available");
+  if (first.name_bn) {
+    await expect(drawer).toContainText(first.name_bn);
+  } else {
+    await expect(page.getByTestId("unavailable-translation")).toBeVisible();
+  }
+  await expect(page.getByTestId("metric-slot-economic")).toContainText("not available");
 });
 
 test("search finds a district by name and ADM3 drilldown works", async ({ page, isMobile }) => {

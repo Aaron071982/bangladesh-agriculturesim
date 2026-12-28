@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { Protocol } from "pmtiles";
 
 import { ADMIN_SOURCE_ID, ADMIN_SOURCE_LAYER, NEUTRAL_MAP_STYLE } from "../map-style";
 import { BANGLADESH_VIEW, type MapEngineProps, type MapSelection } from "../types";
@@ -12,8 +13,25 @@ const LINE_LAYER = "admin-line";
 const HOVER_LAYER = "admin-hover";
 const SELECTED_LAYER = "admin-selected";
 
+const BASEMAP_SUBLAYERS = [
+  "basemap-earth",
+  "basemap-landuse",
+  "basemap-water",
+  "basemap-roads",
+  "basemap-boundaries",
+] as const;
+
+let pmtilesProtocolRegistered = false;
+function ensurePmtilesProtocol(): void {
+  if (pmtilesProtocolRegistered || typeof window === "undefined") return;
+  const protocol = new Protocol();
+  maplibregl.addProtocol("pmtiles", protocol.tile);
+  pmtilesProtocolRegistered = true;
+}
+
 /** Bottom → top among data layers so admin outlines stay interactive over overlays. */
 const LAYER_STACK = [
+  ...BASEMAP_SUBLAYERS,
   "land-cover-overlay",
   "rivers-overlay",
   FILL_LAYER,
@@ -287,6 +305,89 @@ export function MapLibreEngine({
         const sourceId = `${layer.id}-src`;
         const mapLayerId = `${layer.id}-overlay`;
         const enabled = Boolean(layer.visible && layer.sourcePath);
+
+        if (layer.kind === "basemap") {
+          if (!enabled) {
+            for (const subId of BASEMAP_SUBLAYERS) {
+              if (map.getLayer(subId)) map.removeLayer(subId);
+            }
+            if (map.getSource(sourceId)) map.removeSource(sourceId);
+            continue;
+          }
+          ensurePmtilesProtocol();
+          const pmUrl = `pmtiles://${tileUrl(layer.sourcePath)}`;
+          if (!map.getSource(sourceId)) {
+            map.addSource(sourceId, {
+              type: "vector",
+              url: pmUrl,
+              attribution:
+                layer.attribution ?? "© OpenStreetMap contributors (ODbL 1.0) · Internal only",
+            });
+            map.addLayer({
+              id: "basemap-earth",
+              type: "fill",
+              source: sourceId,
+              "source-layer": "earth",
+              paint: { "fill-color": "#f4f6f8", "fill-opacity": layer.opacity },
+            });
+            map.addLayer({
+              id: "basemap-landuse",
+              type: "fill",
+              source: sourceId,
+              "source-layer": "landuse",
+              paint: { "fill-color": "#e5efe6", "fill-opacity": layer.opacity * 0.6 },
+            });
+            map.addLayer({
+              id: "basemap-water",
+              type: "fill",
+              source: sourceId,
+              "source-layer": "water",
+              paint: { "fill-color": "#b9d7ee", "fill-opacity": layer.opacity * 0.9 },
+            });
+            map.addLayer({
+              id: "basemap-roads",
+              type: "line",
+              source: sourceId,
+              "source-layer": "roads",
+              minzoom: 7,
+              paint: {
+                "line-color": "#cbd5e1",
+                "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.4, 12, 1.5],
+                "line-opacity": layer.opacity * 0.8,
+              },
+            });
+            map.addLayer({
+              id: "basemap-boundaries",
+              type: "line",
+              source: sourceId,
+              "source-layer": "boundaries",
+              paint: {
+                "line-color": "#94a3b8",
+                "line-dasharray": [3, 2],
+                "line-width": 0.8,
+                "line-opacity": layer.opacity * 0.7,
+              },
+            });
+          } else {
+            if (map.getLayer("basemap-earth")) {
+              map.setPaintProperty("basemap-earth", "fill-opacity", layer.opacity);
+            }
+            if (map.getLayer("basemap-landuse")) {
+              map.setPaintProperty("basemap-landuse", "fill-opacity", layer.opacity * 0.6);
+            }
+            if (map.getLayer("basemap-water")) {
+              map.setPaintProperty("basemap-water", "fill-opacity", layer.opacity * 0.9);
+            }
+            if (map.getLayer("basemap-roads")) {
+              map.setPaintProperty("basemap-roads", "line-opacity", layer.opacity * 0.8);
+            }
+            if (map.getLayer("basemap-boundaries")) {
+              map.setPaintProperty("basemap-boundaries", "line-opacity", layer.opacity * 0.7);
+            }
+          }
+          continue;
+        }
+
         if (!enabled) {
           if (map.getLayer(mapLayerId)) map.removeLayer(mapLayerId);
           if (map.getSource(sourceId)) map.removeSource(sourceId);

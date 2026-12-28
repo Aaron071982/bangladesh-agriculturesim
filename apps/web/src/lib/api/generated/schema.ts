@@ -127,6 +127,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/climate/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Climate Observations */
+        get: operations["list_climate_observations_api_v1_climate_observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Crops */
+        get: operations["list_crops_api_v1_crops_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crops/observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Crop Observations */
+        get: operations["list_crop_observations_api_v1_crops_observations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crops/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Crop Summary */
+        get: operations["get_crop_summary_api_v1_crops_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/datasets": {
         parameters: {
             query?: never;
@@ -153,6 +221,57 @@ export interface paths {
         };
         /** Get Dataset */
         get: operations["get_dataset_api_v1_datasets__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Forecasts */
+        get: operations["list_forecasts_api_v1_forecasts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Forecast Models */
+        get: operations["list_forecast_models_api_v1_forecasts_models_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forecasts/models/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Forecast Model */
+        get: operations["get_forecast_model_api_v1_forecasts_models__slug__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -193,6 +312,40 @@ export interface paths {
          * @description Checks the database (PostGIS + migrations at head), Redis and object storage.
          */
         get: operations["ready_api_v1_health_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/district/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get District Report */
+        get: operations["get_district_report_api_v1_reports_district__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/district/{code}/markdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get District Report Markdown */
+        get: operations["get_district_report_markdown_api_v1_reports_district__code__markdown_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -249,6 +402,24 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/spatial/basemap/{version}/tiles.pmtiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Basemap Pmtiles */
+        get: operations["get_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        /** Head Basemap Pmtiles */
+        head: operations["head_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_head"];
         patch?: never;
         trace?: never;
     };
@@ -579,11 +750,162 @@ export interface components {
             /** Valid To */
             valid_to: string | null;
         };
+        /** ClimateMonthOut */
+        ClimateMonthOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Precip Mm */
+            precip_mm: number | null;
+            /** Rh Mean Pct */
+            rh_mean_pct: number | null;
+            /** Soil Wetness Root */
+            soil_wetness_root: number | null;
+            /** Solar Rad Mj M2 D */
+            solar_rad_mj_m2_d: number | null;
+            /** Temp Max C */
+            temp_max_c: number | null;
+            /** Temp Mean C */
+            temp_mean_c: number | null;
+            /** Temp Min C */
+            temp_min_c: number | null;
+        };
         /**
          * CodeSystem
          * @enum {string}
          */
         CodeSystem: "ocha_pcode" | "bbs_geocode" | "source_native" | "demo";
+        /** CropNationalYearRow */
+        CropNationalYearRow: {
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** Districts Reporting */
+            districts_reporting: number;
+            /** Flagged Districts */
+            flagged_districts: number;
+            /** Period Label */
+            period_label: string;
+            /** Total Area Ha */
+            total_area_ha: number;
+            /** Total Production Mt */
+            total_production_mt: number;
+            /** Weighted Yield T Ha */
+            weighted_yield_t_ha: number | null;
+        };
+        /** CropObservationOut */
+        CropObservationOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Citation */
+            citation: string | null;
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            quality_flag: components["schemas"]["ObservationQualityFlag"];
+            /** Quality Notes */
+            quality_notes: string | null;
+            /** Source Page */
+            source_page: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: number | null;
+            /** Variable Code */
+            variable_code: string;
+        };
+        /** CropOut */
+        CropOut: {
+            /** Code */
+            code: string;
+            /** Description */
+            description: string | null;
+            /** Growing Window */
+            growing_window: string | null;
+            /** Is Pilot */
+            is_pilot: boolean;
+            /** Name Bn */
+            name_bn: string | null;
+            /** Name En */
+            name_en: string;
+            season: components["schemas"]["CropSeason"];
+        };
+        /**
+         * CropSeason
+         * @enum {string}
+         */
+        CropSeason: "boro" | "aman" | "aus" | "rabi" | "kharif_1" | "kharif_2" | "annual";
+        /** CropSummaryOut */
+        CropSummaryOut: {
+            /** Annual Series */
+            annual_series: components["schemas"]["CropNationalYearRow"][];
+            /** Citation */
+            citation: string | null;
+            /** @default observed */
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string | null;
+            /**
+             * Is Demo
+             * @default false
+             */
+            is_demo: boolean;
+            /** Latest Crop Year */
+            latest_crop_year: string | null;
+            /** License Name */
+            license_name: string | null;
+            /** National Totals By Crop */
+            national_totals_by_crop: components["schemas"]["CropNationalYearRow"][];
+            /** Pilot Districts */
+            pilot_districts: components["schemas"]["PilotDistrictSummaryOut"][];
+            /** Reconciliation */
+            reconciliation: components["schemas"]["FaostatReconciliationRow"][];
+        };
         /**
          * DataNature
          * @description Epistemic status of a dataset. Must be shown to users alongside any value.
@@ -672,6 +994,88 @@ export interface components {
              */
             status: "ok" | "error" | "not_configured";
         };
+        /** DistrictClimateSummaryOut */
+        DistrictClimateSummaryOut: {
+            /** @default estimated */
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string | null;
+            /** Max Temp C */
+            max_temp_c: number | null;
+            /** Mean Annual Precip Mm */
+            mean_annual_precip_mm: number | null;
+            /** Mean Soil Wetness */
+            mean_soil_wetness: number | null;
+            /** Mean Temp C */
+            mean_temp_c: number | null;
+            /** Months Count */
+            months_count: number;
+            /** Period End */
+            period_end: string;
+            /** Period Start */
+            period_start: string;
+        };
+        /** DistrictCropSnapshotOut */
+        DistrictCropSnapshotOut: {
+            /** Area Ha */
+            area_ha: number | null;
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name Bn */
+            crop_name_bn: string | null;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** Period Label */
+            period_label: string;
+            /** Production Mt */
+            production_mt: number | null;
+            quality_flag: components["schemas"]["ObservationQualityFlag"];
+            /** Quality Notes */
+            quality_notes: string | null;
+            /** Yield T Ha */
+            yield_t_ha: number | null;
+        };
+        /** DistrictReportOut */
+        DistrictReportOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Boro History */
+            boro_history: components["schemas"]["DistrictCropSnapshotOut"][];
+            /** Boundary Version */
+            boundary_version: string;
+            climate_summary: components["schemas"]["DistrictClimateSummaryOut"] | null;
+            /** Crop Latest */
+            crop_latest: components["schemas"]["DistrictCropSnapshotOut"][];
+            /** Datasets */
+            datasets: components["schemas"]["ReportDatasetCitationOut"][];
+            /** Disclaimers */
+            disclaimers: string[];
+            /** Division Name Bn */
+            division_name_bn: string | null;
+            /** Division Name En */
+            division_name_en: string | null;
+            /** Forecasts */
+            forecasts: components["schemas"]["ForecastPointOut"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Is Pilot District */
+            is_pilot_district: boolean;
+            /** Latest Crop Year */
+            latest_crop_year: string | null;
+            /** Models */
+            models: components["schemas"]["ModelVersionOut"][];
+            /** Pilot Agro Regime */
+            pilot_agro_regime: string | null;
+            /** Source Area Sqkm */
+            source_area_sqkm: number | null;
+        };
         /** Envelope[AdminSummaryOut] */
         Envelope_AdminSummaryOut_: {
             data: components["schemas"]["AdminSummaryOut"];
@@ -682,14 +1086,29 @@ export interface components {
             data: components["schemas"]["AdminUnitOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[CropSummaryOut] */
+        Envelope_CropSummaryOut_: {
+            data: components["schemas"]["CropSummaryOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[DatasetOut] */
         Envelope_DatasetOut_: {
             data: components["schemas"]["DatasetOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[DistrictReportOut] */
+        Envelope_DistrictReportOut_: {
+            data: components["schemas"]["DistrictReportOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[LivenessOut] */
         Envelope_LivenessOut_: {
             data: components["schemas"]["LivenessOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[ModelVersionOut] */
+        Envelope_ModelVersionOut_: {
+            data: components["schemas"]["ModelVersionOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[ReadinessOut] */
@@ -738,6 +1157,24 @@ export interface components {
             data: components["schemas"]["BoundaryVersionOut"][];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[list[ClimateMonthOut]] */
+        Envelope_list_ClimateMonthOut__: {
+            /** Data */
+            data: components["schemas"]["ClimateMonthOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[list[CropOut]] */
+        Envelope_list_CropOut__: {
+            /** Data */
+            data: components["schemas"]["CropOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[list[ModelVersionOut]] */
+        Envelope_list_ModelVersionOut__: {
+            /** Data */
+            data: components["schemas"]["ModelVersionOut"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[list[SpatialLayerOut]] */
         Envelope_list_SpatialLayerOut__: {
             /** Data */
@@ -773,6 +1210,83 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** FaostatReconciliationRow */
+        FaostatReconciliationRow: {
+            /** Area Difference Pct */
+            area_difference_pct: number | null;
+            /** Brri Milled Production Mt */
+            brri_milled_production_mt: number;
+            /** Brri Total Area Ha */
+            brri_total_area_ha: number;
+            /** Crop Year */
+            crop_year: string;
+            /** Faostat Area Ha */
+            faostat_area_ha: number | null;
+            /** Faostat Calendar Year */
+            faostat_calendar_year: number;
+            /** Faostat Paddy Production Mt */
+            faostat_paddy_production_mt: number | null;
+            /** Implied Milled To Paddy Ratio */
+            implied_milled_to_paddy_ratio: number | null;
+            /** Note */
+            note: string;
+        };
+        /**
+         * ForecastHorizonType
+         * @enum {string}
+         */
+        ForecastHorizonType: "near_term_2026_2028" | "medium_term_2029_2031" | "scenario_2032_2035";
+        /** ForecastPointOut */
+        ForecastPointOut: {
+            /** Actual Value */
+            actual_value: number | null;
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Crop Code */
+            crop_code: string;
+            data_nature: components["schemas"]["DataNature"];
+            horizon_type: components["schemas"]["ForecastHorizonType"];
+            /** Is Backtest */
+            is_backtest: boolean;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Is Pilot District */
+            is_pilot_district: boolean;
+            /** Lower 80 */
+            lower_80: number;
+            /** Lower 95 */
+            lower_95: number;
+            /** Model Name */
+            model_name: string;
+            /** Model Slug */
+            model_slug: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /** Point Estimate */
+            point_estimate: number;
+            /** Unit */
+            unit: string;
+            /** Upper 80 */
+            upper_80: number;
+            /** Upper 95 */
+            upper_95: number;
+            /** Variable Code */
+            variable_code: string;
         };
         /** GeoJSONFeature */
         GeoJSONFeature: {
@@ -949,16 +1463,85 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** ModelVersionOut */
+        ModelVersionOut: {
+            /** Algorithm */
+            algorithm: string;
+            /** Backtest Metrics */
+            backtest_metrics: {
+                [key: string]: unknown;
+            };
+            /** Beats Baselines */
+            beats_baselines: boolean;
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** Dataset Checksums */
+            dataset_checksums: {
+                [key: string]: unknown;
+            };
+            horizon_type: components["schemas"]["ForecastHorizonType"];
+            /** Is Active */
+            is_active: boolean;
+            /** Is Baseline */
+            is_baseline: boolean;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Model Card */
+            model_card: {
+                [key: string]: unknown;
+            };
+            /** Name */
+            name: string;
+            /** Seed */
+            seed: number;
+            /** Slug */
+            slug: string;
+            /** Split Strategy */
+            split_strategy: string;
+            /** Target Unit */
+            target_unit: string;
+            /** Target Variable */
+            target_variable: string;
+            /**
+             * Training End
+             * Format: date
+             */
+            training_end: string;
+            /**
+             * Training Start
+             * Format: date
+             */
+            training_start: string;
+        };
+        /**
+         * ObservationQualityFlag
+         * @enum {string}
+         */
+        ObservationQualityFlag: "ok" | "verified_correction" | "flagged_review" | "missing";
         /** PageEnvelope[AdminUnitOut] */
         PageEnvelope_AdminUnitOut_: {
             /** Data */
             data: components["schemas"]["AdminUnitOut"][];
             meta: components["schemas"]["PageMeta"];
         };
+        /** PageEnvelope[CropObservationOut] */
+        PageEnvelope_CropObservationOut_: {
+            /** Data */
+            data: components["schemas"]["CropObservationOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
         /** PageEnvelope[DatasetSummaryOut] */
         PageEnvelope_DatasetSummaryOut_: {
             /** Data */
             data: components["schemas"]["DatasetSummaryOut"][];
+            meta: components["schemas"]["PageMeta"];
+        };
+        /** PageEnvelope[ForecastPointOut] */
+        PageEnvelope_ForecastPointOut_: {
+            /** Data */
+            data: components["schemas"]["ForecastPointOut"][];
             meta: components["schemas"]["PageMeta"];
         };
         /** PageEnvelope[SearchHitOut] */
@@ -997,6 +1580,27 @@ export interface components {
              */
             total: number;
         };
+        /** PilotDistrictSummaryOut */
+        PilotDistrictSummaryOut: {
+            /** Agro Regime */
+            agro_regime: string;
+            /** Boro Area Ha */
+            boro_area_ha: number | null;
+            /** Boro Production Mt */
+            boro_production_mt: number | null;
+            /** Boro Yield T Ha */
+            boro_yield_t_ha: number | null;
+            /** Code */
+            code: string;
+            /** Latest Period */
+            latest_period: string;
+            /** Mean Yield 2012 2024 T Ha */
+            mean_yield_2012_2024_t_ha: number | null;
+            /** Name Bn */
+            name_bn: string | null;
+            /** Name En */
+            name_en: string;
+        };
         /**
          * PublicationAudience
          * @description Who may receive a published layer. Audience is a process setting (`SPATIAL_AUDIENCE`).
@@ -1019,6 +1623,26 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "not_ready";
+        };
+        /** ReportDatasetCitationOut */
+        ReportDatasetCitationOut: {
+            /** Checksum Sha256 */
+            checksum_sha256: string | null;
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** License Name */
+            license_name: string | null;
+            /** License Status */
+            license_status: string;
+            /** Publisher */
+            publisher: string;
+            /** Slug */
+            slug: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
         };
         /** ResponseMeta */
         ResponseMeta: {
@@ -1776,6 +2400,214 @@ export interface operations {
             };
         };
     };
+    list_climate_observations_api_v1_climate_observations_get: {
+        parameters: {
+            query: {
+                admin_code: string;
+                start_year?: number | null;
+                end_year?: number | null;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_ClimateMonthOut__"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_crops_api_v1_crops_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_CropOut__"];
+                };
+            };
+        };
+    };
+    list_crop_observations_api_v1_crops_observations_get: {
+        parameters: {
+            query?: {
+                crop_code?: string | null;
+                admin_code?: string | null;
+                variable_code?: string | null;
+                period_label?: string | null;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of records to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_CropObservationOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_crop_summary_api_v1_crops_summary_get: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CropSummaryOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_datasets_api_v1_datasets_get: {
         parameters: {
             query?: {
@@ -1882,6 +2714,190 @@ export interface operations {
             };
         };
     };
+    list_forecasts_api_v1_forecasts_get: {
+        parameters: {
+            query?: {
+                model_slug?: string | null;
+                admin_code?: string | null;
+                variable_code?: string | null;
+                include_backtest?: boolean;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+                /** @description Page size */
+                limit?: number;
+                /** @description Number of records to skip */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageEnvelope_ForecastPointOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_forecast_models_api_v1_forecasts_models_get: {
+        parameters: {
+            query?: {
+                crop_code?: string | null;
+                target_variable?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_ModelVersionOut__"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_forecast_model_api_v1_forecasts_models__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ModelVersionOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     live_api_v1_health_live_get: {
         parameters: {
             query?: never;
@@ -1927,6 +2943,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_ReadinessOut_"];
+                };
+            };
+        };
+    };
+    get_district_report_api_v1_reports_district__code__get: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DistrictReportOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_district_report_markdown_api_v1_reports_district__code__markdown_get: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description District profile in Markdown */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/markdown": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -2055,6 +3193,131 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PageEnvelope_SearchHitOut_"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                Range?: string | null;
+            };
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PMTiles archive */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.pmtiles": unknown;
+                };
+            };
+            /** @description PMTiles byte range */
+            206: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.pmtiles": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    head_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_head: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PMTiles archive metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

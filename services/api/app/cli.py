@@ -42,10 +42,14 @@ from app.db.models import (
 from app.db.roles import ensure_login_roles
 from app.db.session import get_engine, get_ingest_sessionmaker, get_sessionmaker
 from app.domain import AssuranceMilestone, PublicationAudience
+from app.etl.basemap import ingest_pmtiles_basemap
 from app.etl.boundaries import BoundaryImportError, import_boundaries
 from app.etl.clip import clip_polygon, unit_polygon
 from app.etl.copernicus import PILOT_DISTRICT_CODE, acquire_copernicus
+from app.etl.crops_climate import ingest_crops_and_climate
+from app.etl.forecasts import ingest_forecasts_artifact
 from app.etl.fsutil import AcquisitionError
+from app.etl.geocode_bn import ingest_bangla_names_and_aliases
 from app.etl.hydrorivers import acquire_hydrorivers
 from app.etl.manifest import BoundaryManifest
 from app.etl.national_catalogue import write_national_catalogue
@@ -437,6 +441,36 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--data-root", type=Path, default=None)
     ing.add_argument("--skip-acquire", action="store_true")
 
+    ibn = sub.add_parser(
+        "ingest-bangla-names",
+        help="Load verified Bangla division/district names and PROV-08 aliases",
+    )
+    ibn.add_argument("--boundary-version", default="cod-ab-bgd-v03")
+    ibn.add_argument("--actor", default="bdtwin-operator")
+    ibn.add_argument("--data-root", type=Path, default=None)
+
+    icc = sub.add_parser(
+        "ingest-crops-climate",
+        help="Ingest BRRI/BBS rice panel, NASA POWER climate (ENV-01), and FAOSTAT CROP-05",
+    )
+    icc.add_argument("--boundary-version", default="cod-ab-bgd-v03")
+    icc.add_argument("--actor", default="bdtwin-operator")
+    icc.add_argument("--data-root", type=Path, default=None)
+
+    ibm = sub.add_parser(
+        "ingest-basemap",
+        help="Register and internally publish self-hosted OSM PMTiles basemap",
+    )
+    ibm.add_argument("--actor", default="bdtwin-operator")
+    ibm.add_argument("--data-root", type=Path, default=None)
+
+    ifc = sub.add_parser(
+        "ingest-forecasts",
+        help="Load validated ModelVersion and Forecast rows from bdtwin_models artifact",
+    )
+    ifc.add_argument("artifact", type=Path, help="Path to forecasts JSON artifact")
+    ifc.add_argument("--boundary-version", default="cod-ab-bgd-v03")
+
     terr = sub.add_parser("terrain", help="Stage 2D-D terrain preparation (no bulk download)")
     tsub = terr.add_subparsers(dest="terrain_command", required=True)
     tp = tsub.add_parser("preflight", help="Resource and credential preflight (no download)")
@@ -514,6 +548,58 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command in {"acquire", "ingest"}:
         return _overlays(args)
+    if args.command == "ingest-bangla-names":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_bangla_names_and_aliases(
+                session,
+                data_root=data_root,
+                boundary_version_code=args.boundary_version,
+                actor=args.actor,
+            )
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-crops-climate":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_crops_and_climate(
+                session,
+                data_root=data_root,
+                boundary_version_code=args.boundary_version,
+                actor=args.actor,
+            )
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-basemap":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        data_root = Path(args.data_root or settings.resolved_data_root())
+        verify_data_root(data_root, expected_uuid=settings.data_volume_uuid)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_pmtiles_basemap(session, data_root=data_root, actor=args.actor)
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
+    if args.command == "ingest-forecasts":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        with get_ingest_sessionmaker()() as session:
+            result = ingest_forecasts_artifact(
+                session,
+                artifact_path=args.artifact,
+                boundary_version_code=args.boundary_version,
+            )
+            session.commit()
+        print(json.dumps(result, indent=2))
+        return 0
     if args.command == "import-boundaries":
         return _run_import(args.manifest, args.allow_unverified_default, args.run_manifest_dir)
     if args.command == "seed-demo":

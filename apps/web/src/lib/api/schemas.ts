@@ -346,6 +346,234 @@ export const datasetSchema = z.object({
 });
 export type Dataset = Schemas["DatasetOut"];
 
+// --- Phase 3: Crops, Climate, Forecasts & Reports -------------------------
+export const cropSeasonSchema = z.enum(["boro", "aman", "aus", "rabi", "kharif_1", "kharif_2", "annual"]);
+export const observationQualityFlagSchema = z.enum([
+  "ok",
+  "verified_correction",
+  "flagged_review",
+  "missing",
+]);
+export const forecastHorizonTypeSchema = z.enum([
+  "near_term_2026_2028",
+  "medium_term_2029_2031",
+  "scenario_2032_2035",
+]);
+
+export const cropSchema = z.object({
+  code: z.string(),
+  name_en: z.string(),
+  name_bn: z.string().nullable(),
+  season: cropSeasonSchema,
+  growing_window: z.string().nullable(),
+  description: z.string().nullable(),
+  is_pilot: z.boolean(),
+});
+export type Crop = Schemas["CropOut"];
+
+export const cropObservationSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  variable_code: z.string(),
+  unit: z.string(),
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  value: z.number().nullable(),
+  data_nature: dataNatureSchema,
+  quality_flag: observationQualityFlagSchema,
+  quality_notes: z.string().nullable(),
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+  source_page: z.string().nullable(),
+  source_url: z.string().nullable(),
+  is_demo: z.boolean(),
+});
+export type CropObservation = Schemas["CropObservationOut"];
+
+export const cropNationalYearRowSchema = z.object({
+  period_label: z.string(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  total_area_ha: z.number(),
+  total_production_mt: z.number(),
+  weighted_yield_t_ha: z.number().nullable(),
+  districts_reporting: z.number().int(),
+  flagged_districts: z.number().int(),
+});
+export type CropNationalYearRow = Schemas["CropNationalYearRow"];
+
+export const pilotDistrictSummarySchema = z.object({
+  code: z.string(),
+  name_en: z.string(),
+  name_bn: z.string().nullable(),
+  agro_regime: z.string(),
+  latest_period: z.string(),
+  boro_area_ha: z.number().nullable(),
+  boro_production_mt: z.number().nullable(),
+  boro_yield_t_ha: z.number().nullable(),
+  mean_yield_2012_2024_t_ha: z.number().nullable(),
+});
+export type PilotDistrictSummary = Schemas["PilotDistrictSummaryOut"];
+
+export const faostatReconciliationRowSchema = z.object({
+  crop_year: z.string(),
+  faostat_calendar_year: z.number().int(),
+  brri_total_area_ha: z.number(),
+  faostat_area_ha: z.number().nullable(),
+  area_difference_pct: z.number().nullable(),
+  brri_milled_production_mt: z.number(),
+  faostat_paddy_production_mt: z.number().nullable(),
+  implied_milled_to_paddy_ratio: z.number().nullable(),
+  note: z.string(),
+});
+export type FaostatReconciliationRow = Schemas["FaostatReconciliationRow"];
+
+export const cropSummarySchema = z.object({
+  latest_crop_year: z.string().nullable(),
+  national_totals_by_crop: z.array(cropNationalYearRowSchema),
+  annual_series: z.array(cropNationalYearRowSchema),
+  pilot_districts: z.array(pilotDistrictSummarySchema),
+  reconciliation: z.array(faostatReconciliationRowSchema),
+  dataset_slug: z.string().nullable(),
+  citation: z.string().nullable(),
+  license_name: z.string().nullable(),
+  data_nature: dataNatureSchema,
+  is_demo: z.boolean(),
+});
+export type CropSummary = Schemas["CropSummaryOut"];
+
+export const climateMonthSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  precip_mm: z.number().nullable(),
+  temp_mean_c: z.number().nullable(),
+  temp_min_c: z.number().nullable(),
+  temp_max_c: z.number().nullable(),
+  rh_mean_pct: z.number().nullable(),
+  soil_wetness_root: z.number().nullable(),
+  solar_rad_mj_m2_d: z.number().nullable(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+});
+export type ClimateMonth = Schemas["ClimateMonthOut"];
+
+export const modelVersionSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  algorithm: z.string(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  target_variable: z.string(),
+  target_unit: z.string(),
+  training_start: z.string(),
+  training_end: z.string(),
+  split_strategy: z.string(),
+  horizon_type: forecastHorizonTypeSchema,
+  seed: z.number().int(),
+  is_baseline: z.boolean(),
+  beats_baselines: z.boolean(),
+  model_card: z.record(z.string(), z.unknown()),
+  backtest_metrics: z.record(z.string(), z.unknown()),
+  dataset_checksums: z.record(z.string(), z.unknown()),
+  is_active: z.boolean(),
+  is_demo: z.boolean(),
+});
+export type ModelVersion = Schemas["ModelVersionOut"];
+
+export const forecastPointSchema = z.object({
+  model_slug: z.string(),
+  model_name: z.string(),
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  crop_code: z.string(),
+  variable_code: z.string(),
+  unit: z.string(),
+  period_label: z.string(),
+  period_start: z.string(),
+  period_end: z.string(),
+  horizon_type: forecastHorizonTypeSchema,
+  data_nature: dataNatureSchema,
+  point_estimate: z.number(),
+  lower_80: z.number(),
+  upper_80: z.number(),
+  lower_95: z.number(),
+  upper_95: z.number(),
+  actual_value: z.number().nullable(),
+  is_backtest: z.boolean(),
+  is_pilot_district: z.boolean(),
+  is_demo: z.boolean(),
+});
+export type ForecastPoint = Schemas["ForecastPointOut"];
+
+export const districtCropSnapshotSchema = z.object({
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  crop_name_bn: z.string().nullable(),
+  period_label: z.string(),
+  area_ha: z.number().nullable(),
+  yield_t_ha: z.number().nullable(),
+  production_mt: z.number().nullable(),
+  quality_flag: observationQualityFlagSchema,
+  quality_notes: z.string().nullable(),
+});
+export type DistrictCropSnapshot = Schemas["DistrictCropSnapshotOut"];
+
+export const districtClimateSummarySchema = z.object({
+  period_start: z.string(),
+  period_end: z.string(),
+  months_count: z.number().int(),
+  mean_annual_precip_mm: z.number().nullable(),
+  mean_temp_c: z.number().nullable(),
+  max_temp_c: z.number().nullable(),
+  mean_soil_wetness: z.number().nullable(),
+  dataset_slug: z.string().nullable(),
+  data_nature: dataNatureSchema,
+});
+
+export const reportDatasetCitationSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  publisher: z.string(),
+  data_nature: dataNatureSchema,
+  license_name: z.string().nullable(),
+  license_status: z.string(),
+  citation: z.string().nullable(),
+  checksum_sha256: z.string().nullable(),
+  source_url: z.string().nullable(),
+});
+
+export const districtReportSchema = z.object({
+  generated_at: z.string(),
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  division_name_en: z.string().nullable(),
+  division_name_bn: z.string().nullable(),
+  boundary_version: z.string(),
+  source_area_sqkm: z.number().nullable(),
+  is_pilot_district: z.boolean(),
+  pilot_agro_regime: z.string().nullable(),
+  latest_crop_year: z.string().nullable(),
+  crop_latest: z.array(districtCropSnapshotSchema),
+  boro_history: z.array(districtCropSnapshotSchema),
+  climate_summary: districtClimateSummarySchema.nullable(),
+  forecasts: z.array(forecastPointSchema),
+  models: z.array(modelVersionSchema),
+  datasets: z.array(reportDatasetCitationSchema),
+  disclaimers: z.array(z.string()),
+});
+export type DistrictReport = Schemas["DistrictReportOut"];
+
 // --- Contract assertions (compile-time only) --------------------------------
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path, Query, Response
+from fastapi import APIRouter, Header, Path, Query, Response
 
 from app.api.deps import Audience, DbSession, Limit
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
@@ -15,7 +15,8 @@ from app.schemas.spatial import (
     SpatialLayerProvenanceOut,
     TerrainStatusOut,
 )
-from app.services import geography, raster_tiles, spatial, terrain, tiles
+from app.services import basemap, geography, raster_tiles, spatial, terrain, tiles
+from app.services.basemap import PMTILES_MEDIA_TYPE
 from app.services.http_cache import spatial_cache_headers
 from app.services.raster_tiles import PNG_MEDIA_TYPE, RASTER_MAX_ZOOM
 from app.services.tiles import MVT_MEDIA_TYPE, TileRef
@@ -224,3 +225,60 @@ def get_raster_tile(
     headers["X-Tile-Layer"] = result.layer_slug
     headers["X-Tile-Version"] = result.version
     return Response(content=result.body, media_type=PNG_MEDIA_TYPE, headers=headers)
+
+
+@router.get(
+    "/spatial/basemap/{version}/tiles.pmtiles",
+    responses={
+        **ERRORS,
+        200: {"content": {PMTILES_MEDIA_TYPE: {}}, "description": "PMTiles archive"},
+        206: {"content": {PMTILES_MEDIA_TYPE: {}}, "description": "PMTiles byte range"},
+    },
+    response_class=Response,
+)
+def get_basemap_pmtiles(
+    db: DbSession,
+    audience: Audience,
+    version: TileVersion,
+    range_header: Annotated[str | None, Header(alias="Range")] = None,
+) -> Response:
+    sl = basemap.read_pmtiles_range(
+        db, version=version, audience=audience, range_header=range_header, head_only=False
+    )
+    headers = spatial_cache_headers(audience, immutable=sl.immutable)
+    headers["Accept-Ranges"] = "bytes"
+    headers["ETag"] = sl.etag
+    headers["Content-Length"] = str(len(sl.body))
+    if sl.status_code == 206:
+        headers["Content-Range"] = f"bytes {sl.start}-{sl.end}/{sl.total_size}"
+    return Response(
+        content=sl.body,
+        status_code=sl.status_code,
+        media_type=PMTILES_MEDIA_TYPE,
+        headers=headers,
+    )
+
+
+@router.head(
+    "/spatial/basemap/{version}/tiles.pmtiles",
+    responses={**ERRORS, 200: {"description": "PMTiles archive metadata"}},
+    response_class=Response,
+)
+def head_basemap_pmtiles(
+    db: DbSession,
+    audience: Audience,
+    version: TileVersion,
+) -> Response:
+    sl = basemap.read_pmtiles_range(
+        db, version=version, audience=audience, range_header=None, head_only=True
+    )
+    headers = spatial_cache_headers(audience, immutable=sl.immutable)
+    headers["Accept-Ranges"] = "bytes"
+    headers["ETag"] = sl.etag
+    headers["Content-Length"] = str(sl.total_size)
+    return Response(
+        content=b"",
+        status_code=200,
+        media_type=PMTILES_MEDIA_TYPE,
+        headers=headers,
+    )

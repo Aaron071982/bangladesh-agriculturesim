@@ -22,6 +22,7 @@ dependencies = [
     "pyshp>=2.3,<3",
     "pyproj>=3.7,<4",
     "minio>=7.2,<8",
+    "pypdf>=7.2,<8",
 ]
 
 [dependency-groups]
@@ -73,8 +74,13 @@ ignore = ["PLR0913", "PLR2004"]
 "app/etl/terrain_process_cli.py" = ["PLR0915", "PLR0912", "PLC0415", "E501"]
 "app/etl/fsutil.py" = ["PLC0415"]
 "app/etl/overlays.py" = ["PLR0915", "PLR0912", "PLC0415", "E501"]
+"app/etl/geocode_bn.py" = ["PLR0915", "PLR0912"]
+"app/etl/crops_climate.py" = ["PLR0915", "PLR0912"]
+"app/etl/basemap.py" = ["PLR0915", "PLR0912"]
+"app/etl/forecasts.py" = ["PLR0915", "PLR0912"]
 "app/services/spatial.py" = ["PLR0915"]
 "app/services/terrain.py" = ["PLR0915"]
+"app/services/intelligence.py" = ["PLR0912", "PLR0915"]
 
 [tool.mypy]
 python_version = "3.12"

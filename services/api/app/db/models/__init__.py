@@ -14,6 +14,12 @@ from app.db.models.geography import (
     AdminUnitSimplified,
     BoundaryVersion,
 )
+from app.db.models.intelligence import (
+    Crop,
+    Forecast,
+    ModelVersion,
+    Observation,
+)
 from app.db.models.spatial import (
     LayerPublication,
     SpatialAsset,
@@ -31,11 +37,15 @@ __all__ = [
     "AdminUnit",
     "AdminUnitSimplified",
     "BoundaryVersion",
+    "Crop",
     "Dataset",
     "DatasetVariable",
+    "Forecast",
     "GovernanceEvent",
     "IngestionRun",
     "LayerPublication",
+    "ModelVersion",
+    "Observation",
     "Source",
     "SpatialAsset",
     "SpatialLayer",

@@ -336,6 +336,158 @@
         "title": "BoundaryVersionOut",
         "type": "object"
       },
+      "ClimateMonthOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "precip_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precip Mm"
+          },
+          "rh_mean_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rh Mean Pct"
+          },
+          "soil_wetness_root": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Soil Wetness Root"
+          },
+          "solar_rad_mj_m2_d": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Solar Rad Mj M2 D"
+          },
+          "temp_max_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Max C"
+          },
+          "temp_mean_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Mean C"
+          },
+          "temp_min_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Min C"
+          }
+        },
+        "required": [
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "period_label",
+          "period_start",
+          "period_end",
+          "precip_mm",
+          "temp_mean_c",
+          "temp_min_c",
+          "temp_max_c",
+          "rh_mean_pct",
+          "soil_wetness_root",
+          "solar_rad_mj_m2_d",
+          "data_nature",
+          "dataset_slug",
+          "citation"
+        ],
+        "title": "ClimateMonthOut",
+        "type": "object"
+      },
       "CodeSystem": {
         "enum": [
           "ocha_pcode",
@@ -345,6 +497,381 @@
         ],
         "title": "CodeSystem",
         "type": "string"
+      },
+      "CropNationalYearRow": {
+        "properties": {
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "districts_reporting": {
+            "title": "Districts Reporting",
+            "type": "integer"
+          },
+          "flagged_districts": {
+            "title": "Flagged Districts",
+            "type": "integer"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "total_area_ha": {
+            "title": "Total Area Ha",
+            "type": "number"
+          },
+          "total_production_mt": {
+            "title": "Total Production Mt",
+            "type": "number"
+          },
+          "weighted_yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weighted Yield T Ha"
+          }
+        },
+        "required": [
+          "period_label",
+          "crop_code",
+          "crop_name_en",
+          "total_area_ha",
+          "total_production_mt",
+          "weighted_yield_t_ha",
+          "districts_reporting",
+          "flagged_districts"
+        ],
+        "title": "CropNationalYearRow",
+        "type": "object"
+      },
+      "CropObservationOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "quality_flag": {
+            "$ref": "#/components/schemas/ObservationQualityFlag"
+          },
+          "quality_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Notes"
+          },
+          "source_page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Page"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "variable_code": {
+            "title": "Variable Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "crop_code",
+          "crop_name_en",
+          "variable_code",
+          "unit",
+          "period_label",
+          "period_start",
+          "period_end",
+          "value",
+          "data_nature",
+          "quality_flag",
+          "quality_notes",
+          "dataset_slug",
+          "citation",
+          "source_page",
+          "source_url",
+          "is_demo"
+        ],
+        "title": "CropObservationOut",
+        "type": "object"
+      },
+      "CropOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "growing_window": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growing Window"
+          },
+          "is_pilot": {
+            "title": "Is Pilot",
+            "type": "boolean"
+          },
+          "name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Bn"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "season": {
+            "$ref": "#/components/schemas/CropSeason"
+          }
+        },
+        "required": [
+          "code",
+          "name_en",
+          "name_bn",
+          "season",
+          "growing_window",
+          "description",
+          "is_pilot"
+        ],
+        "title": "CropOut",
+        "type": "object"
+      },
+      "CropSeason": {
+        "enum": [
+          "boro",
+          "aman",
+          "aus",
+          "rabi",
+          "kharif_1",
+          "kharif_2",
+          "annual"
+        ],
+        "title": "CropSeason",
+        "type": "string"
+      },
+      "CropSummaryOut": {
+        "properties": {
+          "annual_series": {
+            "items": {
+              "$ref": "#/components/schemas/CropNationalYearRow"
+            },
+            "title": "Annual Series",
+            "type": "array"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "observed"
+          },
+          "dataset_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Slug"
+          },
+          "is_demo": {
+            "default": false,
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "latest_crop_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Crop Year"
+          },
+          "license_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Name"
+          },
+          "national_totals_by_crop": {
+            "items": {
+              "$ref": "#/components/schemas/CropNationalYearRow"
+            },
+            "title": "National Totals By Crop",
+            "type": "array"
+          },
+          "pilot_districts": {
+            "items": {
+              "$ref": "#/components/schemas/PilotDistrictSummaryOut"
+            },
+            "title": "Pilot Districts",
+            "type": "array"
+          },
+          "reconciliation": {
+            "items": {
+              "$ref": "#/components/schemas/FaostatReconciliationRow"
+            },
+            "title": "Reconciliation",
+            "type": "array"
+          }
+        },
+        "required": [
+          "latest_crop_year",
+          "national_totals_by_crop",
+          "annual_series",
+          "pilot_districts",
+          "reconciliation",
+          "dataset_slug",
+          "citation",
+          "license_name",
+          "data_nature",
+          "is_demo"
+        ],
+        "title": "CropSummaryOut",
+        "type": "object"
       },
       "DataNature": {
         "description": "Epistemic status of a dataset. Must be shown to users alongside any value.",
@@ -643,6 +1170,346 @@
         "title": "DependencyCheck",
         "type": "object"
       },
+      "DistrictClimateSummaryOut": {
+        "properties": {
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "estimated"
+          },
+          "dataset_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Slug"
+          },
+          "max_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Temp C"
+          },
+          "mean_annual_precip_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Annual Precip Mm"
+          },
+          "mean_soil_wetness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Soil Wetness"
+          },
+          "mean_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Temp C"
+          },
+          "months_count": {
+            "title": "Months Count",
+            "type": "integer"
+          },
+          "period_end": {
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "title": "Period Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period_start",
+          "period_end",
+          "months_count",
+          "mean_annual_precip_mm",
+          "mean_temp_c",
+          "max_temp_c",
+          "mean_soil_wetness",
+          "dataset_slug",
+          "data_nature"
+        ],
+        "title": "DistrictClimateSummaryOut",
+        "type": "object"
+      },
+      "DistrictCropSnapshotOut": {
+        "properties": {
+          "area_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Ha"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crop Name Bn"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "production_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Mt"
+          },
+          "quality_flag": {
+            "$ref": "#/components/schemas/ObservationQualityFlag"
+          },
+          "quality_notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quality Notes"
+          },
+          "yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield T Ha"
+          }
+        },
+        "required": [
+          "crop_code",
+          "crop_name_en",
+          "crop_name_bn",
+          "period_label",
+          "area_ha",
+          "yield_t_ha",
+          "production_mt",
+          "quality_flag",
+          "quality_notes"
+        ],
+        "title": "DistrictCropSnapshotOut",
+        "type": "object"
+      },
+      "DistrictReportOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "boro_history": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictCropSnapshotOut"
+            },
+            "title": "Boro History",
+            "type": "array"
+          },
+          "boundary_version": {
+            "title": "Boundary Version",
+            "type": "string"
+          },
+          "climate_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DistrictClimateSummaryOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "crop_latest": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictCropSnapshotOut"
+            },
+            "title": "Crop Latest",
+            "type": "array"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDatasetCitationOut"
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "disclaimers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Disclaimers",
+            "type": "array"
+          },
+          "division_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Division Name Bn"
+          },
+          "division_name_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Division Name En"
+          },
+          "forecasts": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointOut"
+            },
+            "title": "Forecasts",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "is_pilot_district": {
+            "title": "Is Pilot District",
+            "type": "boolean"
+          },
+          "latest_crop_year": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Crop Year"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelVersionOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "pilot_agro_regime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot Agro Regime"
+          },
+          "source_area_sqkm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Area Sqkm"
+          }
+        },
+        "required": [
+          "generated_at",
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "division_name_en",
+          "division_name_bn",
+          "boundary_version",
+          "source_area_sqkm",
+          "is_pilot_district",
+          "pilot_agro_regime",
+          "latest_crop_year",
+          "crop_latest",
+          "boro_history",
+          "climate_summary",
+          "forecasts",
+          "models",
+          "datasets",
+          "disclaimers"
+        ],
+        "title": "DistrictReportOut",
+        "type": "object"
+      },
       "Envelope_AdminSummaryOut_": {
         "properties": {
           "data": {
@@ -675,6 +1542,22 @@
         "title": "Envelope[AdminUnitOut]",
         "type": "object"
       },
+      "Envelope_CropSummaryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CropSummaryOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[CropSummaryOut]",
+        "type": "object"
+      },
       "Envelope_DatasetOut_": {
         "properties": {
           "data": {
@@ -691,6 +1574,22 @@
         "title": "Envelope[DatasetOut]",
         "type": "object"
       },
+      "Envelope_DistrictReportOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DistrictReportOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DistrictReportOut]",
+        "type": "object"
+      },
       "Envelope_LivenessOut_": {
         "properties": {
           "data": {
@@ -705,6 +1604,22 @@
           "meta"
         ],
         "title": "Envelope[LivenessOut]",
+        "type": "object"
+      },
+      "Envelope_ModelVersionOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ModelVersionOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ModelVersionOut]",
         "type": "object"
       },
       "Envelope_ReadinessOut_": {
@@ -855,6 +1770,66 @@
         "title": "Envelope[list[BoundaryVersionOut]]",
         "type": "object"
       },
+      "Envelope_list_ClimateMonthOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ClimateMonthOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[ClimateMonthOut]]",
+        "type": "object"
+      },
+      "Envelope_list_CropOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CropOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[CropOut]]",
+        "type": "object"
+      },
+      "Envelope_list_ModelVersionOut__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ModelVersionOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[list[ModelVersionOut]]",
+        "type": "object"
+      },
       "Envelope_list_SpatialLayerOut__": {
         "properties": {
           "data": {
@@ -962,6 +1937,228 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "FaostatReconciliationRow": {
+        "properties": {
+          "area_difference_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Difference Pct"
+          },
+          "brri_milled_production_mt": {
+            "title": "Brri Milled Production Mt",
+            "type": "number"
+          },
+          "brri_total_area_ha": {
+            "title": "Brri Total Area Ha",
+            "type": "number"
+          },
+          "crop_year": {
+            "title": "Crop Year",
+            "type": "string"
+          },
+          "faostat_area_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faostat Area Ha"
+          },
+          "faostat_calendar_year": {
+            "title": "Faostat Calendar Year",
+            "type": "integer"
+          },
+          "faostat_paddy_production_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Faostat Paddy Production Mt"
+          },
+          "implied_milled_to_paddy_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Implied Milled To Paddy Ratio"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "crop_year",
+          "faostat_calendar_year",
+          "brri_total_area_ha",
+          "faostat_area_ha",
+          "area_difference_pct",
+          "brri_milled_production_mt",
+          "faostat_paddy_production_mt",
+          "implied_milled_to_paddy_ratio",
+          "note"
+        ],
+        "title": "FaostatReconciliationRow",
+        "type": "object"
+      },
+      "ForecastHorizonType": {
+        "enum": [
+          "near_term_2026_2028",
+          "medium_term_2029_2031",
+          "scenario_2032_2035"
+        ],
+        "title": "ForecastHorizonType",
+        "type": "string"
+      },
+      "ForecastPointOut": {
+        "properties": {
+          "actual_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actual Value"
+          },
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "horizon_type": {
+            "$ref": "#/components/schemas/ForecastHorizonType"
+          },
+          "is_backtest": {
+            "title": "Is Backtest",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "is_pilot_district": {
+            "title": "Is Pilot District",
+            "type": "boolean"
+          },
+          "lower_80": {
+            "title": "Lower 80",
+            "type": "number"
+          },
+          "lower_95": {
+            "title": "Lower 95",
+            "type": "number"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_slug": {
+            "title": "Model Slug",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "point_estimate": {
+            "title": "Point Estimate",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_80": {
+            "title": "Upper 80",
+            "type": "number"
+          },
+          "upper_95": {
+            "title": "Upper 95",
+            "type": "number"
+          },
+          "variable_code": {
+            "title": "Variable Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_slug",
+          "model_name",
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "crop_code",
+          "variable_code",
+          "unit",
+          "period_label",
+          "period_start",
+          "period_end",
+          "horizon_type",
+          "data_nature",
+          "point_estimate",
+          "lower_80",
+          "upper_80",
+          "lower_95",
+          "upper_95",
+          "actual_value",
+          "is_backtest",
+          "is_pilot_district",
+          "is_demo"
+        ],
+        "title": "ForecastPointOut",
         "type": "object"
       },
       "GeoJSONFeature": {
@@ -1494,6 +2691,123 @@
         "title": "LivenessOut",
         "type": "object"
       },
+      "ModelVersionOut": {
+        "properties": {
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "backtest_metrics": {
+            "additionalProperties": true,
+            "title": "Backtest Metrics",
+            "type": "object"
+          },
+          "beats_baselines": {
+            "title": "Beats Baselines",
+            "type": "boolean"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "dataset_checksums": {
+            "additionalProperties": true,
+            "title": "Dataset Checksums",
+            "type": "object"
+          },
+          "horizon_type": {
+            "$ref": "#/components/schemas/ForecastHorizonType"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_baseline": {
+            "title": "Is Baseline",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "model_card": {
+            "additionalProperties": true,
+            "title": "Model Card",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "split_strategy": {
+            "title": "Split Strategy",
+            "type": "string"
+          },
+          "target_unit": {
+            "title": "Target Unit",
+            "type": "string"
+          },
+          "target_variable": {
+            "title": "Target Variable",
+            "type": "string"
+          },
+          "training_end": {
+            "format": "date",
+            "title": "Training End",
+            "type": "string"
+          },
+          "training_start": {
+            "format": "date",
+            "title": "Training Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "algorithm",
+          "crop_code",
+          "crop_name_en",
+          "target_variable",
+          "target_unit",
+          "training_start",
+          "training_end",
+          "split_strategy",
+          "horizon_type",
+          "seed",
+          "is_baseline",
+          "beats_baselines",
+          "model_card",
+          "backtest_metrics",
+          "dataset_checksums",
+          "is_active",
+          "is_demo"
+        ],
+        "title": "ModelVersionOut",
+        "type": "object"
+      },
+      "ObservationQualityFlag": {
+        "enum": [
+          "ok",
+          "verified_correction",
+          "flagged_review",
+          "missing"
+        ],
+        "title": "ObservationQualityFlag",
+        "type": "string"
+      },
       "PageEnvelope_AdminUnitOut_": {
         "properties": {
           "data": {
@@ -1514,6 +2828,26 @@
         "title": "PageEnvelope[AdminUnitOut]",
         "type": "object"
       },
+      "PageEnvelope_CropObservationOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CropObservationOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PageEnvelope[CropObservationOut]",
+        "type": "object"
+      },
       "PageEnvelope_DatasetSummaryOut_": {
         "properties": {
           "data": {
@@ -1532,6 +2866,26 @@
           "meta"
         ],
         "title": "PageEnvelope[DatasetSummaryOut]",
+        "type": "object"
+      },
+      "PageEnvelope_ForecastPointOut_": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/ForecastPointOut"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/PageMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "PageEnvelope[ForecastPointOut]",
         "type": "object"
       },
       "PageEnvelope_SearchHitOut_": {
@@ -1625,6 +2979,94 @@
         "title": "PageMeta",
         "type": "object"
       },
+      "PilotDistrictSummaryOut": {
+        "properties": {
+          "agro_regime": {
+            "title": "Agro Regime",
+            "type": "string"
+          },
+          "boro_area_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boro Area Ha"
+          },
+          "boro_production_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boro Production Mt"
+          },
+          "boro_yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boro Yield T Ha"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "latest_period": {
+            "title": "Latest Period",
+            "type": "string"
+          },
+          "mean_yield_2012_2024_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Yield 2012 2024 T Ha"
+          },
+          "name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Bn"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name_en",
+          "name_bn",
+          "agro_regime",
+          "latest_period",
+          "boro_area_ha",
+          "boro_production_mt",
+          "boro_yield_t_ha",
+          "mean_yield_2012_2024_t_ha"
+        ],
+        "title": "PilotDistrictSummaryOut",
+        "type": "object"
+      },
       "PublicationAudience": {
         "description": "Who may receive a published layer. Audience is a process setting (`SPATIAL_AUDIENCE`).\nWhen `INTERNAL_ACCESS_TOKEN` is set on an internal process, protected routes also require\na matching Bearer token. Frontend environment variables never grant this audience.",
         "enum": [
@@ -1666,6 +3108,86 @@
           "checks"
         ],
         "title": "ReadinessOut",
+        "type": "object"
+      },
+      "ReportDatasetCitationOut": {
+        "properties": {
+          "checksum_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checksum Sha256"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "license_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Name"
+          },
+          "license_status": {
+            "title": "License Status",
+            "type": "string"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "publisher",
+          "data_nature",
+          "license_name",
+          "license_status",
+          "citation",
+          "checksum_sha256",
+          "source_url"
+        ],
+        "title": "ReportDatasetCitationOut",
         "type": "object"
       },
       "ResponseMeta": {
@@ -3846,6 +5368,419 @@
         ]
       }
     },
+    "/api/v1/climate/observations": {
+      "get": {
+        "operationId": "list_climate_observations_api_v1_climate_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "admin_code",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9_.\\-]+$",
+              "title": "Admin Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2030,
+                  "minimum": 1981,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start Year"
+            }
+          },
+          {
+            "in": "query",
+            "name": "end_year",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 2030,
+                  "minimum": 1981,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "End Year"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_ClimateMonthOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Climate Observations",
+        "tags": [
+          "climate"
+        ]
+      }
+    },
+    "/api/v1/crops": {
+      "get": {
+        "operationId": "list_crops_api_v1_crops_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_CropOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Crops",
+        "tags": [
+          "crops"
+        ]
+      }
+    },
+    "/api/v1/crops/observations": {
+      "get": {
+        "operationId": "list_crop_observations_api_v1_crops_observations_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Crop Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "admin_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "pattern": "^[A-Za-z0-9_.\\-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variable_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variable Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_label",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "pattern": "^[0-9]{4}(-[0-9]{2})?$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Label"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of records to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of records to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_CropObservationOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Crop Observations",
+        "tags": [
+          "crops"
+        ]
+      }
+    },
+    "/api/v1/crops/summary": {
+      "get": {
+        "operationId": "get_crop_summary_api_v1_crops_summary_get",
+        "parameters": [
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CropSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Crop Summary",
+        "tags": [
+          "crops"
+        ]
+      }
+    },
     "/api/v1/datasets": {
       "get": {
         "operationId": "list_datasets_api_v1_datasets_get",
@@ -4065,6 +6000,352 @@
         ]
       }
     },
+    "/api/v1/forecasts": {
+      "get": {
+        "operationId": "list_forecasts_api_v1_forecasts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "model_slug",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 150,
+                  "pattern": "^[a-z0-9][a-z0-9-]*$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Model Slug"
+            }
+          },
+          {
+            "in": "query",
+            "name": "admin_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "pattern": "^[A-Za-z0-9_.\\-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "variable_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Variable Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "include_backtest",
+            "required": false,
+            "schema": {
+              "default": true,
+              "title": "Include Backtest",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "description": "Page size",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "description": "Page size",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Number of records to skip",
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "description": "Number of records to skip",
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageEnvelope_ForecastPointOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Forecasts",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
+    "/api/v1/forecasts/models": {
+      "get": {
+        "operationId": "list_forecast_models_api_v1_forecasts_models_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Crop Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_variable",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "pattern": "^[a-z0-9_]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Variable"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_ModelVersionOut__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Forecast Models",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
+    "/api/v1/forecasts/models/{slug}": {
+      "get": {
+        "operationId": "get_forecast_model_api_v1_forecasts_models__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "maxLength": 150,
+              "pattern": "^[a-z0-9][a-z0-9-]*$",
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ModelVersionOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Forecast Model",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
     "/api/v1/health/live": {
       "get": {
         "description": "Returns 200 whenever the API process is running. Does not touch dependencies.",
@@ -4116,6 +6397,188 @@
         "summary": "Dependency readiness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/reports/district/{code}": {
+      "get": {
+        "operationId": "get_district_report_api_v1_reports_district__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9_.\\-]+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DistrictReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get District Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/district/{code}/markdown": {
+      "get": {
+        "operationId": "get_district_report_markdown_api_v1_reports_district__code__markdown_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9_.\\-]+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/markdown": {}
+            },
+            "description": "District profile in Markdown"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get District Report Markdown",
+        "tags": [
+          "reports"
         ]
       }
     },
@@ -4365,6 +6828,163 @@
           }
         },
         "summary": "Search Admin",
+        "tags": [
+          "spatial"
+        ]
+      }
+    },
+    "/api/v1/spatial/basemap/{version}/tiles.pmtiles": {
+      "get": {
+        "operationId": "get_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "title": "Version",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Range",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Range"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/vnd.pmtiles": {}
+            },
+            "description": "PMTiles archive"
+          },
+          "206": {
+            "content": {
+              "application/vnd.pmtiles": {}
+            },
+            "description": "PMTiles byte range"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Basemap Pmtiles",
+        "tags": [
+          "spatial"
+        ]
+      },
+      "head": {
+        "operationId": "head_basemap_pmtiles_api_v1_spatial_basemap__version__tiles_pmtiles_head",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+              "title": "Version",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PMTiles archive metadata"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Head Basemap Pmtiles",
         "tags": [
           "spatial"
         ]

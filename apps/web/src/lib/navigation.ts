@@ -19,8 +19,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/crops",
     label: "Crop intelligence",
-    description: "Production, area, yield",
-    status: "placeholder",
+    description: "Rice trends, climate & forecasts",
+    status: "available",
   },
   {
     href: "/scenarios",

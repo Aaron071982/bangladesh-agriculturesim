@@ -1,5 +1,50 @@
 # Changelog
 
+## Milestone C — Phase 3 crop intelligence, climate `ENV-01`, forecasting & core UI (2026-12-27)
+
+Full end-to-end Phase 3 delivery on localhost (`127.0.0.1`) backed by real, checksummed open
+datasets stored on the external 2 TB data volume (`/Volumes/2TB/Bangladesh-Digital-Twin`),
+least-privilege read-only runtime DB enforcement (`bdtwin_api_user`), and zero scientific
+overclaiming (`SCIENTIFICALLY_VALIDATED = 0`, `GOV-01 = BLOCKED`, `GEO-09 = BLOCKED`).
+
+- **Schema & migration (`CROP-01`, `FCST-07`):** Alembic revision `c7f2a8e41d09` creates `crops`,
+  `observations` (nullable `value`, `postgresql_nulls_not_distinct=True`), `model_versions`
+  (JSONB `model_card`, `backtest_metrics`, `dataset_checksums`), and `forecasts` (with strict
+  `lower_95 <= lower_80 <= point_estimate <= upper_80 <= upper_95` check constraint).
+- **Verified open-data ingestion (`CROP-03`, `CROP-04`, `CROP-05`, `ENV-01`, `A11Y-04`, `PROV-08`):**
+  - `bdtwin ingest-bangla-names`: loaded verified Bangla names for 8/8 divisions & 64/64 districts
+    (`nuhil/bangladesh-geocode`, MIT; ADM3 left `NULL`) + 18 BRRI/BBS/WFP `PROV-08` spelling aliases.
+  - `bdtwin ingest-crops-climate`: parsed official BRRI/BBS 64-district Aus/Aman/Boro rice PDF
+    (`2012-13`–`2023-24`, **6,912** observations; zero-area & printed `0.000` yield anomalies
+    preserved as `NULL` with explicit quality flags), ingested NASA POWER monthly agroclimatology
+    (`2012–2025`, 64 districts × 7 variables = **75,264** `estimated` observations), and computed
+    12-year `CROP-05` reconciliation against FAOSTAT paddy rice (~0.2% area agreement, ~0.67
+    milled/paddy ratio).
+  - `bdtwin ingest-basemap`: extracted & registered self-hosted Protomaps OSM PMTiles basemap
+    (`bangladesh-osm-20261227.pmtiles`, z0–z12, 54 MB, ODbL 1.0 archived evidence, internal-only;
+    `GEO-09` stays open).
+- **Chronological Boro forecasting suite (`FCST-01`–`FCST-07`, `CROP-07`, `SCI-03`, `SCI-04`):**
+  - Implemented `bdtwin_models.forecasting` (`numpy` + `scikit-learn`) with 5 strictly
+    expanding-origin folds (`2019-20`–`2023-24`, 320 OOS evaluations, verified leak-free by
+    perturbation test) and deterministic 2,000-draw residual-bootstrap 80%/95% intervals
+    (`80.6%–81.9%` / `94.7%–95.6%` empirical coverage).
+  - Loaded 5 models (**2,560** forecasts) via `bdtwin ingest-forecasts`: Ridge (`RMSE 0.2134 t/ha`,
+    beats naive by 6.1%), Random Forest (`RMSE 0.2217 t/ha`, beats naive, trails Ridge), Seasonal
+    Naive (`RMSE 0.2273 t/ha`), plus Boro harvested-area models (`CROP-07`). Documented honestly
+    in [MODEL_CARDS.md](MODEL_CARDS.md) (`supports_causal_claims = false`).
+- **Read-only API & OpenAPI:** Added strictly `GET`/`HEAD` routes `/api/v1/crops/*`,
+  `/api/v1/climate/observations`, `/api/v1/forecasts/*`, `/api/v1/reports/district/{code}[/markdown]`,
+  and HTTP Range-capable `/api/v1/spatial/basemap/{version}/tiles.pmtiles`, all verified under
+  read-only `bdtwin_api` role (`SEC-06`) with scalar-only SQL (zero PostGIS geom hydration).
+- **Interactive UI, Bangla toggle & exports (`CROP-06`, `DSS-08`, `A11Y-04`, `PROV-06`):**
+  - Built `/crops` ECharts dashboard (`ProvenanceChart` with units, `data_nature`, citations),
+    4 CROP-02 pilot district chips, 64-district selector, forecast uncertainty bands, Model Card
+    viewer, and FAOSTAT reconciliation table.
+  - Added accessible `EN / বাংলা` toggle (`LocaleContext`) with clean fallback notice for
+    unverified Bangla place names, wired self-hosted PMTiles basemap into `MapLibreEngine`, added
+    live metrics + export buttons to `DistrictDrawer` & National Overview `/`, and added
+    print-to-PDF `/reports/district/[code]` + downloadable Markdown reports with citations/checksums.
+
 ## Milestone B — Phase 0 research intake (2026-12-27)
 
 Research and provenance intake only — no ETL code or agricultural data ingestion yet.

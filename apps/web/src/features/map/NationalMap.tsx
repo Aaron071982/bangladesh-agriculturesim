@@ -298,11 +298,18 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const mapLayers: MapLayerDescriptor[] = useMemo(() => {
     if (!layers) return [];
     return layers
-      .filter((layer) => ["admin-boundaries", "rivers", "land-cover"].includes(layer.slug))
+      .filter((layer) => ["admin-boundaries", "basemap", "rivers", "land-cover"].includes(layer.slug))
       .flatMap((layer) => {
         const template = layer.publication?.tile_template;
         if (!template) return [];
-        const kind = layer.slug === "admin-boundaries" ? "admin-boundaries" : layer.kind === "raster" ? "raster" : "vector";
+        const kind =
+          layer.slug === "admin-boundaries"
+            ? "admin-boundaries"
+            : layer.kind === "basemap"
+              ? "basemap"
+              : layer.kind === "raster"
+                ? "raster"
+                : "vector";
         const temporal =
           layer.temporal_type === "reference_year" && layer.reference_date
             ? `Reference ${layer.reference_date.slice(0, 4)}`

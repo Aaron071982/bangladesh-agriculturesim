@@ -5,9 +5,13 @@ import {
   adminSummarySchema,
   adminUnitSchema,
   boundaryVersionSchema,
+  cropSchema,
+  cropSummarySchema,
   datasetSchema,
   datasetSummarySchema,
+  districtReportSchema,
   envelope,
+  modelVersionSchema,
   pageEnvelope,
   readinessSchema,
   searchHitSchema,
@@ -64,3 +68,13 @@ export const listDatasets = () => apiGet("/datasets?limit=500", pageEnvelope(dat
 
 export const getDataset = (slug: string) =>
   apiGet(`/datasets/${encodeURIComponent(slug)}`, envelope(datasetSchema));
+
+export const listCrops = () => apiGet("/crops", envelope(cropSchema.array()));
+
+export const getCropSummary = () => apiGet("/crops/summary", envelope(cropSummarySchema));
+
+export const listForecastModels = () =>
+  apiGet("/forecasts/models", envelope(modelVersionSchema.array()));
+
+export const getDistrictReport = (code: string) =>
+  apiGet(`/reports/district/${encodeURIComponent(code)}`, envelope(districtReportSchema));

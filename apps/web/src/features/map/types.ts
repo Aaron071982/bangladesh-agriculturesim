@@ -58,7 +58,7 @@ export interface MapLayerLegendItem {
 export interface MapLayerDescriptor {
   id: string;
   title: string;
-  kind: "admin-boundaries" | "vector" | "raster";
+  kind: "admin-boundaries" | "vector" | "raster" | "basemap";
   /** API path (relative to /api/v1) that returns GeoJSON or a tile URL template. */
   sourcePath: string;
   datasetSlug: string;

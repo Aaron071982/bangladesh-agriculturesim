@@ -53,6 +53,8 @@ def _visible_publication(
 def _tile_template(layer: SpatialLayer, pub: LayerPublication) -> str | None:
     if layer.kind is LayerKind.RASTER and pub.asset_id is not None:
         return f"/spatial/raster/{layer.slug}/{pub.version}/{{z}}/{{x}}/{{y}}.png"
+    if layer.kind is LayerKind.BASEMAP and pub.asset_id is not None:
+        return f"/spatial/basemap/{pub.version}/tiles.pmtiles"
     if layer.kind.value not in {"vector", "basemap"}:
         return None
     if pub.boundary_version_id is None and pub.feature_set_id is None:

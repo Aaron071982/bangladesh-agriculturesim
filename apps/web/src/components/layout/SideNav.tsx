@@ -4,11 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
+import { useLocale, type MessageKey } from "@/lib/i18n/LocaleContext";
 import { NAV_ITEMS, isActive } from "@/lib/navigation";
+
+const NAV_LABELS: Record<string, { label: MessageKey; desc: MessageKey }> = {
+  "/": { label: "navOverview", desc: "navOverviewDesc" },
+  "/map": { label: "navMap", desc: "navMapDesc" },
+  "/geography": { label: "navGeography", desc: "navGeographyDesc" },
+  "/crops": { label: "navCrops", desc: "navCropsDesc" },
+  "/scenarios": { label: "navScenarios", desc: "navScenariosDesc" },
+  "/datasets": { label: "navDatasets", desc: "navDatasetsDesc" },
+  "/system": { label: "navSystem", desc: "navSystemDesc" },
+};
 
 export function SideNav() {
   const pathname = usePathname() ?? "/";
-  // The menu is open only for the path it was opened on, so navigating closes it.
+  const { t } = useLocale();
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
   const setOpen = (fn: (v: boolean) => boolean) => setOpenOn(fn(open) ? pathname : null);
@@ -17,21 +28,24 @@ export function SideNav() {
     <>
       <button
         type="button"
-        className="fixed right-4 top-3 z-40 rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white lg:hidden"
+        className="no-print fixed right-4 top-3 z-40 rounded-md border border-white/40 px-3 py-1.5 text-sm font-medium text-white lg:hidden"
         aria-controls="primary-navigation"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
       >
-        {open ? "Close menu" : "Menu"}
+        {open ? t("menuClose") : t("menuOpen")}
       </button>
       <nav
         id="primary-navigation"
         aria-label="Primary"
-        className={`${open ? "block" : "hidden"} border-b border-slate-200 bg-white lg:block lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r`}
+        className={`no-print ${open ? "block" : "hidden"} border-b border-slate-200 bg-white lg:block lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r`}
       >
         <ul className="space-y-1 p-3">
           {NAV_ITEMS.map((item) => {
             const active = isActive(pathname, item.href);
+            const keys = NAV_LABELS[item.href];
+            const label = keys ? t(keys.label) : item.label;
+            const desc = keys ? t(keys.desc) : item.description;
             return (
               <li key={item.href}>
                 <Link
@@ -44,14 +58,14 @@ export function SideNav() {
                   }`}
                 >
                   <span className="flex items-center justify-between gap-2">
-                    <span>{item.label}</span>
+                    <span>{label}</span>
                     {item.status === "placeholder" && (
                       <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">
-                        Planned
+                        {t("plannedTag")}
                       </span>
                     )}
                   </span>
-                  <span className="block text-xs font-normal text-slate-600">{item.description}</span>
+                  <span className="block text-xs font-normal text-slate-600">{desc}</span>
                 </Link>
               </li>
             );

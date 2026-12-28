@@ -2,7 +2,7 @@
 
 import type { SpatialLayer } from "@/lib/api/schemas";
 
-const PRIMARY = ["admin-boundaries", "rivers", "land-cover"] as const;
+const PRIMARY = ["admin-boundaries", "basemap", "rivers", "land-cover"] as const;
 
 function temporalLabel(layer: SpatialLayer): string {
   if (layer.temporal_type === "reference_year" && layer.reference_date) {

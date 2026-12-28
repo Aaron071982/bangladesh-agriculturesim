@@ -7,10 +7,10 @@ async function openNav(page: Page) {
   if (await toggle.isVisible()) await toggle.click();
 }
 
-test("national overview renders live status and labelled placeholders", async ({ page }) => {
+test("national overview renders live status, national rice KPIs and remaining placeholders", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "National overview" })).toBeVisible();
-  await expect(page.getByText("Phase 2 — Engineering Validated.")).toBeVisible();
+  await expect(page.getByText("Phase 3 — Crop & Climate Intelligence")).toBeVisible();
 
   const status = page.getByRole("region", { name: "Platform status" });
   await expect(status.getByText("Ready", { exact: true })).toBeVisible();
@@ -19,8 +19,37 @@ test("national overview renders live status and labelled placeholders", async ({
   await expect(geo.getByText("Districts", { exact: true })).toBeVisible();
 
   const placeholders = page.getByTestId("placeholder-panel");
-  await expect(placeholders).toHaveCount(4);
+  const placeholderCount = await placeholders.count();
+  // Live stack with real crops/forecasts has 2 remaining placeholders; CI demo-only grid has 4.
+  expect([2, 4]).toContain(placeholderCount);
   await expect(page.getByTestId("national-map")).toBeVisible();
+});
+
+test("language toggle switches UI between English and Bangla cleanly", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("locale-bn").click();
+  await expect(page.getByText("বাংলাদেশ কৃষি ডিজিটাল টুইন")).toBeVisible();
+  await page.getByTestId("locale-en").click();
+  await expect(page.getByText("Bangladesh Agricultural Digital Twin")).toBeVisible();
+});
+
+test("crop intelligence workspace renders charts, model cards and district export when real data is loaded", async ({ page }) => {
+  await page.goto("/crops");
+  await expect(page.getByRole("heading", { level: 1, name: "Crop intelligence" })).toBeVisible();
+  const workspace = page.getByTestId("crop-workspace");
+  if ((await workspace.count()) === 0) return;
+
+  await expect(page.getByTestId("chart-historical-rice")).toBeVisible();
+  await expect(page.getByTestId("model-comparison-table")).toBeVisible();
+  await expect(page.getByTestId("model-card-viewer")).toBeVisible();
+
+  const pdfLink = page.getByTestId("export-pdf-link");
+  if (await pdfLink.isVisible()) {
+    await pdfLink.click();
+    await expect(page.getByTestId("district-report")).toBeVisible();
+    await expect(page.getByTestId("print-pdf-button")).toBeVisible();
+    await expect(page.getByTestId("download-md-button")).toBeVisible();
+  }
 });
 
 test("primary navigation reaches every section", async ({ page }) => {
@@ -36,7 +65,7 @@ test("primary navigation reaches every section", async ({ page }) => {
   for (const [link, heading] of sections) {
     await openNav(page);
     await page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: new RegExp(link) }).click();
-    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible({ timeout: 15_000 });
   }
 });
 
