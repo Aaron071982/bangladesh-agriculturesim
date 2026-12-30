@@ -4,6 +4,7 @@ import { apiGet } from "./client";
 import {
   adminSummarySchema,
   adminUnitSchema,
+  alertsSummarySchema,
   boundaryVersionSchema,
   cropSchema,
   cropSummarySchema,
@@ -12,7 +13,9 @@ import {
   districtReportSchema,
   driftSummarySchema,
   economicsSummarySchema,
+  ensembleSensitivitySchema,
   envelope,
+  explainabilitySchema,
   foodBalanceSummarySchema,
   freshnessReportSchema,
   modelVersionSchema,
@@ -20,12 +23,14 @@ import {
   pageEnvelope,
   priceForecastSuiteSchema,
   readinessSchema,
+  resourceOptimizationSchema,
   scenarioSummarySchema,
   searchHitSchema,
   simulationRunSchema,
   spatialLayerMetadataSchema,
   spatialLayerSchema,
   systemMetricsSchema,
+  timelineSeriesSchema,
   waterSummarySchema,
   type AdminLevel,
 } from "./schemas";
@@ -117,3 +122,47 @@ export const getSystemFreshness = () =>
 
 export const getSystemStorage = () =>
   apiGet("/system/storage", envelope(objectStorageStatusSchema));
+
+export const getAnalyticsAlerts = () =>
+  apiGet("/analytics/alerts", envelope(alertsSummarySchema));
+
+export const getAnalyticsTimeline = (cropCode = "rice_boro") =>
+  apiGet(`/analytics/timeline${qs({ crop_code: cropCode })}`, envelope(timelineSeriesSchema));
+
+export const getAnalyticsExplain = (adminCode: string, cropCode = "rice_boro") =>
+  apiGet(
+    `/analytics/explain/${encodeURIComponent(adminCode)}${qs({ crop_code: cropCode })}`,
+    envelope(explainabilitySchema),
+  );
+
+export const getAnalyticsOptimize = (p?: {
+  cropCode?: string;
+  waterBudgetPct?: number;
+  minEquityFloorPct?: number;
+  subsidyBudgetMBdt?: number;
+}) =>
+  apiGet(
+    `/analytics/optimize${qs({
+      crop_code: p?.cropCode ?? "rice_boro",
+      water_budget_pct: p?.waterBudgetPct ?? 95,
+      min_equity_floor_pct: p?.minEquityFloorPct ?? 80,
+      subsidy_budget_m_bdt: p?.subsidyBudgetMBdt ?? 5000,
+    })}`,
+    envelope(resourceOptimizationSchema),
+  );
+
+export const getAnalyticsSensitivity = (p?: {
+  adminCode?: string;
+  cropCode?: string;
+  nSamples?: number;
+  seed?: number;
+}) =>
+  apiGet(
+    `/analytics/sensitivity${qs({
+      admin_code: p?.adminCode,
+      crop_code: p?.cropCode ?? "rice_boro",
+      n_samples: p?.nSamples ?? 80,
+      seed: p?.seed ?? 20261230,
+    })}`,
+    envelope(ensembleSensitivitySchema),
+  );

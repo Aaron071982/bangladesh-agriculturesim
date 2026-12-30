@@ -135,6 +135,33 @@ class TerrainStatusOut(ApiModel):
     scientific_limitations: str
 
 
+class NationalTerrainCellOut(ApiModel):
+    grid_id: str
+    product_id: str
+    edition: str
+    land_km2: float
+    content_length: int
+    acquired_on_disk: bool
+    md5: str
+
+
+class NationalTerrainCoverageOut(ApiModel):
+    status: str
+    edition: str
+    immutable_pilot_release: str
+    total_catalogue_cells: int
+    total_land_cells: int
+    acquired_land_cells: int
+    missing_land_cells: int
+    total_land_km2: float
+    acquired_land_km2: float
+    coverage_pct: float
+    missing_download_bytes: int
+    cdse_credentials_configured: bool
+    blockers: list[str]
+    cells: list[NationalTerrainCellOut]
+
+
 class SpatialLayerProvenanceOut(ApiModel):
     slug: str
     dataset_slug: str | None

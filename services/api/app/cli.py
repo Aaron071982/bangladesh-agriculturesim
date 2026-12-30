@@ -63,6 +63,11 @@ from app.etl.terrain_config import (
     n20_e092_trial_config,
     trial_config_for_cell,
 )
+from app.etl.terrain_national import (
+    acquire_national_batch,
+    build_national_job_config,
+    national_terrain_coverage,
+)
 from app.etl.terrain_preflight import credential_status, run_preflight
 from app.etl.terrain_process_cli import process_one_cell
 from app.etl.terrain_verify import verify_cell_archive, write_verification_report
@@ -597,6 +602,23 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Run verification + preflight only; do not process DEM bytes",
     )
+    tns = tsub.add_parser(
+        "national-status",
+        help="Report Stage 2D-D 27-cell Bangladesh national 3D terrain coverage & blockers",
+    )
+    tns.add_argument("--data-root", type=Path, default=None)
+    tnp = tsub.add_parser(
+        "national-plan",
+        help="Validate and print the 27-cell Stage 2D-D national TerrainJobConfig JSON",
+    )
+    tnp.add_argument("--data-root", type=Path, default=None)
+    tna = tsub.add_parser(
+        "national-acquire",
+        help="Run gated cell-by-cell CDSE acquisition & verification for missing national cells",
+    )
+    tna.add_argument("--data-root", type=Path, default=None)
+    tna.add_argument("--batch-size", type=int, default=1, help="Max cells to acquire (1..27)")
+    tna.add_argument("--cells", nargs="*", default=None, help="Optional explicit grid ids")
     args = parser.parse_args(argv)
 
     if args.command in {"acquire", "ingest"}:
@@ -848,6 +870,27 @@ def _terrain(args: argparse.Namespace) -> int:
             return 1
         print(json.dumps(result, indent=2, default=str))
         return 0
+    if args.terrain_command == "national-status":
+        print(json.dumps(national_terrain_coverage(data_root, settings), indent=2, default=str))
+        return 0
+    if args.terrain_command == "national-plan":
+        try:
+            cfg = build_national_job_config(data_root)
+        except AcquisitionError as exc:
+            print(f"FAILED: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(cfg.as_dict(), indent=2, default=str))
+        return 0
+    if args.terrain_command == "national-acquire":
+        try:
+            batch_res = acquire_national_batch(
+                data_root, settings, batch_size=int(args.batch_size), cells=args.cells
+            )
+        except AcquisitionError as exc:
+            print(f"FAILED: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps(batch_res, indent=2, default=str))
+        return 0 if batch_res.get("status") in {"batch_complete", "nothing_to_acquire"} else 1
     print(f"unknown terrain command {args.terrain_command}", file=sys.stderr)
     return 2
 

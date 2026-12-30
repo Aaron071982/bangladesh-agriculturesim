@@ -47,6 +47,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     status: "available",
   },
   {
+    href: "/analytics",
+    label: "Advanced analytics",
+    description: "Alerts, drivers, timeline, LP & sensitivity",
+    status: "available",
+  },
+  {
     href: "/datasets",
     label: "Data & provenance",
     description: "Dataset catalog and licences",

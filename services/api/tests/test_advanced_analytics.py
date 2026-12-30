@@ -1,0 +1,252 @@
+"""Unit and integration tests for Advanced Analytics API (DSS-04/06, GEO-14, SIM-08/09)."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import (
+    AdminUnit,
+    Crop,
+    Dataset,
+    DatasetVariable,
+    HazardExposureRecord,
+    MarketPrice,
+    Observation,
+    SoilProfile,
+    Source,
+    WaterBalanceRecord,
+)
+from app.domain import (
+    AdminLevel,
+    CropSeason,
+    DataNature,
+    HazardType,
+    IngestionStatus,
+    PriceStage,
+    SuitabilityClass,
+    VariableValueType,
+)
+from app.services.analytics import _percentile_pure, _spearman_pure
+
+
+def test_spearman_and_percentile_pure_math() -> None:
+    xs = [1.0, 2.0, 3.0, 4.0, 5.0]
+    assert abs(_spearman_pure(xs, [2.0, 4.0, 6.0, 8.0, 10.0]) - 1.0) < 1e-6
+    assert abs(_spearman_pure(xs, [10.0, 8.0, 6.0, 4.0, 2.0]) + 1.0) < 1e-6
+    assert _percentile_pure([10.0, 20.0, 30.0, 40.0, 50.0], 50.0) == 30.0
+    assert _percentile_pure([10.0, 20.0, 30.0, 40.0, 50.0], 95.0) == 48.0
+
+
+@pytest.mark.integration
+def test_advanced_analytics_endpoints_end_to_end(
+    db_session: Session, seeded_demo: Any, integration_client: TestClient
+) -> None:
+    src = Source(slug="adv-test-src", name="Adv Test", publisher="Test Org")
+    db_session.add(src)
+    db_session.flush()
+
+    ds = Dataset(
+        slug="adv-test-ds",
+        source_id=src.id,
+        title="Advanced Analytics Test Dataset",
+        data_nature=DataNature.OBSERVED,
+        ingestion_status=IngestionStatus.INGESTED,
+    )
+    db_session.add(ds)
+    db_session.flush()
+
+    v_area = DatasetVariable(
+        dataset_id=ds.id,
+        code="area_ha",
+        name="Area",
+        unit="ha",
+        value_type=VariableValueType.NUMERIC,
+    )
+    v_yld = DatasetVariable(
+        dataset_id=ds.id,
+        code="yield_t_ha",
+        name="Yield",
+        unit="t/ha",
+        value_type=VariableValueType.NUMERIC,
+    )
+    v_prod = DatasetVariable(
+        dataset_id=ds.id,
+        code="production_mt",
+        name="Production",
+        unit="t",
+        value_type=VariableValueType.NUMERIC,
+    )
+    db_session.add_all([v_area, v_yld, v_prod])
+
+    crop = Crop(code="rice_boro", name_en="Boro rice", season=CropSeason.BORO, is_pilot=True)
+    db_session.add(crop)
+    db_session.flush()
+
+    districts = db_session.scalars(
+        select(AdminUnit)
+        .where(AdminUnit.level == AdminLevel.DISTRICT)
+        .order_by(AdminUnit.code)
+        .limit(3)
+    ).all()
+    assert len(districts) >= 2
+
+    for idx, u in enumerate(districts):
+        for period, yr, yld in [
+            ("2022-23", 2022, 4.1 + 0.2 * idx),
+            ("2023-24", 2023, 4.2 + 0.25 * idx),
+        ]:
+            area = 100_000.0 + 20_000.0 * idx
+            prod = area * yld
+            for var, val in [(v_area, area), (v_yld, yld), (v_prod, prod)]:
+                db_session.add(
+                    Observation(
+                        dataset_id=ds.id,
+                        variable_id=var.id,
+                        admin_unit_id=u.id,
+                        crop_id=crop.id,
+                        period_start=date(yr, 11, 1),
+                        period_end=date(yr + 1, 5, 31),
+                        period_label=period,
+                        value=val,
+                        data_nature=DataNature.OBSERVED,
+                    )
+                )
+        db_session.add(
+            WaterBalanceRecord(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                crop_id=crop.id,
+                record_kind="seasonal_irrigation",
+                period_start=date(2023, 11, 1),
+                period_end=date(2024, 5, 31),
+                period_label="2023-24",
+                etc_mm=650.0,
+                precip_mm=200.0,
+                effective_precip_mm=160.0,
+                irrigation_efficiency=0.60,
+                irrigation_volume_mcm=750.0 + 150.0 * idx,
+                data_nature=DataNature.ESTIMATED,
+            )
+        )
+        db_session.add(
+            WaterBalanceRecord(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                record_kind="monthly_drought",
+                period_start=date(2024, 4, 1),
+                period_end=date(2024, 4, 30),
+                period_label="2024-04",
+                spei_3=-1.7 if idx == 0 else -0.3,
+                max_temp_c=39.2 if idx == 0 else 34.5,
+                data_nature=DataNature.ESTIMATED,
+            )
+        )
+        db_session.add(
+            HazardExposureRecord(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                hazard_type=HazardType.FLOOD_EXPOSURE,
+                period_start=date(2024, 8, 1),
+                period_end=date(2024, 8, 10),
+                period_label="2024-08-D1",
+                exposed_area_ha=30_000.0,
+                exposed_cropland_ha=22_000.0 if idx == 0 else 1_000.0,
+                unit="ha",
+                data_nature=DataNature.OBSERVED,
+            )
+        )
+        db_session.add(
+            SoilProfile(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                depth_interval="0-30cm",
+                ph_h2o=6.1,
+                salinity_ec_ds_m=None,
+                salinity_status="blocked_srdi_agreement",
+                suitability_boro=SuitabilityClass.HIGH,
+                suitability_aman=SuitabilityClass.HIGH,
+                suitability_aus=SuitabilityClass.MODERATE,
+                data_nature=DataNature.ESTIMATED,
+            )
+        )
+        db_session.add(
+            MarketPrice(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                commodity_code="rice_coarse",
+                commodity_name="Rice (coarse)",
+                price_stage=PriceStage.RETAIL,
+                unit="BDT/kg",
+                period_start=date(2024, 1, 1),
+                period_end=date(2024, 1, 31),
+                period_label="2024-01",
+                value=45.0,
+                data_nature=DataNature.OBSERVED,
+            )
+        )
+        db_session.add(
+            MarketPrice(
+                dataset_id=ds.id,
+                admin_unit_id=u.id,
+                commodity_code="rice_coarse",
+                commodity_name="Rice (coarse)",
+                price_stage=PriceStage.RETAIL,
+                unit="BDT/kg",
+                period_start=date(2025, 1, 1),
+                period_end=date(2025, 1, 31),
+                period_label="2025-01",
+                value=55.0 if idx == 0 else 46.0,
+                data_nature=DataNature.OBSERVED,
+            )
+        )
+    db_session.commit()
+
+    d0 = districts[0].code
+
+    # 1. Alerts (DSS-06)
+    r_alerts = integration_client.get("/api/v1/analytics/alerts")
+    assert r_alerts.status_code == 200
+    a_data = r_alerts.json()["data"]
+    assert a_data["total_alerts"] >= 3
+    assert a_data["critical_count"] >= 2
+    assert any("SRDI" in u for u in a_data["unmonitored_domains"])
+
+    # 2. Explainability (DSS-04)
+    r_exp = integration_client.get(f"/api/v1/analytics/explain/{d0}?crop_code=rice_boro")
+    assert r_exp.status_code == 200
+    e_data = r_exp.json()["data"]
+    assert e_data["supports_causal_claims"] is False
+    assert len(e_data["contributions"]) == 5
+
+    # 3. Timeline (GEO-14)
+    r_tl = integration_client.get("/api/v1/analytics/timeline?crop_code=rice_boro")
+    assert r_tl.status_code == 200
+    t_data = r_tl.json()["data"]
+    assert len(t_data["years"]) == 2
+    assert t_data["years"][-1]["period_label"] == "2023-24"
+
+    # 4. Optimizer (SIM-08)
+    r_opt = integration_client.get(
+        "/api/v1/analytics/optimize?crop_code=rice_boro&water_budget_pct=92&min_equity_floor_pct=80"
+    )
+    assert r_opt.status_code == 200
+    o_data = r_opt.json()["data"]
+    assert o_data["supports_causal_claims"] is False
+    assert o_data["districts_count"] == len(districts)
+    assert o_data["water_saved_mm3"] > 0
+
+    # 5. Ensemble sensitivity (SIM-09)
+    r_sens = integration_client.get(
+        f"/api/v1/analytics/sensitivity?admin_code={d0}&crop_code=rice_boro&n_samples=30&seed=99"
+    )
+    assert r_sens.status_code == 200
+    s_data = r_sens.json()["data"]
+    assert s_data["supports_causal_claims"] is False
+    assert len(s_data["parameters"]) == 5
+    assert len(s_data["quantiles"]) == 5

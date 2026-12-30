@@ -61,6 +61,19 @@ def _usda_scs_eff_rain(precip_mm: float) -> float:
     return round(125.0 + 0.1 * p, 2)
 
 
+def _scaled_effective_precip(
+    base_precip_mm: float, base_peff_mm: float, rainfall_delta_pct: float
+) -> tuple[float, float]:
+    scen_precip = max(0.0, base_precip_mm * (1.0 + rainfall_delta_pct / 100.0))
+    if abs(rainfall_delta_pct) < 1e-9:
+        return scen_precip, base_peff_mm
+    base_scs = 5.0 * _usda_scs_eff_rain(max(0.0, base_precip_mm) / 5.0)
+    scen_scs = 5.0 * _usda_scs_eff_rain(scen_precip / 5.0)
+    if base_scs > 1e-6 and base_peff_mm > 0.0:
+        return scen_precip, min(scen_precip, base_peff_mm * (scen_scs / base_scs))
+    return scen_precip, scen_scs
+
+
 def _quantile(sorted_vals: list[float], q: float) -> float:
     n = len(sorted_vals)
     pos = q * (n - 1)
@@ -179,8 +192,9 @@ def execute_simulation(
     base_gir = base_nir / base_eff
     base_vol_mcm = (base_gir / 1000.0) * (baseline.area_ha * 10_000.0) / 1_000_000.0
 
-    scen_precip = max(0.0, baseline.precip_mm * (1.0 + params.rainfall_delta_pct / 100.0))
-    scen_peff = 5.0 * _usda_scs_eff_rain(scen_precip / 5.0)
+    _scen_precip, scen_peff = _scaled_effective_precip(
+        baseline.precip_mm, base_peff, params.rainfall_delta_pct
+    )
     scen_etc = base_etc * (1.0 + ET0_TEMP_ELASTICITY_PER_C * params.temp_delta_c)
     scen_nir = max(0.0, scen_etc - scen_peff)
     scen_gir = scen_nir / params.irrigation_efficiency_target

@@ -2,7 +2,7 @@
 
 **Authoritative tracker** for every capability in the blueprint
 (`Bangladesh_Agricultural_Digital_Twin_Blueprint.pdf` v1.0, sections 1–16) and the agreed
-programme scope (12 modules plus cross-cutting requirements). Last reviewed: 30 Dec 2026, Milestone F (Phase 7 Pilot & Institutional Readiness).
+programme scope (12 modules plus cross-cutting requirements). Last reviewed: 30 Dec 2026, Milestone G (Advanced Analytics: DSS-04/06, GEO-14, SIM-08/09).
 
 Sources: the blueprint, master prompt, and the Phase 0 verified open-source inventory
 ([PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md),
@@ -62,13 +62,13 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone F — Phase 7 Pilot & Institutional Readiness)
+## Summary (Milestone G — Advanced Analytics & Phase 7 Readiness)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
 | Cross-cutting | 60 | 49 | 49 | 0 |
-| Modules M01–M12 | 84 | 58 | 63 | 0 |
-| **Total** | **144** | **107** | **112** | **0** |
+| Modules M01–M12 | 84 | 63 | 68 | 0 |
+| **Total** | **144** | **112** | **117** | **0** |
 
 "Implemented" counts rows whose implementation status is `IMPLEMENTED`. All 6 core analytical
 modules plus Phase 7 engineering readiness (`FCST-08` model drift monitor, `PLAT-12` MinIO
@@ -203,7 +203,7 @@ tracked and open.**
 | GEO-11 | Spatial overlays (deck.gl) | P1 | 2 | GEO-05 | Overlay datasets | — | IMPLEMENTED | TESTED | N/A | MapLibre overlays (rivers + WorldCover). deck.gl deferred, ADR-023 |
 | GEO-12 | Optional 3D view (CesiumJS) | P2 | 2 | GEO-05 | Terrain/elevation licence | — | IMPLEMENTED | TESTED | NOT_STARTED | CesiumJS 1.146.0 Apache-2.0; 2D/3D switch; labelled ellipsoid fallback. Bandarban GLO-30 2024_1 cells N21_E092 / N22_E092 acquired (OData HTTP 200). Internal heightmap-1.0 release `bandarban-2024-1-v2` (755 tiles, z0–z12) after EGM2008→ellipsoid (`h = H + N`, PROJ vs GeographicLib ≤ 4.8 mm). Decode QA ≤ 0.1 m, independent QA ≤ 0.25 m, 22°N seam exact. Cesium renders it from real child-tile requests. Production container `bdtwin-web:prod` (`sha256:b071af4c…475a4`, 30 Oct 2026) passed Playwright 24/8 skipped (PHASE_2_VALIDATION §14). Oblique camera and elevation-ramp shading show the existing mesh; samples 992 m, −60 m, 30.6 m within 0.01 m. No vertex normals in heightmap-1.0. Coverage outline marks where 0 m is filler. Not scientifically validated. Not survey/flood/irrigation. Public redistribution blocked |
 | GEO-13 | Raster layers at finer resolution without implying model accuracy (§4) | P1 | 5 | PLAT-12 | Licensed rasters | — | IMPLEMENTED | TESTED | NOT_STARTED | WorldCover 10 m 2021 PNG tiles; labelled 2021 reference, not crop mapping. Derived COG skipped (disk reserve); tiles read source COGs |
-| GEO-14 | Timelines across years / boundary versions | P1 | 2 | PROV-08 | Multi-year data | — | NOT_STARTED | NOT_STARTED | N/A | — |
+| GEO-14 | Timelines across years / boundary versions | P1 | 2 | PROV-08 | Multi-year data | — | IMPLEMENTED | TESTED | N/A | Multi-year 2012-13–2023-24 district & national crop/irrigation panel (`GET /api/v1/analytics/timeline`) and interactive Play/Pause timeline scrubber live in `/analytics`; multi-boundary-version split alignment awaits a second official release (`PROV-08`). |
 
 ### M02 Agricultural Production (CROP)
 
@@ -314,8 +314,8 @@ tracked and open.**
 | SIM-05 | Baseline vs scenario comparison with uncertainty (Phase 6 exit) | P0 | 6 | SIM-02, SCI-04 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Side-by-side KPI cards, ECharts water & trade-off visuals, and 10-metric table with 80%/95% Monte Carlo intervals live in `/scenarios`. |
 | SIM-06 | API rejects invalid region / crop / period combinations (§9 acceptance) | P0 | 1→6 | CROP-01 | — | — | IMPLEMENTED | TESTED | N/A | Enforced & tested across crop, climate, water, and scenario routes (HTTP 400/404/422 for invalid district, non-ADM2 unit, unknown crop, non-consecutive crop-year, or out-of-bounds levers). |
 | SIM-07 | Outputs labelled observed / estimated / forecast / hypothetical (§9 acceptance) | P0 | 6 | PROV-02 | — | — | IMPLEMENTED | TESTED | N/A | Every dataset, observation, forecast, simulation output, chart (`ProvenanceChart`), and report explicitly badges its `data_nature`. |
-| SIM-08 | Resource allocation optimisation: linear, then mixed-integer (Pyomo / OR-Tools) | P2 | L | SIM-03 | Constraints and costs | LP / MIP | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
-| SIM-09 | Monte Carlo and ensemble sensitivity | P2 | L | SIM-03 | — | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| SIM-08 | Resource allocation optimisation: linear, then mixed-integer (Pyomo / OR-Tools) | P2 | L | SIM-03 | Constraints and costs | LP / MIP | IMPLEMENTED | TESTED | NOT_STARTED | Exact bounded Linear Program (KKT marginal-return solver) in `bdtwin_models.optimization` & `GET /api/v1/analytics/optimize` with district equity floors, water & subsidy budgets; MIP conveyance constraints await BWDB/BADC network data. |
+| SIM-09 | Monte Carlo and ensemble sensitivity | P2 | L | SIM-03 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Seeded Latin-Hypercube Monte Carlo ensemble + OAT tornado & Spearman rank-correlation variance shares in `bdtwin_models.sensitivity` & `GET /api/v1/analytics/sensitivity`, live in `/analytics`. |
 
 ### M12 Government Decision Support (DSS)
 
@@ -324,9 +324,9 @@ tracked and open.**
 | DSS-01 | National overview dashboard | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Platform status and labelled placeholders only; no indicators |
 | DSS-02 | Model and data provenance view | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Dataset provenance done; model provenance awaits models |
 | DSS-03 | Persona workflow: region → crop → period → data quality → scenario → run → compare → export (§3) | P1 | 6 | SIM-05, DSS-05 | — | — | IMPLEMENTED | TESTED | N/A | Complete end-to-end interactive workflow live across `/`, `/map`, `/crops`, `/economics`, `/water`, `/food-security`, `/scenarios`, and printable PDF/Markdown reports. |
-| DSS-04 | Explainable insights (e.g. feature attributions with caveats) | P2 | L | FCST-02 | — | Explanation method | NOT_STARTED | NOT_STARTED | NOT_STARTED | Must not imply causality |
+| DSS-04 | Explainable insights (e.g. feature attributions with caveats) | P2 | L | FCST-02 | — | Explanation method | IMPLEMENTED | TESTED | NOT_STARTED | Additive non-causal yield driver decomposition (`bdtwin_models.explainability`, `GET /api/v1/analytics/explain/{admin_code}`) live in `/analytics` with explicit `supports_causal_claims = false` caveat banners & residual disclosure. |
 | DSS-05 | Report export (PDF or CSV) with source and model metadata (§9) | P0 | 6 | PROV-06 | — | — | IMPLEMENTED | TESTED | N/A | Print-to-PDF & downloadable Markdown reports live for both District Profiles (`/reports/district/[code]`) and Scenario Policy Briefs (`/reports/scenario/[runId]`) with SHA-256 checksums, seed, intervals, and disclaimers. |
-| DSS-06 | Alerts (thresholds on hazards / prices) | P2 | L | ENV-02, MKT-03 | Timely data feeds | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| DSS-06 | Alerts (thresholds on hazards / prices) | P2 | L | ENV-02, MKT-03 | Timely data feeds | — | IMPLEMENTED | TESTED | NOT_STARTED | Rule-based threshold alerts across SPEI-3 drought, peak `T_max` heat stress, FAO EVE satellite cropland flood exposure, WFP retail rice YoY surges, and model drift (`GET /api/v1/analytics/alerts`) live in `/analytics`; explicitly discloses unmonitored SRDI/BWDB gaps. |
 | DSS-07 | Policy and budget trade-off comparison for planners | P1 | 6 | FIN-04, SIM-05 | — | — | IMPLEMENTED | TESTED | N/A | Side-by-side yield, production, irrigation volume, farm gross margin, public subsidy fiscal cost, and rice self-sufficiency trade-offs live in `/scenarios`. |
 | DSS-08 | Model documentation (model cards) visible in the UI | P1 | 3 | SCI-01, FCST-02 | — | — | IMPLEMENTED | TESTED | N/A | Interactive Model Card viewer live in `/crops` showing features, units, pilot RMSE, limitations, non-causal status, and dataset checksums. |
 

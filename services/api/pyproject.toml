@@ -81,6 +81,8 @@ ignore = ["PLR0913", "PLR2004"]
 "app/services/spatial.py" = ["PLR0915"]
 "app/services/terrain.py" = ["PLR0915"]
 "app/services/intelligence.py" = ["PLR0912", "PLR0915"]
+"app/services/analytics.py" = ["PLR0912", "PLR0915"]
+"tests/test_advanced_analytics.py" = ["PLR0915"]
 
 [tool.mypy]
 python_version = "3.12"

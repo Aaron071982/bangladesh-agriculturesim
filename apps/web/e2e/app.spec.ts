@@ -65,6 +65,7 @@ test("primary navigation reaches every section", async ({ page }) => {
     ["Water, climate & soil", "/water", "Water, climate & soil"],
     ["Food security", "/food-security", "Food security & national balance"],
     ["Scenario lab", "/scenarios", "Policy scenario laboratory"],
+    ["Advanced analytics", "/analytics", "Advanced analytics & decision support"],
     ["Data & provenance", "/datasets", "Data & provenance"],
     ["System status", "/system", "System status"],
     ["Map workspace", "/map", "Map workspace"],

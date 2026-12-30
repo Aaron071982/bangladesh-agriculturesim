@@ -6,8 +6,6 @@ from datetime import UTC, datetime
 
 import pytest
 from fastapi.testclient import TestClient
-
-pytestmark = pytest.mark.integration
 from sqlalchemy import select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -30,6 +28,8 @@ from app.domain import (
 )
 from app.main import create_app
 from app.services import phase6
+
+pytestmark = pytest.mark.integration
 
 
 def _seed_phase6(session: Session) -> AdminUnit:

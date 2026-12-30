@@ -2,11 +2,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Header, Path, Query, Response
 
-from app.api.deps import Audience, DbSession, Limit
+from app.api.deps import AppSettings, Audience, DbSession, Limit
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
 from app.config import get_settings
+from app.etl.terrain_national import national_terrain_coverage
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.spatial import (
+    NationalTerrainCoverageOut,
     SearchHitOut,
     SpatialLayerCoverageOut,
     SpatialLayerLegendOut,
@@ -107,6 +109,21 @@ def terrain_status(
     """Renderer-facing surface kind: ellipsoid, preview, or DEM. Never a silent fake."""
     response.headers.update(spatial_cache_headers(audience))
     return Envelope(data=terrain.terrain_status(db, audience))
+
+
+@router.get(
+    "/spatial/terrain/national-status",
+    response_model=Envelope[NationalTerrainCoverageOut],
+    responses=ERRORS,
+    summary="Stage 2D-D nationwide 27-cell 3D terrain acquisition & coverage status",
+)
+def terrain_national_status(
+    audience: Audience, settings: AppSettings, response: Response
+) -> Envelope[NationalTerrainCoverageOut]:
+    """Report authoritative 27-cell Bangladesh DEM coverage and explicit CDSE/legal blockers."""
+    response.headers.update(spatial_cache_headers(audience))
+    raw = national_terrain_coverage(settings.resolved_data_root(), settings)
+    return Envelope(data=NationalTerrainCoverageOut.model_validate(raw))
 
 
 @router.get(

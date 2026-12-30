@@ -1,5 +1,42 @@
 # Changelog
 
+## Milestone G — Advanced Analytics & Decision Support (`DSS-04/06`, `GEO-14`, `SIM-08/09`) (2026-12-30)
+
+Implemented five high-value P2 analytical capabilities across `bdtwin_models`, strictly read-only
+FastAPI endpoints (`bdtwin_api_user`), and a new interactive `/analytics` workspace, advancing the
+requirements matrix to **112 / 144** implemented, **117** tested, **0** scientifically validated:
+
+- **Early-Warning Threshold Alerts (`DSS-06`):** `GET /api/v1/analytics/alerts` evaluates live
+  SPEI-3 drought, peak `T_max` heat stress, FAO EVE satellite flooded cropland, WFP coarse rice
+  retail YoY price surges, and `FCST-08` model drift across all 64 districts while explicitly
+  listing unmonitored agency gaps (SRDI salinity, BWDB gauges, Patuakhali retail price).
+- **Explainable Yield Driver Attribution (`DSS-04`):** `bdtwin_models.explainability` and
+  `GET /api/v1/analytics/explain/{admin_code}` decompose district Boro yield deviations into
+  additive, unit-labelled drivers plus explicit unexplained residuals, strictly badged
+  `supports_causal_claims = false`.
+- **Multi-Year Timeline Playback (`GEO-14`):** `GET /api/v1/analytics/timeline` delivers the
+  12-year (`2012-13`–`2023-24`) national & per-district crop and irrigation panel with Play/Pause
+  scrubber and ECharts trend visualization.
+- **Bounded LP Resource Allocation Optimizer (`SIM-08`):** `bdtwin_models.optimization` and
+  `GET /api/v1/analytics/optimize` solve the exact KKT bounded Linear Program for water &
+  fertilizer subsidy allocation with configurable district equity floors and marginal shadow price.
+- **Latin-Hypercube Ensemble Sensitivity (`SIM-09`):** `bdtwin_models.sensitivity` and
+  `GET /api/v1/analytics/sensitivity` run seeded Latin-Hypercube ensembles + OAT tornado bounds,
+  reporting Spearman rank-correlation variance shares and `p05–p95` outcome intervals.
+- **Interactive `/analytics` UI (`EN / বাংলা`):** Added `AdvancedAnalyticsWorkspace.tsx` (5 tabs),
+  navigation links, OpenAPI contract sync, and Vitest + pytest coverage.
+- **Stage 2D-D Nationwide 3D Terrain Orchestrator:** Added `app/etl/terrain_national.py`,
+  `GET /api/v1/spatial/terrain/national-status`, and `bdtwin terrain national-status|national-plan|national-acquire`
+  tracking all 27 authoritative COD-AB Bangladesh land cells (`2/27` acquired = `11,051.96 km²`,
+  `25/27` = `2.56 GiB` ready for official CDSE credentials) while keeping `bandarban-2024-1-v2` immutable.
+- **Cross-Field Simulation & Model Accuracy Suite (`18/18` passed):** Added
+  `scripts/run_simulation_accuracy_suite.py` & [SIMULATION_ACCURACY_REPORT.md](SIMULATION_ACCURACY_REPORT.md);
+  caught and fixed a zero-shock effective-precipitation baseline discrepancy in both
+  `bdtwin_models.simulation` and `app/services/simulation_engine.py` so zero-shock scenarios now
+  satisfy exact `0.00%` baseline identity across all metrics.
+- **Executive Presentation & Live Demo Package:** Added 14-slide interactive HTML5 deck,
+  editable PowerPoint `.pptx`, and 12-minute timed demo script in `presentations/full-system-2026/`.
+
 ## Milestone F — Phase 7 pilot & institutional operational readiness (2026-12-30)
 
 Completed Phase 7 engineering, observability, security hardening, and institutional readiness

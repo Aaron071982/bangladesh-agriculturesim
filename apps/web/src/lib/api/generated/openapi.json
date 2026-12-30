@@ -256,6 +256,69 @@
         "title": "AdminUnitRef",
         "type": "object"
       },
+      "AlertsSummaryOut": {
+        "properties": {
+          "advisory_count": {
+            "title": "Advisory Count",
+            "type": "integer"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/EarlyWarningAlertOut"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "By Category",
+            "type": "object"
+          },
+          "critical_count": {
+            "title": "Critical Count",
+            "type": "integer"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "total_alerts": {
+            "title": "Total Alerts",
+            "type": "integer"
+          },
+          "unmonitored_domains": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmonitored Domains",
+            "type": "array"
+          },
+          "warning_count": {
+            "title": "Warning Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "generated_at",
+          "total_alerts",
+          "critical_count",
+          "warning_count",
+          "advisory_count",
+          "by_category",
+          "alerts",
+          "unmonitored_domains",
+          "disclaimer"
+        ],
+        "title": "AlertsSummaryOut",
+        "type": "object"
+      },
       "AliasType": {
         "enum": [
           "official",
@@ -1416,6 +1479,76 @@
         "title": "DependencyCheck",
         "type": "object"
       },
+      "DistrictAllocationItemOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "allocated_subsidy_m_bdt": {
+            "title": "Allocated Subsidy M Bdt",
+            "type": "number"
+          },
+          "allocated_water_mm3": {
+            "title": "Allocated Water Mm3",
+            "type": "number"
+          },
+          "baseline_production_t": {
+            "title": "Baseline Production T",
+            "type": "number"
+          },
+          "baseline_water_mm3": {
+            "title": "Baseline Water Mm3",
+            "type": "number"
+          },
+          "marginal_return_t_per_mm3": {
+            "title": "Marginal Return T Per Mm3",
+            "type": "number"
+          },
+          "optimized_production_t": {
+            "title": "Optimized Production T",
+            "type": "number"
+          },
+          "production_delta_t": {
+            "title": "Production Delta T",
+            "type": "number"
+          },
+          "water_delta_pct": {
+            "title": "Water Delta Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "baseline_water_mm3",
+          "allocated_water_mm3",
+          "water_delta_pct",
+          "baseline_production_t",
+          "optimized_production_t",
+          "production_delta_t",
+          "allocated_subsidy_m_bdt",
+          "marginal_return_t_per_mm3"
+        ],
+        "title": "DistrictAllocationItemOut",
+        "type": "object"
+      },
       "DistrictClimateSummaryOut": {
         "properties": {
           "data_nature": {
@@ -1819,6 +1952,188 @@
         "title": "DriftSummaryOut",
         "type": "object"
       },
+      "DriverContributionOut": {
+        "properties": {
+          "benchmark_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Value"
+          },
+          "caveat": {
+            "title": "Caveat",
+            "type": "string"
+          },
+          "contribution_t_ha": {
+            "title": "Contribution T Ha",
+            "type": "number"
+          },
+          "direction": {
+            "enum": [
+              "positive",
+              "negative",
+              "neutral"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "driver_code": {
+            "title": "Driver Code",
+            "type": "string"
+          },
+          "driver_label": {
+            "title": "Driver Label",
+            "type": "string"
+          },
+          "feature_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feature Value"
+          },
+          "share_of_explained_pct": {
+            "title": "Share Of Explained Pct",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "driver_code",
+          "driver_label",
+          "feature_value",
+          "benchmark_value",
+          "unit",
+          "contribution_t_ha",
+          "share_of_explained_pct",
+          "direction",
+          "caveat"
+        ],
+        "title": "DriverContributionOut",
+        "type": "object"
+      },
+      "EarlyWarningAlertOut": {
+        "properties": {
+          "admin_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Code"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "alert_id": {
+            "title": "Alert Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "drought",
+              "heat_stress",
+              "flood_exposure",
+              "price_surge",
+              "model_drift"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Slug"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "observed_value": {
+            "title": "Observed Value",
+            "type": "number"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "critical",
+              "warning",
+              "advisory"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "threshold_value": {
+            "title": "Threshold Value",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "alert_id",
+          "category",
+          "severity",
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "period_label",
+          "metric_label",
+          "observed_value",
+          "threshold_value",
+          "unit",
+          "data_nature",
+          "dataset_slug",
+          "summary"
+        ],
+        "title": "EarlyWarningAlertOut",
+        "type": "object"
+      },
       "EconomicsSummaryOut": {
         "properties": {
           "commodities": {
@@ -1909,6 +2224,135 @@
         "title": "EconomicsSummaryOut",
         "type": "object"
       },
+      "EnsembleQuantileOut": {
+        "properties": {
+          "baseline": {
+            "title": "Baseline",
+            "type": "number"
+          },
+          "metric_code": {
+            "title": "Metric Code",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "p05": {
+            "title": "P05",
+            "type": "number"
+          },
+          "p25": {
+            "title": "P25",
+            "type": "number"
+          },
+          "p50": {
+            "title": "P50",
+            "type": "number"
+          },
+          "p75": {
+            "title": "P75",
+            "type": "number"
+          },
+          "p95": {
+            "title": "P95",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "metric_code",
+          "metric_label",
+          "unit",
+          "baseline",
+          "p05",
+          "p25",
+          "p50",
+          "p75",
+          "p95"
+        ],
+        "title": "EnsembleQuantileOut",
+        "type": "object"
+      },
+      "EnsembleSensitivityOut": {
+        "properties": {
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "scenario"
+          },
+          "is_hypothetical": {
+            "default": true,
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "methodology_note": {
+            "title": "Methodology Note",
+            "type": "string"
+          },
+          "n_samples": {
+            "title": "N Samples",
+            "type": "integer"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/SensitivityParameterOut"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "quantiles": {
+            "items": {
+              "$ref": "#/components/schemas/EnsembleQuantileOut"
+            },
+            "title": "Quantiles",
+            "type": "array"
+          },
+          "scope_code": {
+            "title": "Scope Code",
+            "type": "string"
+          },
+          "scope_name_en": {
+            "title": "Scope Name En",
+            "type": "string"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "supports_causal_claims": {
+            "default": false,
+            "title": "Supports Causal Claims",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "scope_code",
+          "scope_name_en",
+          "crop_code",
+          "crop_name_en",
+          "n_samples",
+          "seed",
+          "parameters",
+          "quantiles",
+          "data_nature",
+          "is_hypothetical",
+          "supports_causal_claims",
+          "methodology_note"
+        ],
+        "title": "EnsembleSensitivityOut",
+        "type": "object"
+      },
       "Envelope_AdminSummaryOut_": {
         "properties": {
           "data": {
@@ -1939,6 +2383,22 @@
           "meta"
         ],
         "title": "Envelope[AdminUnitOut]",
+        "type": "object"
+      },
+      "Envelope_AlertsSummaryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AlertsSummaryOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[AlertsSummaryOut]",
         "type": "object"
       },
       "Envelope_CropSummaryOut_": {
@@ -2021,6 +2481,38 @@
         "title": "Envelope[EconomicsSummaryOut]",
         "type": "object"
       },
+      "Envelope_EnsembleSensitivityOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EnsembleSensitivityOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[EnsembleSensitivityOut]",
+        "type": "object"
+      },
+      "Envelope_ExplainabilityOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ExplainabilityOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ExplainabilityOut]",
+        "type": "object"
+      },
       "Envelope_FoodBalanceSummaryOut_": {
         "properties": {
           "data": {
@@ -2085,6 +2577,22 @@
         "title": "Envelope[ModelVersionOut]",
         "type": "object"
       },
+      "Envelope_NationalTerrainCoverageOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/NationalTerrainCoverageOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[NationalTerrainCoverageOut]",
+        "type": "object"
+      },
       "Envelope_ObjectStorageStatusOut_": {
         "properties": {
           "data": {
@@ -2131,6 +2639,22 @@
           "meta"
         ],
         "title": "Envelope[ReadinessOut]",
+        "type": "object"
+      },
+      "Envelope_ResourceOptimizationOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ResourceOptimizationOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ResourceOptimizationOut]",
         "type": "object"
       },
       "Envelope_ScenarioCreateOut_": {
@@ -2291,6 +2815,22 @@
           "meta"
         ],
         "title": "Envelope[TerrainStatusOut]",
+        "type": "object"
+      },
+      "Envelope_TimelineSeriesOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TimelineSeriesOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[TimelineSeriesOut]",
         "type": "object"
       },
       "Envelope_WaterSummaryOut_": {
@@ -2496,6 +3036,102 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "ExplainabilityOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "benchmark_yield_t_ha": {
+            "title": "Benchmark Yield T Ha",
+            "type": "number"
+          },
+          "caveats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Caveats",
+            "type": "array"
+          },
+          "contributions": {
+            "items": {
+              "$ref": "#/components/schemas/DriverContributionOut"
+            },
+            "title": "Contributions",
+            "type": "array"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "observed_yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Yield T Ha"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "residual_unexplained_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Residual Unexplained T Ha"
+          },
+          "supports_causal_claims": {
+            "default": false,
+            "title": "Supports Causal Claims",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "crop_code",
+          "crop_name_en",
+          "period_label",
+          "observed_yield_t_ha",
+          "benchmark_yield_t_ha",
+          "residual_unexplained_t_ha",
+          "contributions",
+          "supports_causal_claims",
+          "caveats"
+        ],
+        "title": "ExplainabilityOut",
         "type": "object"
       },
       "FaostatReconciliationRow": {
@@ -4222,6 +4858,133 @@
         "title": "ModelVersionOut",
         "type": "object"
       },
+      "NationalTerrainCellOut": {
+        "properties": {
+          "acquired_on_disk": {
+            "title": "Acquired On Disk",
+            "type": "boolean"
+          },
+          "content_length": {
+            "title": "Content Length",
+            "type": "integer"
+          },
+          "edition": {
+            "title": "Edition",
+            "type": "string"
+          },
+          "grid_id": {
+            "title": "Grid Id",
+            "type": "string"
+          },
+          "land_km2": {
+            "title": "Land Km2",
+            "type": "number"
+          },
+          "md5": {
+            "title": "Md5",
+            "type": "string"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "grid_id",
+          "product_id",
+          "edition",
+          "land_km2",
+          "content_length",
+          "acquired_on_disk",
+          "md5"
+        ],
+        "title": "NationalTerrainCellOut",
+        "type": "object"
+      },
+      "NationalTerrainCoverageOut": {
+        "properties": {
+          "acquired_land_cells": {
+            "title": "Acquired Land Cells",
+            "type": "integer"
+          },
+          "acquired_land_km2": {
+            "title": "Acquired Land Km2",
+            "type": "number"
+          },
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "cdse_credentials_configured": {
+            "title": "Cdse Credentials Configured",
+            "type": "boolean"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/NationalTerrainCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "coverage_pct": {
+            "title": "Coverage Pct",
+            "type": "number"
+          },
+          "edition": {
+            "title": "Edition",
+            "type": "string"
+          },
+          "immutable_pilot_release": {
+            "title": "Immutable Pilot Release",
+            "type": "string"
+          },
+          "missing_download_bytes": {
+            "title": "Missing Download Bytes",
+            "type": "integer"
+          },
+          "missing_land_cells": {
+            "title": "Missing Land Cells",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "total_catalogue_cells": {
+            "title": "Total Catalogue Cells",
+            "type": "integer"
+          },
+          "total_land_cells": {
+            "title": "Total Land Cells",
+            "type": "integer"
+          },
+          "total_land_km2": {
+            "title": "Total Land Km2",
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "edition",
+          "immutable_pilot_release",
+          "total_catalogue_cells",
+          "total_land_cells",
+          "acquired_land_cells",
+          "missing_land_cells",
+          "total_land_km2",
+          "acquired_land_km2",
+          "coverage_pct",
+          "missing_download_bytes",
+          "cdse_credentials_configured",
+          "blockers",
+          "cells"
+        ],
+        "title": "NationalTerrainCoverageOut",
+        "type": "object"
+      },
       "ObjectStorageStatusOut": {
         "properties": {
           "bucket": {
@@ -5219,6 +5982,132 @@
         "title": "ReportDatasetCitationOut",
         "type": "object"
       },
+      "ResourceOptimizationOut": {
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictAllocationItemOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "scenario"
+          },
+          "districts_count": {
+            "title": "Districts Count",
+            "type": "integer"
+          },
+          "is_hypothetical": {
+            "default": true,
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "max_district_cap_pct": {
+            "title": "Max District Cap Pct",
+            "type": "number"
+          },
+          "min_equity_floor_pct": {
+            "title": "Min Equity Floor Pct",
+            "type": "number"
+          },
+          "objective": {
+            "enum": [
+              "production",
+              "water_productivity",
+              "farm_income"
+            ],
+            "title": "Objective",
+            "type": "string"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "production_delta_pct": {
+            "title": "Production Delta Pct",
+            "type": "number"
+          },
+          "production_delta_t": {
+            "title": "Production Delta T",
+            "type": "number"
+          },
+          "shadow_price_t_per_mm3": {
+            "title": "Shadow Price T Per Mm3",
+            "type": "number"
+          },
+          "subsidy_budget_m_bdt": {
+            "title": "Subsidy Budget M Bdt",
+            "type": "number"
+          },
+          "supports_causal_claims": {
+            "default": false,
+            "title": "Supports Causal Claims",
+            "type": "boolean"
+          },
+          "total_allocated_water_mm3": {
+            "title": "Total Allocated Water Mm3",
+            "type": "number"
+          },
+          "total_baseline_production_t": {
+            "title": "Total Baseline Production T",
+            "type": "number"
+          },
+          "total_baseline_water_mm3": {
+            "title": "Total Baseline Water Mm3",
+            "type": "number"
+          },
+          "total_optimized_production_t": {
+            "title": "Total Optimized Production T",
+            "type": "number"
+          },
+          "water_budget_pct": {
+            "title": "Water Budget Pct",
+            "type": "number"
+          },
+          "water_saved_mm3": {
+            "title": "Water Saved Mm3",
+            "type": "number"
+          }
+        },
+        "required": [
+          "objective",
+          "crop_code",
+          "period_label",
+          "water_budget_pct",
+          "min_equity_floor_pct",
+          "max_district_cap_pct",
+          "subsidy_budget_m_bdt",
+          "total_baseline_water_mm3",
+          "total_allocated_water_mm3",
+          "total_baseline_production_t",
+          "total_optimized_production_t",
+          "production_delta_t",
+          "production_delta_pct",
+          "water_saved_mm3",
+          "shadow_price_t_per_mm3",
+          "districts_count",
+          "allocations",
+          "data_nature",
+          "is_hypothetical",
+          "supports_causal_claims",
+          "assumptions"
+        ],
+        "title": "ResourceOptimizationOut",
+        "type": "object"
+      },
       "ResponseMeta": {
         "properties": {
           "api_version": {
@@ -5680,6 +6569,64 @@
           "is_demo"
         ],
         "title": "SearchHitOut",
+        "type": "object"
+      },
+      "SensitivityParameterOut": {
+        "properties": {
+          "high_input": {
+            "title": "High Input",
+            "type": "number"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "low_input": {
+            "title": "Low Input",
+            "type": "number"
+          },
+          "oat_high_production_delta_pct": {
+            "title": "Oat High Production Delta Pct",
+            "type": "number"
+          },
+          "oat_low_production_delta_pct": {
+            "title": "Oat Low Production Delta Pct",
+            "type": "number"
+          },
+          "oat_swing_pct": {
+            "title": "Oat Swing Pct",
+            "type": "number"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          },
+          "spearman_rank_corr": {
+            "title": "Spearman Rank Corr",
+            "type": "number"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "variance_share_pct": {
+            "title": "Variance Share Pct",
+            "type": "number"
+          }
+        },
+        "required": [
+          "parameter",
+          "label",
+          "unit",
+          "low_input",
+          "high_input",
+          "oat_low_production_delta_pct",
+          "oat_high_production_delta_pct",
+          "oat_swing_pct",
+          "spearman_rank_corr",
+          "variance_share_pct"
+        ],
+        "title": "SensitivityParameterOut",
         "type": "object"
       },
       "SimulationOutputOut": {
@@ -7723,6 +8670,218 @@
         "title": "TerrainStatusOut",
         "type": "object"
       },
+      "TimelineDistrictPointOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "area_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Area Ha"
+          },
+          "irrigation_volume_mcm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Irrigation Volume Mcm"
+          },
+          "max_temp_c": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Temp C"
+          },
+          "min_spei3": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Spei3"
+          },
+          "peak_flooded_cropland_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Flooded Cropland Ha"
+          },
+          "production_mt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Production Mt"
+          },
+          "yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Yield T Ha"
+          }
+        },
+        "required": [
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "yield_t_ha",
+          "area_ha",
+          "production_mt",
+          "irrigation_volume_mcm",
+          "min_spei3",
+          "max_temp_c",
+          "peak_flooded_cropland_ha"
+        ],
+        "title": "TimelineDistrictPointOut",
+        "type": "object"
+      },
+      "TimelineSeriesOut": {
+        "properties": {
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "crop_name_en": {
+            "title": "Crop Name En",
+            "type": "string"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "years": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineYearOut"
+            },
+            "title": "Years",
+            "type": "array"
+          }
+        },
+        "required": [
+          "crop_code",
+          "crop_name_en",
+          "years",
+          "data_nature",
+          "notes"
+        ],
+        "title": "TimelineSeriesOut",
+        "type": "object"
+      },
+      "TimelineYearOut": {
+        "properties": {
+          "districts_reporting": {
+            "title": "Districts Reporting",
+            "type": "integer"
+          },
+          "national_area_ha": {
+            "title": "National Area Ha",
+            "type": "number"
+          },
+          "national_irrigation_mcm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Irrigation Mcm"
+          },
+          "national_production_mt": {
+            "title": "National Production Mt",
+            "type": "number"
+          },
+          "national_weighted_yield_t_ha": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Weighted Yield T Ha"
+          },
+          "period_label": {
+            "title": "Period Label",
+            "type": "string"
+          },
+          "top_districts": {
+            "items": {
+              "$ref": "#/components/schemas/TimelineDistrictPointOut"
+            },
+            "title": "Top Districts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period_label",
+          "national_area_ha",
+          "national_production_mt",
+          "national_weighted_yield_t_ha",
+          "national_irrigation_mcm",
+          "districts_reporting",
+          "top_districts"
+        ],
+        "title": "TimelineYearOut",
+        "type": "object"
+      },
       "UserRole": {
         "description": "Blueprint \u00a73 persona roles for role-based access control (SEC-08).",
         "enum": [
@@ -8828,6 +9987,624 @@
         "summary": "One unit as a GeoJSON FeatureCollection",
         "tags": [
           "administrative geography"
+        ]
+      }
+    },
+    "/api/v1/analytics/alerts": {
+      "get": {
+        "operationId": "list_alerts_api_v1_analytics_alerts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "drought",
+                    "heat_stress",
+                    "flood_exposure",
+                    "price_surge",
+                    "model_drift"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Category"
+            }
+          },
+          {
+            "in": "query",
+            "name": "severity",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "critical",
+                    "warning",
+                    "advisory"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Severity"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_AlertsSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Rule-based drought, heat, flood, price & model-drift alerts (DSS-06)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/explain/{admin_code}": {
+      "get": {
+        "operationId": "explain_district_api_v1_analytics_explain__admin_code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "admin_code",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[A-Za-z0-9_\\-]+$",
+              "title": "Admin Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "default": "rice_boro",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Crop Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ExplainabilityOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Non-causal additive driver attribution for a district yield (DSS-04)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/optimize": {
+      "get": {
+        "operationId": "optimize_allocation_api_v1_analytics_optimize_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "default": "rice_boro",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Crop Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "objective",
+            "required": false,
+            "schema": {
+              "default": "production",
+              "enum": [
+                "production",
+                "water_productivity",
+                "farm_income"
+              ],
+              "title": "Objective",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "water_budget_pct",
+            "required": false,
+            "schema": {
+              "default": 95.0,
+              "maximum": 120.0,
+              "minimum": 50.0,
+              "title": "Water Budget Pct",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_equity_floor_pct",
+            "required": false,
+            "schema": {
+              "default": 80.0,
+              "maximum": 110.0,
+              "minimum": 50.0,
+              "title": "Min Equity Floor Pct",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "max_district_cap_pct",
+            "required": false,
+            "schema": {
+              "default": 110.0,
+              "maximum": 150.0,
+              "minimum": 60.0,
+              "title": "Max District Cap Pct",
+              "type": "number"
+            }
+          },
+          {
+            "in": "query",
+            "name": "subsidy_budget_m_bdt",
+            "required": false,
+            "schema": {
+              "default": 5000.0,
+              "maximum": 200000.0,
+              "minimum": 0.0,
+              "title": "Subsidy Budget M Bdt",
+              "type": "number"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ResourceOptimizationOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Bounded LP water & fertilizer subsidy allocation optimizer (SIM-08)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/sensitivity": {
+      "get": {
+        "operationId": "ensemble_sensitivity_api_v1_analytics_sensitivity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "admin_code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "pattern": "^[A-Za-z0-9_.\\-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Admin Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "default": "rice_boro",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Crop Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "n_samples",
+            "required": false,
+            "schema": {
+              "default": 80,
+              "maximum": 400,
+              "minimum": 20,
+              "title": "N Samples",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "seed",
+            "required": false,
+            "schema": {
+              "default": 20261230,
+              "maximum": 2147483647,
+              "minimum": 1,
+              "title": "Seed",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EnsembleSensitivityOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Seeded Latin-Hypercube ensemble & tornado sensitivity analysis (SIM-09)",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
+    "/api/v1/analytics/timeline": {
+      "get": {
+        "operationId": "multiyear_timeline_api_v1_analytics_timeline_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "crop_code",
+            "required": false,
+            "schema": {
+              "default": "rice_boro",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Crop Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_TimelineSeriesOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Multi-year national & district crop/water timeline panel (GEO-14)",
+        "tags": [
+          "analytics"
         ]
       }
     },
@@ -12356,6 +14133,68 @@
           }
         },
         "summary": "Terrain Layer",
+        "tags": [
+          "spatial"
+        ]
+      }
+    },
+    "/api/v1/spatial/terrain/national-status": {
+      "get": {
+        "description": "Report authoritative 27-cell Bangladesh DEM coverage and explicit CDSE/legal blockers.",
+        "operationId": "terrain_national_status_api_v1_spatial_terrain_national_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NationalTerrainCoverageOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Stage 2D-D nationwide 27-cell 3D terrain acquisition & coverage status",
         "tags": [
           "spatial"
         ]

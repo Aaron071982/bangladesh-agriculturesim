@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Bangladesh National Agricultural Digital Twin — Full System Showcase (Dec 2026)</title>
+  <style>
+    :root {
+      --bg-dark: #0f241d;
+      --bg-navy: #14213d;
+      --bg-light: #f4f7f5;
+      --card: #ffffff;
+      --ink: #18222f;
+      --muted: #516072;
+      --forest: #1f4d3a;
+      --teal: #1e7f74;
+      --gold: #c9a227;
+      --rust: #b5543a;
+      --border: #d9e2dc;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0b1612; color: var(--ink); overflow: hidden;
+    }
+    .deck { width: 100vw; height: 100vh; position: relative; }
+    .slide {
+      position: absolute; inset: 0; display: none; flex-direction: column;
+      padding: 46px 64px 58px; background: var(--bg-light); overflow: hidden;
+    }
+    .slide.active { display: flex; }
+    .slide.dark {
+      background: radial-gradient(circle at 85% 15%, #1f4d3a 0%, #0f241d 55%, #0a1814 100%);
+      color: #f8faf9;
+    }
+    .kicker {
+      font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--teal); margin-bottom: 8px;
+    }
+    .slide.dark .kicker { color: var(--gold); }
+    h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 46px; line-height: 1.12; margin: 0 0 16px; color: var(--bg-navy);
+    }
+    .slide.dark h1 { color: #ffffff; font-size: 52px; }
+    h2 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 32px; line-height: 1.18; margin: 0 0 18px; color: var(--bg-navy);
+    }
+    .slide.dark h2 { color: #ffffff; }
+    p.lead { font-size: 19px; line-height: 1.5; color: var(--muted); max-width: 900px; margin: 0 0 22px; }
+    .slide.dark p.lead { color: #cfdcd6; }
+    .grid { display: grid; gap: 18px; }
+    .g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 18px 20px; box-shadow: 0 2px 10px rgba(15,36,29,0.05);
+    }
+    .slide.dark .card {
+      background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.14); color: #eef4f1;
+    }
+    .kpi { font-size: 34px; font-weight: 800; color: var(--forest); font-variant-numeric: tabular-nums; }
+    .slide.dark .kpi { color: var(--gold); }
+    .kpi-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-top: 4px; }
+    .slide.dark .kpi-label { color: #b7c9c0; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; background: #fff; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 9px 12px; text-align: left; border-bottom: 1px solid #e7eeea; }
+    th { background: #14213d; color: #fff; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px;
+      font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .b-ok { background: #dcfce7; color: #166534; }
+    .b-warn { background: #fef3c7; color: #92400e; }
+    .b-err { background: #fee2e2; color: #991b1b; }
+    .b-info { background: #e0f2fe; color: #075985; }
+    .bar-track { height: 10px; background: #e5ece8; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, var(--forest), var(--teal)); }
+    ul { margin: 8px 0 0; padding-left: 20px; line-height: 1.55; font-size: 15px; }
+    li { margin-bottom: 6px; }
+    .footer {
+      position: absolute; left: 64px; right: 64px; bottom: 18px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .slide.dark .footer { color: #9db4a8; border-color: rgba(255,255,255,0.16); }
+    .controls {
+      position: fixed; right: 20px; bottom: 14px; z-index: 40; display: flex; gap: 8px;
+    }
+    .controls button {
+      background: rgba(20,33,61,0.88); color: #fff; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .notes {
+      position: fixed; left: 24px; right: 24px; bottom: 56px; z-index: 35;
+      background: rgba(15, 23, 42, 0.95); color: #f8fafc; padding: 14px 18px;
+      border-radius: 10px; border: 1px solid var(--gold); font-size: 13.5px; line-height: 1.5;
+      display: none;
+    }
+    .notes.open { display: block; }
+    @media print {
+      @page { size: 13.333in 7.5in; margin: 0; }
+      body { overflow: visible; background: #fff; }
+      .deck { width: auto; height: auto; }
+      .slide { position: relative; display: flex !important; page-break-after: always; width: 13.333in; height: 7.5in; }
+      .controls, .notes { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+  <!-- SLIDE 1: TITLE -->
+  <section class="slide dark active" data-note="Welcome everyone. Today we present the full Bangladesh National Agricultural Digital Twin prototype (Milestones A through G, Phases 0-7 plus Advanced Analytics). Every figure in this deck comes from checksummed datasets and verified automated tests, and we stay strictly transparent about institutional and scientific boundaries.">
+    <div class="kicker">Executive &amp; Technical Showcase · 30 December 2026</div>
+    <h1>Bangladesh National Agricultural Digital Twin</h1>
+    <p class="lead">
+      A modular, spatially explicit, scientifically honest decision-support platform unifying
+      national 2D/3D geography, crop forecasting, agricultural economics, water &amp; climate
+      intelligence, food security, and reproducible policy simulation across all 64 districts.
+    </p>
+    <div class="grid g4" style="margin-top:auto; margin-bottom:24px;">
+      <div class="card"><div class="kpi">112 / 144</div><div class="kpi-label">Requirements Implemented</div></div>
+      <div class="card"><div class="kpi">117</div><div class="kpi-label">Requirements Automated-Tested</div></div>
+      <div class="card"><div class="kpi">18 / 18</div><div class="kpi-label">Cross-Field Accuracy Checks Passed</div></div>
+      <div class="card"><div class="kpi">0</div><div class="kpi-label">Scientifically Validated (Honest SCI-08 Gate)</div></div>
+    </div>
+    <div class="footer"><span>Bangladesh Agricultural Digital Twin · Localhost Engineering Build (`127.0.0.1`)</span><span>Slide 1 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 2: PROGRAMME ARC -->
+  <section class="slide" data-note="All seven blueprint phases plus five P2 advanced analytics modules are now implemented on localhost. Notice the clear separation of six states: Implemented, Tested, Scientifically Validated, Legally Approved, Government-Certified, and Publicly Deployed.">
+    <div class="kicker">Programme Progress · Milestones A–G</div>
+    <h2>Complete End-to-End Platform Across All 12 Modules</h2>
+    <div class="grid g3">
+      <div class="card">
+        <span class="badge b-ok">Phases 0–2</span>
+        <h3 style="margin:10px 0 6px;">Geospatial Foundation (M01)</h3>
+        <p style="font-size:13.5px; color:var(--muted);">COD-AB v03 (8 divisions, 64 districts, 507 upazilas), MapLibre 2D, MVT overlays (HydroRIVERS, WorldCover 10 m), OSM PMTiles basemap, CesiumJS 3D Bandarban GLO-30 pilot.</p>
+      </div>
+      <div class="card">
+        <span class="badge b-ok">Phases 3–5</span>
+        <h3 style="margin:10px 0 6px;">Crops, Economics &amp; Water (M02–M07, M09–M10)</h3>
+        <p style="font-size:13.5px; color:var(--muted);">6,912 BRRI/BBS rice obs, 75,264 NASA POWER climate obs, 5 Boro forecast models, 20,827 WFP prices, MKT-03 price forecasts, 13,248 FAO-56 water/drought rows, FAO EVE floods, SoilGrids 2.0.</p>
+      </div>
+      <div class="card">
+        <span class="badge b-ok">Phases 6–7 + P2</span>
+        <h3 style="margin:10px 0 6px;">Policy Lab, Readiness &amp; Advanced Analytics (M08, M11–M12)</h3>
+        <p style="font-size:13.5px; color:var(--muted);">FAOSTAT Food Balance Sheets, 10-stage deterministic simulator + Redis worker, RBAC &amp; append-only audit, FCST-08 drift monitor, Prometheus metrics, Gitleaks CI, LP optimizer, LHS sensitivity, alerts &amp; timeline.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:18px;">
+      <strong>Six Distinct Assurance States (No Silent Promotion):</strong>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;">
+        <span class="badge b-ok">Implemented: 112/144</span>
+        <span class="badge b-ok">Automated-Tested: 117/144</span>
+        <span class="badge b-warn">Scientifically Validated: 0 (SCI-08 pending)</span>
+        <span class="badge b-err">Legally Approved: GOV-01 BLOCKED</span>
+        <span class="badge b-err">Gov-Certified: Not Obtained</span>
+        <span class="badge b-info">Deployment: Localhost 127.0.0.1 Only</span>
+      </div>
+    </div>
+    <div class="footer"><span>Authoritative tracker: docs/REQUIREMENTS_MATRIX.md</span><span>Slide 2 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 3: ARCHITECTURE -->
+  <section class="slide" data-note="Our modular monolith separates pure scientific code in bdtwin_models from FastAPI REST routes, Redis async workers, PostGIS, MinIO object storage, and the bilingual Next.js UI. Every GET route executes under a strictly SELECT-only PostgreSQL role.">
+    <div class="kicker">System Architecture &amp; Security Controls</div>
+    <h2>Production-Grade Monorepo With Least-Privilege Isolation</h2>
+    <div class="grid g2">
+      <div class="card">
+        <svg viewBox="0 0 540 310" width="100%" height="295" aria-label="Platform architecture diagram">
+          <rect x="10" y="12" width="520" height="58" rx="8" fill="#14213d"/>
+          <text x="270" y="37" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">Next.js 16 Bilingual UI (EN / বাংলা) · MapLibre · CesiumJS · ECharts</text>
+          <text x="270" y="56" fill="#cbd5e1" font-size="11" text-anchor="middle">10 Interactive Workspaces · CSP / Permissions-Policy · OpenAPI Compile-Time Contract</text>
+
+          <rect x="10" y="92" width="330" height="72" rx="8" fill="#1f4d3a"/>
+          <text x="175" y="118" fill="#fff" font-size="14" font-weight="700" text-anchor="middle">FastAPI REST API (`/api/v1`)</text>
+          <text x="175" y="137" fill="#d1fae5" font-size="11" text-anchor="middle">GET routes: read-only `bdtwin_api_user` (SEC-06)</text>
+          <text x="175" y="153" fill="#d1fae5" font-size="11" text-anchor="middle">RBAC (SEC-08) · Rate Limit (SEC-10) · W3C traceparent · Prometheus</text>
+
+          <rect x="355" y="92" width="175" height="72" rx="8" fill="#1e7f74"/>
+          <text x="442" y="118" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Redis Async Worker</text>
+          <text x="442" y="137" fill="#ccfbf1" font-size="11" text-anchor="middle">`bdtwin-worker-1`</text>
+          <text x="442" y="153" fill="#ccfbf1" font-size="11" text-anchor="middle">10-Stage Policy Sim</text>
+
+          <rect x="10" y="186" width="165" height="106" rx="8" fill="#ffffff" stroke="#1f4d3a" stroke-width="2"/>
+          <text x="92" y="212" fill="#14213d" font-size="13" font-weight="700" text-anchor="middle">PostgreSQL 16 + PostGIS</text>
+          <text x="92" y="232" fill="#475569" font-size="11" text-anchor="middle">3 DB Roles (owner/ingest/api)</text>
+          <text x="92" y="250" fill="#475569" font-size="11" text-anchor="middle">Immutable `audit_events`</text>
+          <text x="92" y="268" fill="#475569" font-size="11" text-anchor="middle">Checksummed Backups</text>
+
+          <rect x="188" y="186" width="165" height="106" rx="8" fill="#ffffff" stroke="#1e7f74" stroke-width="2"/>
+          <text x="270" y="212" fill="#14213d" font-size="13" font-weight="700" text-anchor="middle">MinIO + 2 TB HDD</text>
+          <text x="270" y="232" fill="#475569" font-size="11" text-anchor="middle">UUID-Verified Volume</text>
+          <text x="270" y="250" fill="#475569" font-size="11" text-anchor="middle">SHA-256 Artifact Archive</text>
+          <text x="270" y="268" fill="#475569" font-size="11" text-anchor="middle">PMTiles / DEM / COGs</text>
+
+          <rect x="366" y="186" width="164" height="106" rx="8" fill="#ffffff" stroke="#c9a227" stroke-width="2"/>
+          <text x="448" y="212" fill="#14213d" font-size="13" font-weight="700" text-anchor="middle">`bdtwin_models`</text>
+          <text x="448" y="232" fill="#475569" font-size="11" text-anchor="middle">Pure Scientific Python</text>
+          <text x="448" y="250" fill="#475569" font-size="11" text-anchor="middle">Forecasting · FAO-56 · LP</text>
+          <text x="448" y="268" fill="#475569" font-size="11" text-anchor="middle">Drift · LHS · Attribution</text>
+        </svg>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Enforced Engineering &amp; Security Guarantees</h3>
+        <ul>
+          <li><strong>Least-Privilege DB (`SEC-06`):</strong> Runtime reads run on <code>bdtwin_api_user</code> (SELECT-only); mutations use DML-only <code>bdtwin_ingest_user</code>.</li>
+          <li><strong>Immutable Audit (`AUD-01`):</strong> PostgreSQL trigger blocks any <code>UPDATE</code> or <code>DELETE</code> on <code>audit_events</code>.</li>
+          <li><strong>Zero Secrets in Git (`SEC-01`):</strong> Automated Gitleaks CI scan passed across full repo history (0 leaks).</li>
+          <li><strong>Zero Silent Fabrication (`PROV-07`):</strong> Unknown values stay <code>NULL</code> (Patuakhali WFP prices, SRDI salinity, zero-area rice records).</li>
+          <li><strong>7-Job GitHub Actions CI:</strong> Web, API (PostGIS), Scientific Models, OpenAPI Contract, Dependency Audit, Gitleaks, Playwright E2E.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Architecture reference: docs/ARCHITECTURE.md &amp; docs/SECURITY.md</span><span>Slide 3 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 4: GEOSPATIAL & 3D TERRAIN -->
+  <section class="slide" data-note="Our geospatial layer integrates COD-AB boundaries, WorldCover 10m land cover, HydroRIVERS, a self-hosted Protomaps OSM PMTiles basemap, and CesiumJS 3D terrain. For Stage 2D-D nationwide 3D terrain, we have the full 27-cell authoritative Bangladesh land catalogue and gated batch orchestrator ready; 2 of 27 cells (Bandarban pilot, 11,052 km2) are live and 25 cells await official CDSE credentials.">
+    <div class="kicker">M01 · Geographical Digital Twin &amp; Stage 2D-D Nationwide 3D Terrain</div>
+    <h2>2D National Mapping + Stage 2D-D 3D Terrain Pipeline</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0;">Verified Geospatial Layers (Localhost)</h3>
+        <ul>
+          <li><strong>COD-AB v03 Boundaries:</strong> 8 divisions, 64 districts, 507 upazilas, 0 geometry repairs, verified Bangla names (8/64).</li>
+          <li><strong>Self-Hosted OSM PMTiles Basemap:</strong> 54 MB z0–z12 archive (`ODbL 1.0`, HTTP Range 206, internal localhost only).</li>
+          <li><strong>ESA WorldCover 10 m (2021) &amp; HydroRIVERS v1:</strong> Served via MVT/PNG tile endpoints with explicit non-crop-map &amp; redistribution disclaimers.</li>
+          <li><strong>Bandarban 3D Pilot (`bandarban-2024-1-v2`):</strong> 755 heightmap-1.0 tiles (z0–z12), EGM2008→ellipsoid PROJ vs GeographicLib ≤ 4.8 mm, decode QA ≤ 0.1 m, immutable.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Stage 2D-D Nationwide 3D Coverage (27 Land Cells)</h3>
+        <div class="grid g2" style="margin:12px 0;">
+          <div><div class="kpi">2 / 27</div><div class="kpi-label">Land Cells On Disk</div></div>
+          <div><div class="kpi">7.57%</div><div class="kpi-label">11,052 / 145,962 km²</div></div>
+        </div>
+        <div class="bar-track"><div class="bar-fill" style="width: 7.57%;"></div></div>
+        <ul style="font-size:13.5px; margin-top:14px;">
+          <li><strong>Orchestrator Ready:</strong> <code>bdtwin terrain national-status|national-plan|national-acquire</code> + <code>GET /api/v1/spatial/terrain/national-status</code>.</li>
+          <li><strong>Hardware Gates Green:</strong> Volume UUID verified, 1.85 TB external free, 20.5 GB internal free, swap 72.1% ≤ 75%, EGM2008 geoid present.</li>
+          <li><strong>Remaining Blocker:</strong> 25 cells (2.56 GiB) require official <code>CDSE_USERNAME</code> / <code>CDSE_PASSWORD</code> in <code>.env</code> (no unofficial mirrors permitted).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>See docs/NATIONAL_TERRAIN_RESEARCH.md &amp; docs/TERRAIN_TRIAL_RUNBOOK.md</span><span>Slide 4 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 5: CROP FORECASTING ACCURACY -->
+  <section class="slide" data-note="In Crop Intelligence, we verified 6,912 official BRRI/BBS rice observations against FAOSTAT (0.80% mean area difference, 0.6701 milled-to-paddy ratio) and backtested five strictly chronological models across five expanding-origin folds with zero future leakage.">
+    <div class="kicker">M02 &amp; M10 · Crop Intelligence &amp; Forecasting Accuracy</div>
+    <h2>Leak-Free Chronological Boro Forecasting &amp; Drift Audit</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Model Slug</th><th>Target</th><th>Unit</th><th class="num">5-Fold RMSE</th><th class="num">5-Fold MAE</th>
+          <th class="num">80% / 95% Cov.</th><th>Beats Naive</th><th>FCST-08 Drift</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>boro-yield-ridge-v1</code></td><td>Boro Yield</td><td>t/ha</td><td class="num"><strong>0.2134</strong></td><td class="num"><strong>0.1510</strong></td><td class="num">89.1% / 98.4%</td><td><span class="badge b-ok">Yes (-6.1%)</span></td><td><span class="badge b-warn">warning (PSI 0.24)</span></td></tr>
+        <tr><td><code>boro-yield-random-forest-v1</code></td><td>Boro Yield</td><td>t/ha</td><td class="num">0.2217</td><td class="num">0.1592</td><td class="num">89.1% / 100.0%</td><td><span class="badge b-info">Trails Ridge</span></td><td><span class="badge b-warn">warning (PSI 0.24)</span></td></tr>
+        <tr><td><code>boro-yield-seasonal-naive-v1</code></td><td>Boro Yield</td><td>t/ha</td><td class="num">0.2273</td><td class="num">0.1557</td><td class="num">96.9% / 98.4%</td><td><span class="badge b-info">Baseline</span></td><td><span class="badge b-warn">warning (PSI 0.24)</span></td></tr>
+        <tr><td><code>boro-area-seasonal-naive-v1</code></td><td>Boro Area</td><td>ha</td><td class="num"><strong>4,649.0</strong></td><td class="num"><strong>1,787.2</strong></td><td class="num">78.1% / 93.8%</td><td><span class="badge b-ok">Wins</span></td><td><span class="badge b-warn">warning</span></td></tr>
+        <tr><td><code>boro-area-ridge-v1</code></td><td>Boro Area</td><td>ha</td><td class="num">5,307.2</td><td class="num">3,098.9</td><td class="num">85.9% / 96.9%</td><td><span class="badge b-err">No</span></td><td><span class="badge b-ok">ok</span></td></tr>
+      </tbody>
+    </table>
+    <div class="grid g3" style="margin-top:18px;">
+      <div class="card"><div class="kpi">0.802%</div><div class="kpi-label">12-Yr BRRI vs FAOSTAT Area Diff</div></div>
+      <div class="card"><div class="kpi">0.6701</div><div class="kpi-label">Implied Milled / Paddy Ratio</div></div>
+      <div class="card"><div class="kpi">2,560</div><div class="kpi-label">Interval-Ordered Forecast Rows</div></div>
+    </div>
+    <div class="footer"><span>Honest reporting: Ridge beats RF on yield; persistence beats Ridge on area. Source: docs/SIMULATION_ACCURACY_REPORT.md</span><span>Slide 5 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 6: ECONOMICS & MARKET PRICES -->
+  <section class="slide" data-note="In Economics and Government Finance, every price is strictly tagged by market stage so retail prices are never disguised as farm-gate prices. Our Seasonal AR-Ridge coarse rice retail model cuts RMSE by 78% versus seasonal naive, and our margin and NPV tools clearly flag user-entered assumptions where agency data is blocked.">
+    <div class="kicker">M06, M07 &amp; M09 · Agricultural Economics &amp; Market Prices</div>
+    <h2>Stage-Tagged Prices, 78% Lower Price RMSE &amp; Transparent Finance</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0;">WFP Coarse Rice Retail Price Backtest (`MKT-03`)</h3>
+        <table>
+          <thead><tr><th>Model</th><th class="num">RMSE</th><th class="num">MAE</th><th class="num">80/95% Cov.</th></tr></thead>
+          <tbody>
+            <tr><td><code>rice-price-seasonal-ar-ridge-v1</code></td><td class="num"><strong>0.8535</strong></td><td class="num"><strong>0.6881</strong></td><td class="num">83.3% / 100%</td></tr>
+            <tr><td><code>rice-price-seasonal-naive-v1</code></td><td class="num">3.9115</td><td class="num">3.6075</td><td class="num">83.3% / 100%</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:13px; color:var(--muted); margin-top:12px;">
+          20,827 WFP monthly observations across 63/64 districts (Patuakhali <code>BD1078</code> absent &amp; kept <code>NULL</code>) + 124 FAOSTAT ADM0 producer rows. Note: FCST-08 flags high PSI (`5.23`) reflecting recent multi-year food price inflation shift!
+        </p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Auditable Calculators (`ECON-03/06`, `FIN-02`)</h3>
+        <ul>
+          <li><strong>Boro Reference Gross Margin:</strong> Revenue <code>139,200</code> BDT/ha − User Cost <code>102,500</code> BDT/ha = <strong>36,700 BDT/ha</strong> with ±15% tornado sensitivity.</li>
+          <li><strong>Irrigation Investment NPV (8%, 10 yr):</strong> <strong>23.81 M BDT</strong> (BCR <strong>1.28</strong>) across 4%–12% discount sensitivity curve.</li>
+          <li><strong>Disclosed Agency Gaps:</strong> DAM district input costs (<code>ECON-02</code>) &amp; MoF iBAS++ subsidy budgets (<code>FIN-01</code>) remain explicitly <code>BLOCKED</code>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Live workspace: /economics · Model cards: docs/MODEL_CARDS.md</span><span>Slide 6 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 7: WATER, CLIMATE, HAZARDS & SOIL -->
+  <section class="slide" data-note="Our water and environmental modules compute pure FAO-56 Penman-Monteith ET0, USDA SCS effective rainfall, 30-year calibrated SPI-3 and SPEI-3 drought indices, flowering heat stress, FAO EVE satellite cropland flood exposure, and ISRIC SoilGrids 2.0 topsoil suitability—while keeping SRDI salinity strictly NULL.">
+    <div class="kicker">M03, M04 &amp; M05 · Water, Climate, Hazards &amp; Soil</div>
+    <h2>30-Year Agro-Hydrology &amp; Honest Agency Boundaries</h2>
+    <div class="grid g4">
+      <div class="card"><div class="kpi">33.76 km³</div><div class="kpi-label">2023-24 Boro Gross Irrigation (η=0.60)</div></div>
+      <div class="card"><div class="kpi">13,248</div><div class="kpi-label">FAO-56 Water &amp; Drought Rows</div></div>
+      <div class="card"><div class="kpi">3,008</div><div class="kpi-label">FAO EVE Dekadal Flood Rows</div></div>
+      <div class="card"><div class="kpi">64</div><div class="kpi-label">ISRIC SoilGrids 2.0 Profiles</div></div>
+    </div>
+    <div class="grid g2" style="margin-top:18px;">
+      <div class="card">
+        <h3 style="margin-top:0;">Verified Physical Invariants</h3>
+        <ul>
+          <li><code>ETc &gt; 0</code> and <code>0 &le; P_eff &le; P</code> verified across all 2,496 seasonal records (64 districts × 3 rice seasons).</li>
+          <li>30-year (<code>1996–2025</code>) NASA POWER baseline calibrates 10,752 monthly SPI-3, SPEI-3 &amp; <code>T_max &gt; 35°C</code> heat rows.</li>
+          <li>All 64/64 districts matched on exact COD-AB <code>admin2_pcode</code> for FAO EVE satellite cropland flood exposure.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">Explicitly Blocked Institutional Feeds</h3>
+        <ul>
+          <li><span class="badge b-err">BLOCKED</span> <strong>SRDI Coastal Salinity (`ENV-05`/`LAND-02`):</strong> Enforced <code>salinity_ec_ds_m = NULL</code> across DB, API &amp; UI.</li>
+          <li><span class="badge b-err">BLOCKED</span> <strong>BWDB River &amp; Groundwater (`WATER-04/05`):</strong> No surface-flow limits or piezometer abstraction invented.</li>
+          <li><span class="badge b-warn">CAVEAT</span> FAO EVE is satellite extent only (not hydraulic depth); NASA POWER is gridded reanalysis (not BMD gauges).</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>Live workspace: /water · Agency intake packet: docs/AGENCY_DATA_AGREEMENTS.md</span><span>Slide 7 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 8: POLICY SIMULATION STRESS MATRIX -->
+  <section class="slide" data-note="We ran 40 policy simulations across National and all four contrasting pilot districts—40,000 Monte Carlo draws total. In fact, running this verification caught and fixed a real baseline zero-shock effective-rainfall mismatch so zero-shock now produces exact 0.00% deltas across every metric.">
+    <div class="kicker">M08 &amp; M11 · 10-Stage Policy Simulation Stress Matrix</div>
+    <h2>40 Verified Runs (40,000 Monte Carlo Draws) · Exact Reproducibility</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>National Boro Scenario (2026-27)</th><th class="num">Yield Δ%</th><th class="num">Prod. Δ%</th>
+          <th class="num">Irrigation Vol. Δ%</th><th class="num">Farm Margin Δ%</th><th class="num">Rice SSR %</th><th>Risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Baseline (zero shock — exact identity)</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">98.94%</td><td><span class="badge b-ok">low</span></td></tr>
+        <tr><td>AWD Irrigation Upgrade (η 0.60 → 0.75)</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num"><strong>-20.00%</strong></td><td class="num">+0.00%</td><td class="num">98.94%</td><td><span class="badge b-ok">low</span></td></tr>
+        <tr><td>Fertilizer Subsidy (+30%)</td><td class="num">+3.60%</td><td class="num">+3.60%</td><td class="num">+0.00%</td><td class="num"><strong>+29.47%</strong></td><td class="num">100.02%</td><td><span class="badge b-ok">low</span></td></tr>
+        <tr><td>Severe Drought (-30% rain, +1.5°C)</td><td class="num">-10.82%</td><td class="num">-10.82%</td><td class="num">+34.57%</td><td class="num">-41.87%</td><td class="num">93.24%</td><td><span class="badge b-err">elevated</span></td></tr>
+        <tr><td>Drought + AWD Adaptation (η 0.75)</td><td class="num">-10.27%</td><td class="num">-10.27%</td><td class="num"><strong>+4.51%</strong></td><td class="num">-39.75%</td><td class="num">93.53%</td><td><span class="badge b-err">elevated</span></td></tr>
+        <tr><td>Extreme Heat (+2.5°C, -15% rain)</td><td class="num">-14.06%</td><td class="num">-14.06%</td><td class="num">+31.67%</td><td class="num">-54.39%</td><td class="num">91.54%</td><td><span class="badge b-err">elevated</span></td></tr>
+        <tr><td>Farm-Gate Price Shock (-20%)</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">+0.00%</td><td class="num">-77.39%</td><td class="num">98.94%</td><td><span class="badge b-ok">low</span></td></tr>
+        <tr><td>Compound Crisis (-30% rain, +2.5°C, -15% price)</td><td class="num">-15.52%</td><td class="num">-15.52%</td><td class="num">+43.09%</td><td class="num"><strong>-109.09%</strong></td><td class="num">90.77%</td><td><span class="badge b-err">elevated</span></td></tr>
+      </tbody>
+    </table>
+    <p style="font-size:13px; color:var(--muted); margin-top:12px;">
+      <strong>Verified Invariants:</strong> Byte-identical reruns (<code>REPRO-01</code>), <code>lower_95 ≤ lower_80 ≤ point ≤ upper_80 ≤ upper_95</code> across all 40 runs, <code>supports_causal_claims = false</code> enforced in DB, API, UI &amp; printable PDF/Markdown policy briefs.
+    </p>
+    <div class="footer"><span>Live workspace: /scenarios &amp; /food-security · Async Redis worker: bdtwin-worker-1</span><span>Slide 8 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 9: ADVANCED ANALYTICS -->
+  <section class="slide" data-note="In Milestone G we delivered five P2 advanced analytics capabilities in a unified /analytics workspace: early-warning threshold alerts, non-causal yield driver attribution, a 12-year interactive playback timeline, a bounded LP resource allocator, and a 200-member Latin-Hypercube ensemble sensitivity analyzer.">
+    <div class="kicker">Milestone G · Advanced Analytics &amp; Decision Support (`/analytics`)</div>
+    <h2>Optimization, Ensemble Sensitivity, Explainability &amp; Alerts</h2>
+    <div class="grid g2">
+      <div class="card">
+        <h3 style="margin-top:0;">Bounded LP Water Optimizer (`SIM-08`)</h3>
+        <div class="grid g2" style="margin:10px 0;">
+          <div><div class="kpi">3,376 Mm³</div><div class="kpi-label">Water Saved (90% Budget)</div></div>
+          <div><div class="kpi">+273,620 t</div><div class="kpi-label">Rice Saved vs Uniform Cut</div></div>
+        </div>
+        <p style="font-size:13.5px; color:var(--muted);">
+          Exact KKT bounded LP across all 64 districts with 80% district equity floor &amp; 110% cap (marginal shadow price: <code>544.38 t/Mm³</code>). Explicitly notes BWDB/BADC conveyance gaps.
+        </p>
+      </div>
+      <div class="card">
+        <h3 style="margin-top:0;">200-Member LHS Ensemble Sensitivity (`SIM-09`)</h3>
+        <div style="font-size:13.5px; margin-top:8px;">
+          <div style="margin-bottom:8px;">Farm-gate price shock (margin driver) — <strong>46.4%</strong> (ρ = +0.96)<div class="bar-track"><div class="bar-fill" style="width:46.4%;"></div></div></div>
+          <div style="margin-bottom:8px;">Irrigated Boro area change — <strong>35.6%</strong> (ρ = +0.84)<div class="bar-track"><div class="bar-fill" style="width:35.6%;"></div></div></div>
+          <div style="margin-bottom:8px;">Growing-season warming — <strong>17.4%</strong> (ρ = -0.59)<div class="bar-track"><div class="bar-fill" style="width:17.4%; background:var(--rust);"></div></div></div>
+          <div>Seasonal rainfall anomaly — <strong>0.6%</strong> (OAT 3.45% swing)<div class="bar-track"><div class="bar-fill" style="width:3%;"></div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid g3" style="margin-top:16px;">
+      <div class="card"><strong>Early-Warning Alerts (`DSS-06`):</strong> Live thresholds on SPEI-3 drought, peak T_max, FAO EVE floods, WFP price surges &amp; model drift.</div>
+      <div class="card"><strong>Explainable Drivers (`DSS-04`):</strong> Exact additive yield attribution across all 4 pilot districts with non-causal caveat banners.</div>
+      <div class="card"><strong>12-Year Timeline (`GEO-14`):</strong> Play/Pause scrubber (<code>2012-13</code>–<code>2023-24</code>) tracking national &amp; top-district output and irrigation.</div>
+    </div>
+    <div class="footer"><span>Live workspace: /analytics · All 5 routes strictly read-only under bdtwin_api_user</span><span>Slide 9 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 10: PHASE 7 OPERATIONAL READINESS -->
+  <section class="slide" data-note="Phase 7 delivers production-grade operational readiness on localhost: model drift monitoring, Prometheus telemetry, W3C traceparent tracing, sliding-window rate limiting, MinIO artifact archiving, checksummed backups with scratch-DB restore verification, and CI Gitleaks secret scanning.">
+    <div class="kicker">Phase 7 · Pilot &amp; Operational Readiness (`/system`)</div>
+    <h2>Observability, Model Drift, Recovery &amp; Security Hardening</h2>
+    <div class="grid g3">
+      <div class="card">
+        <span class="badge b-ok">PLAT-15 &amp; FCST-08</span>
+        <h3 style="margin:8px 0;">Observability &amp; Drift</h3>
+        <ul style="font-size:13.5px;">
+          <li>JSON SLO metrics &amp; Prometheus 0.0.4 scrape endpoint + Alertmanager rules.</li>
+          <li>W3C <code>traceparent</code> + <code>x-request-id</code>.</li>
+          <li>Automated RMSE ratio, coverage &amp; PSI drift checks across every active model.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge b-ok">PLAT-12, 16 &amp; 17</span>
+        <h3 style="margin:8px 0;">Storage, Backups &amp; SLAs</h3>
+        <ul style="font-size:13.5px;">
+          <li>MinIO SHA-256 artifact archive (<code>bdtwin storage sync-artifacts</code>).</li>
+          <li>External-volume <code>pg_dump -Fc</code> + non-destructive scratch-DB restore verifier.</li>
+          <li>Live dataset refresh SLA tracker &amp; incident response runbook.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <span class="badge b-ok">SEC-01 &amp; SEC-10</span>
+        <h3 style="margin:8px 0;">Security Hardening</h3>
+        <ul style="font-size:13.5px;">
+          <li>Gitleaks CI secret-scan job (0 leaks across git history).</li>
+          <li>Sliding-window rate limiter (standard <code>429</code> JSON envelope + <code>Retry-After</code>).</li>
+          <li>CSP, <code>Permissions-Policy</code>, production HSTS &amp; hardening blueprint.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer"><span>See docs/OPERATIONS_RUNBOOK.md &amp; infra/DEPLOYMENT_HARDENING.md</span><span>Slide 10 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 11: HONEST GOVERNANCE & INSTITUTIONAL GATES -->
+  <section class="slide" data-note="Credibility with government stakeholders depends on complete honesty. Here are the exact five institutional gates that software engineering alone cannot clear, together with the ready-to-use intake packets we prepared for each counterpart.">
+    <div class="kicker">Governance, Licensing &amp; Scientific Integrity</div>
+    <h2>Five Institutional Gates Required Before Public Deployment</h2>
+    <table>
+      <thead><tr><th>Gate</th><th>Requirement</th><th>Competent Authority</th><th>Prepared Packet</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>Legal &amp; Licensing Review</td><td><code>GOV-01</code>, <code>GEO-09</code></td><td>Government Legal Counsel</td><td><code>docs/AGENCY_DATA_AGREEMENTS.md</code></td><td><span class="badge b-err">BLOCKED</span></td></tr>
+        <tr><td>Independent Scientific Review</td><td><code>SCI-07</code>, <code>SCI-08</code></td><td>BARC · BRRI · BUET-IWFM · BIDS · SoB</td><td><code>docs/SCIENTIFIC_VALIDATION_PROTOCOL.md</code></td><td><span class="badge b-warn">PENDING (0 validated)</span></td></tr>
+        <tr><td>Agency Data Agreements</td><td><code>LAND-02</code>, <code>WATER-04/05</code>, <code>ECON-02</code>, <code>FIN-01</code></td><td>SRDI · BWDB · BADC · DAM · MoF</td><td><code>docs/AGENCY_DATA_AGREEMENTS.md</code></td><td><span class="badge b-err">BLOCKED</span></td></tr>
+        <tr><td>Federated IdP &amp; Security Audit</td><td><code>SEC-07</code>, <code>SEC-12</code></td><td>BCC / a2i SSO · Accredited Pen-Tester</td><td><code>docs/SECURITY.md</code> &amp; <code>DEPLOYMENT_HARDENING.md</code></td><td><span class="badge b-warn">PENDING</span></td></tr>
+        <tr><td>Sovereign Hosting &amp; Residency</td><td><code>GOV-02</code></td><td>MoA · BCC National Data Center</td><td><code>docs/CERTIFICATION_READINESS.md</code></td><td><span class="badge b-info">LOCALHOST ONLY</span></td></tr>
+      </tbody>
+    </table>
+    <div class="footer"><span>Software testing (TESTED) never implies scientific validation or government certification</span><span>Slide 11 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 12: VERIFICATION SUMMARY -->
+  <section class="slide" data-note="Every component is backed by strict automated quality gates across Python, TypeScript, PostGIS, OpenAPI contract drift, and Playwright browser automation.">
+    <div class="kicker">Quality &amp; Verification Evidence</div>
+    <h2>Automated Verification Ledger Across the Stack</h2>
+    <div class="grid g4">
+      <div class="card"><div class="kpi">24 / 24</div><div class="kpi-label">Scientific Package Pytest</div></div>
+      <div class="card"><div class="kpi">250+</div><div class="kpi-label">API Unit &amp; PostGIS Tests</div></div>
+      <div class="card"><div class="kpi">67 / 67</div><div class="kpi-label">Web Vitest + axe-core Tests</div></div>
+      <div class="card"><div class="kpi">18 / 18</div><div class="kpi-label">Real-Data Accuracy Checks</div></div>
+    </div>
+    <div class="card" style="margin-top:18px;">
+      <ul>
+        <li><strong>Static &amp; Contract Strictness:</strong> Ruff clean, strict <code>mypy</code> (135 API + 20 model files), ESLint clean, strict <code>tsc</code> with compile-time Zod ↔ OpenAPI <code>ContractAssertions</code>, and Next.js standalone production build verified.</li>
+        <li><strong>Security &amp; Supply Chain:</strong> <code>pip-audit</code>, <code>npm audit --omit=dev</code>, and Gitleaks full-history secret scan (0 leaks) enforced in GitHub Actions CI.</li>
+        <li><strong>Bilingual &amp; Accessible UI:</strong> Instant <code>EN / বাংলা</code> switch across all 10 workspaces with 8/8 divisions &amp; 64/64 districts source-verified from MIT <code>nuhil/bangladesh-geocode</code>.</li>
+      </ul>
+    </div>
+    <div class="footer"><span>Reproduce locally: make check &amp;&amp; models/.venv/bin/python scripts/run_simulation_accuracy_suite.py</span><span>Slide 12 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 13: LIVE DEMO WALKTHROUGH -->
+  <section class="slide" data-note="Here is our timed 12-minute live demo flow on localhost. Every route is backed by real ingested data with zero placeholders.">
+    <div class="kicker">Live Demonstration Blueprint · 12-Minute Executive Walkthrough</div>
+    <h2>Live Localhost Demo Flow (`http://127.0.0.1:3000`)</h2>
+    <div class="grid g2">
+      <div class="card">
+        <ol style="margin:0; padding-left:20px; line-height:1.7; font-size:14.5px;">
+          <li><strong>National Overview (<code>/</code> · 1 min):</strong> Toggle <code>EN / বাংলা</code>; show 6/6 live modules &amp; zero placeholders.</li>
+          <li><strong>2D/3D Map (<code>/map</code> · 2.5 min):</strong> Select pilot districts, toggle WorldCover/HydroRIVERS, switch to 3D Bandarban GLO-30 heightmap.</li>
+          <li><strong>Crops &amp; Forecasts (<code>/crops</code> · 1.5 min):</strong> Boro trends, 80%/95% forecast bands, FAOSTAT reconciliation &amp; Model Cards.</li>
+          <li><strong>Economics &amp; Water (<code>/economics</code>, <code>/water</code> · 2 min):</strong> WFP prices (Patuakhali NULL), NPV curve, FAO-56 irrigation, SRDI/BWDB blocked banners.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <ol start="5" style="margin:0; padding-left:20px; line-height:1.7; font-size:14.5px;">
+          <li><strong>Food Security &amp; Policy Lab (<code>/food-security</code>, <code>/scenarios</code> · 2.5 min):</strong> Run "Drought + AWD Adaptation" async via Redis worker, inspect uncertainty &amp; export printable PDF Policy Brief.</li>
+          <li><strong>Advanced Analytics (<code>/analytics</code> · 1.5 min):</strong> Show early-warning alerts, Naogaon driver attribution, 12-yr Play/Pause timeline, 64-district LP water optimizer &amp; LHS sensitivity.</li>
+          <li><strong>Operational Readiness (<code>/system</code> · 1 min):</strong> Live dependencies, HTTP SLO metrics, FCST-08 drift monitor, SLA freshness &amp; honest governance gates.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="footer"><span>Full timed script &amp; fallback checklist: presentations/full-system-2026/LIVE_DEMO_SCRIPT.md</span><span>Slide 13 / 14</span></div>
+  </section>
+
+  <!-- SLIDE 14: NEXT STEPS & CLOSING -->
+  <section class="slide dark" data-note="Thank you. We are ready to initiate the institutional pilot phase: formal agency data agreements, independent scientific review with BARC and BRRI, legal clearance, and completing the 25 remaining Stage 2D-D Copernicus cells once CDSE credentials are supplied.">
+    <div class="kicker">Next Phase · Institutional Pilot Activation</div>
+    <h1>Ready for Stakeholder Pilot &amp; Independent Review</h1>
+    <p class="lead">
+      The engineering platform, real open-data foundation, reproducible simulation laboratory,
+      advanced optimization &amp; alert suite, and operational readiness controls are complete on localhost.
+    </p>
+    <div class="grid g3" style="margin-top:16px;">
+      <div class="card"><strong>1. Activate Agency MoUs</strong><br/><span style="font-size:13.5px; color:#cbd5e1;">Onboard SRDI salinity, BWDB gauges, BADC irrigation, DAM costs &amp; MoF iBAS++ budgets via prepared schemas.</span></div>
+      <div class="card"><strong>2. Complete 27-Cell 3D DEM</strong><br/><span style="font-size:13.5px; color:#cbd5e1;">Supply CDSE credentials in <code>.env</code> and run <code>bdtwin terrain national-acquire</code> for remaining 25 cells (2.56 GiB).</span></div>
+      <div class="card"><strong>3. Independent Sign-Off</strong><br/><span style="font-size:13.5px; color:#cbd5e1;">Convene BARC/BRRI/BUET/BIDS scientific review (<code>SCI-08</code>), legal review (<code>GOV-01</code>) &amp; BCC security audit (<code>SEC-12</code>).</span></div>
+    </div>
+    <div class="footer"><span>Bangladesh National Agricultural Digital Twin · Press ← / → to navigate · N for speaker notes · Print for PDF</span><span>Slide 14 / 14</span></div>
+  </section>
+
+</div>
+
+<div class="notes" id="notesBox"></div>
+<div class="controls">
+  <button type="button" onclick="step(-1)">← Prev</button>
+  <button type="button" onclick="toggleNotes()">Notes (N)</button>
+  <button type="button" onclick="window.print()">Print / PDF</button>
+  <button type="button" onclick="step(1)">Next →</button>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll(".slide"));
+  const notesBox = document.getElementById("notesBox");
+  let idx = 0;
+  let showNotes = false;
+
+  function render() {
+    slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+    notesBox.textContent = `Speaker Notes (Slide ${idx + 1}/${slides.length}): ` + (slides[idx].dataset.note || "");
+    notesBox.classList.toggle("open", showNotes);
+  }
+  function step(d) {
+    idx = Math.max(0, Math.min(slides.length - 1, idx + d));
+    render();
+  }
+  function toggleNotes() {
+    showNotes = !showNotes;
+    render();
+  }
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); step(-1); }
+    else if (e.key.toLowerCase() === "n") { toggleNotes(); }
+    else if (e.key.toLowerCase() === "f") { document.documentElement.requestFullscreen?.(); }
+  });
+  render();
+</script>
+</body>
+</html>

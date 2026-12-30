@@ -141,8 +141,17 @@ def run_policy_simulation(
     base_vol_mcm = (base_gir / 1000.0) * (baseline.area_ha * 10_000.0) / 1_000_000.0
 
     scen_precip = max(0.0, baseline.precip_mm * (1.0 + params.rainfall_delta_pct / 100.0))
-    # Monthly-equivalent approximation over a 5-month rice season for USDA SCS effective rain
-    scen_peff = 5.0 * usda_scs_effective_rain_mm(scen_precip / 5.0)
+    # Preserve exact monthly-summed baseline effective precipitation at zero rainfall shock,
+    # and scale nonlinearly by the USDA SCS ratio when rainfall deviates from baseline.
+    if abs(params.rainfall_delta_pct) < 1e-9:
+        scen_peff = base_peff
+    else:
+        base_scs = 5.0 * usda_scs_effective_rain_mm(max(0.0, baseline.precip_mm) / 5.0)
+        scen_scs = 5.0 * usda_scs_effective_rain_mm(scen_precip / 5.0)
+        if base_scs > 1e-6 and base_peff > 0.0:
+            scen_peff = min(scen_precip, base_peff * (scen_scs / base_scs))
+        else:
+            scen_peff = scen_scs
     scen_etc = base_etc * (1.0 + ET0_TEMP_ELASTICITY_PER_C * params.temp_delta_c)
     scen_nir = max(0.0, scen_etc - scen_peff)
     scen_gir = scen_nir / params.irrigation_efficiency_target

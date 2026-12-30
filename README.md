@@ -2,12 +2,15 @@
 
 A modular, spatially explicit decision-support platform for Bangladesh's agricultural system.
 
-> **Status: Milestones A–F (Phases 0–7) implemented on localhost (`127.0.0.1`).**
+> **Status: Milestones A–G (Phases 0–7 + Advanced Analytics + Stage 2D-D Orchestrator) implemented on localhost (`127.0.0.1`).**
 > All 6 core agricultural intelligence modules (2D/3D Geospatial, Crops & Yield Forecasting,
 > Economics & Finance, Water/Climate/Soil, National Food Security Balance, and the Async Policy
-> Simulation Laboratory) plus Phase 7 operational readiness (Model Drift Monitor, Prometheus
+> Simulation Laboratory), Phase 7 operational readiness (Model Drift Monitor, Prometheus
 > Observability, Rate Limiting, MinIO Artifact Archiving, Backup/Restore Verification, CI Secret
-> Scanning, and Institutional Readiness Packets) are live on localhost.
+> Scanning, and Institutional Readiness Packets), and 5 P2 Advanced Analytics tools (Early-Warning
+> Alerts, Explainable Drivers, 12-Year Timeline, Bounded LP Optimizer, and Latin-Hypercube
+> Ensemble Sensitivity) are built and verified (**112 / 144** implemented, **117** tested,
+> **18 / 18** cross-field accuracy checks passed).
 >
 > **Strict scientific & governance boundaries:** **0 / 144** requirements are marked
 > `SCIENTIFICALLY_VALIDATED`. Nothing here is government-certified, legally approved
@@ -41,6 +44,7 @@ make demo-up      # verify HDD UUID, start without forced rebuild, check readine
 open http://127.0.0.1:3000/           # National Overview (6/6 modules live)
 open http://127.0.0.1:3000/map        # Interactive 2D/3D map
 open http://127.0.0.1:3000/scenarios  # Policy Simulation Laboratory
+open http://127.0.0.1:3000/analytics  # Advanced Analytics (Alerts, Drivers, Timeline, LP, Sensitivity)
 open http://127.0.0.1:3000/system     # Operational readiness, metrics & model drift
 open http://127.0.0.1:8000/api/docs   # Interactive API docs (development)
 ```
@@ -71,6 +75,8 @@ make restore-verify   # non-destructive restore test into ephemeral DB (PLAT-16)
 - [docs/SECURITY.md](docs/SECURITY.md) — security architecture, DB roles, RBAC & audit trail
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/API.md](docs/API.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
 - [docs/NATIONAL_TERRAIN_RESEARCH.md](docs/NATIONAL_TERRAIN_RESEARCH.md) & [docs/TERRAIN_TRIAL_RUNBOOK.md](docs/TERRAIN_TRIAL_RUNBOOK.md) — Stage 2D-D national 3D terrain track
+- [docs/SIMULATION_ACCURACY_REPORT.md](docs/SIMULATION_ACCURACY_REPORT.md) — cross-field model & simulation accuracy verification ledger (`18/18` passed)
+- [presentations/full-system-2026/deck.html](presentations/full-system-2026/deck.html) & [LIVE_DEMO_SCRIPT.md](presentations/full-system-2026/LIVE_DEMO_SCRIPT.md) — 14-slide executive presentation (HTML + PPTX) & 12-minute live demo script
 - [docs/CHANGELOG.md](docs/CHANGELOG.md)
 
 ## Scientific integrity rules

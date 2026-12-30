@@ -110,6 +110,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rule-based drought, heat, flood, price & model-drift alerts (DSS-06) */
+        get: operations["list_alerts_api_v1_analytics_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/explain/{admin_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Non-causal additive driver attribution for a district yield (DSS-04) */
+        get: operations["explain_district_api_v1_analytics_explain__admin_code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/optimize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bounded LP water & fertilizer subsidy allocation optimizer (SIM-08) */
+        get: operations["optimize_allocation_api_v1_analytics_optimize_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/sensitivity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seeded Latin-Hypercube ensemble & tornado sensitivity analysis (SIM-09) */
+        get: operations["ensemble_sensitivity_api_v1_analytics_sensitivity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Multi-year national & district crop/water timeline panel (GEO-14) */
+        get: operations["multiyear_timeline_api_v1_analytics_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/audit/events": {
         parameters: {
             query?: never;
@@ -784,6 +869,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/spatial/terrain/national-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stage 2D-D nationwide 27-cell 3D terrain acquisition & coverage status
+         * @description Report authoritative 27-cell Bangladesh DEM coverage and explicit CDSE/legal blockers.
+         */
+        get: operations["terrain_national_status_api_v1_spatial_terrain_national_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/spatial/terrain/status": {
         parameters: {
             query?: never;
@@ -1078,6 +1183,32 @@ export interface components {
             level: components["schemas"]["AdminLevel"];
             /** Name En */
             name_en: string;
+        };
+        /** AlertsSummaryOut */
+        AlertsSummaryOut: {
+            /** Advisory Count */
+            advisory_count: number;
+            /** Alerts */
+            alerts: components["schemas"]["EarlyWarningAlertOut"][];
+            /** By Category */
+            by_category: {
+                [key: string]: number;
+            };
+            /** Critical Count */
+            critical_count: number;
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Total Alerts */
+            total_alerts: number;
+            /** Unmonitored Domains */
+            unmonitored_domains: string[];
+            /** Warning Count */
+            warning_count: number;
         };
         /**
          * AliasType
@@ -1420,6 +1551,31 @@ export interface components {
              */
             status: "ok" | "error" | "not_configured";
         };
+        /** DistrictAllocationItemOut */
+        DistrictAllocationItemOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Allocated Subsidy M Bdt */
+            allocated_subsidy_m_bdt: number;
+            /** Allocated Water Mm3 */
+            allocated_water_mm3: number;
+            /** Baseline Production T */
+            baseline_production_t: number;
+            /** Baseline Water Mm3 */
+            baseline_water_mm3: number;
+            /** Marginal Return T Per Mm3 */
+            marginal_return_t_per_mm3: number;
+            /** Optimized Production T */
+            optimized_production_t: number;
+            /** Production Delta T */
+            production_delta_t: number;
+            /** Water Delta Pct */
+            water_delta_pct: number;
+        };
         /** DistrictClimateSummaryOut */
         DistrictClimateSummaryOut: {
             /** @default estimated */
@@ -1529,6 +1685,66 @@ export interface components {
             /** Warning Count */
             warning_count: number;
         };
+        /** DriverContributionOut */
+        DriverContributionOut: {
+            /** Benchmark Value */
+            benchmark_value: number | null;
+            /** Caveat */
+            caveat: string;
+            /** Contribution T Ha */
+            contribution_t_ha: number;
+            /**
+             * Direction
+             * @enum {string}
+             */
+            direction: "positive" | "negative" | "neutral";
+            /** Driver Code */
+            driver_code: string;
+            /** Driver Label */
+            driver_label: string;
+            /** Feature Value */
+            feature_value: number | null;
+            /** Share Of Explained Pct */
+            share_of_explained_pct: number;
+            /** Unit */
+            unit: string;
+        };
+        /** EarlyWarningAlertOut */
+        EarlyWarningAlertOut: {
+            /** Admin Code */
+            admin_code: string | null;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Alert Id */
+            alert_id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "drought" | "heat_stress" | "flood_exposure" | "price_surge" | "model_drift";
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string | null;
+            /** Metric Label */
+            metric_label: string;
+            /** Observed Value */
+            observed_value: number;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "warning" | "advisory";
+            /** Summary */
+            summary: string;
+            /** Threshold Value */
+            threshold_value: number;
+            /** Unit */
+            unit: string;
+        };
         /** EconomicsSummaryOut */
         EconomicsSummaryOut: {
             /** Commodities */
@@ -1550,6 +1766,60 @@ export interface components {
             /** Wfp Missing Districts */
             wfp_missing_districts: string[];
         };
+        /** EnsembleQuantileOut */
+        EnsembleQuantileOut: {
+            /** Baseline */
+            baseline: number;
+            /** Metric Code */
+            metric_code: string;
+            /** Metric Label */
+            metric_label: string;
+            /** P05 */
+            p05: number;
+            /** P25 */
+            p25: number;
+            /** P50 */
+            p50: number;
+            /** P75 */
+            p75: number;
+            /** P95 */
+            p95: number;
+            /** Unit */
+            unit: string;
+        };
+        /** EnsembleSensitivityOut */
+        EnsembleSensitivityOut: {
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** @default scenario */
+            data_nature: components["schemas"]["DataNature"];
+            /**
+             * Is Hypothetical
+             * @default true
+             */
+            is_hypothetical: boolean;
+            /** Methodology Note */
+            methodology_note: string;
+            /** N Samples */
+            n_samples: number;
+            /** Parameters */
+            parameters: components["schemas"]["SensitivityParameterOut"][];
+            /** Quantiles */
+            quantiles: components["schemas"]["EnsembleQuantileOut"][];
+            /** Scope Code */
+            scope_code: string;
+            /** Scope Name En */
+            scope_name_en: string;
+            /** Seed */
+            seed: number;
+            /**
+             * Supports Causal Claims
+             * @default false
+             */
+            supports_causal_claims: boolean;
+        };
         /** Envelope[AdminSummaryOut] */
         Envelope_AdminSummaryOut_: {
             data: components["schemas"]["AdminSummaryOut"];
@@ -1558,6 +1828,11 @@ export interface components {
         /** Envelope[AdminUnitOut] */
         Envelope_AdminUnitOut_: {
             data: components["schemas"]["AdminUnitOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[AlertsSummaryOut] */
+        Envelope_AlertsSummaryOut_: {
+            data: components["schemas"]["AlertsSummaryOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[CropSummaryOut] */
@@ -1585,6 +1860,16 @@ export interface components {
             data: components["schemas"]["EconomicsSummaryOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[EnsembleSensitivityOut] */
+        Envelope_EnsembleSensitivityOut_: {
+            data: components["schemas"]["EnsembleSensitivityOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[ExplainabilityOut] */
+        Envelope_ExplainabilityOut_: {
+            data: components["schemas"]["ExplainabilityOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[FoodBalanceSummaryOut] */
         Envelope_FoodBalanceSummaryOut_: {
             data: components["schemas"]["FoodBalanceSummaryOut"];
@@ -1605,6 +1890,11 @@ export interface components {
             data: components["schemas"]["ModelVersionOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[NationalTerrainCoverageOut] */
+        Envelope_NationalTerrainCoverageOut_: {
+            data: components["schemas"]["NationalTerrainCoverageOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[ObjectStorageStatusOut] */
         Envelope_ObjectStorageStatusOut_: {
             data: components["schemas"]["ObjectStorageStatusOut"];
@@ -1618,6 +1908,11 @@ export interface components {
         /** Envelope[ReadinessOut] */
         Envelope_ReadinessOut_: {
             data: components["schemas"]["ReadinessOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[ResourceOptimizationOut] */
+        Envelope_ResourceOptimizationOut_: {
+            data: components["schemas"]["ResourceOptimizationOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[ScenarioCreateOut] */
@@ -1668,6 +1963,11 @@ export interface components {
         /** Envelope[TerrainStatusOut] */
         Envelope_TerrainStatusOut_: {
             data: components["schemas"]["TerrainStatusOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[TimelineSeriesOut] */
+        Envelope_TimelineSeriesOut_: {
+            data: components["schemas"]["TimelineSeriesOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[WaterSummaryOut] */
@@ -1734,6 +2034,36 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** ExplainabilityOut */
+        ExplainabilityOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Benchmark Yield T Ha */
+            benchmark_yield_t_ha: number;
+            /** Caveats */
+            caveats: string[];
+            /** Contributions */
+            contributions: components["schemas"]["DriverContributionOut"][];
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            /** Observed Yield T Ha */
+            observed_yield_t_ha: number | null;
+            /** Period Label */
+            period_label: string;
+            /** Residual Unexplained T Ha */
+            residual_unexplained_t_ha: number | null;
+            /**
+             * Supports Causal Claims
+             * @default false
+             */
+            supports_causal_claims: boolean;
         };
         /** FaostatReconciliationRow */
         FaostatReconciliationRow: {
@@ -2273,6 +2603,54 @@ export interface components {
              */
             training_start: string;
         };
+        /** NationalTerrainCellOut */
+        NationalTerrainCellOut: {
+            /** Acquired On Disk */
+            acquired_on_disk: boolean;
+            /** Content Length */
+            content_length: number;
+            /** Edition */
+            edition: string;
+            /** Grid Id */
+            grid_id: string;
+            /** Land Km2 */
+            land_km2: number;
+            /** Md5 */
+            md5: string;
+            /** Product Id */
+            product_id: string;
+        };
+        /** NationalTerrainCoverageOut */
+        NationalTerrainCoverageOut: {
+            /** Acquired Land Cells */
+            acquired_land_cells: number;
+            /** Acquired Land Km2 */
+            acquired_land_km2: number;
+            /** Blockers */
+            blockers: string[];
+            /** Cdse Credentials Configured */
+            cdse_credentials_configured: boolean;
+            /** Cells */
+            cells: components["schemas"]["NationalTerrainCellOut"][];
+            /** Coverage Pct */
+            coverage_pct: number;
+            /** Edition */
+            edition: string;
+            /** Immutable Pilot Release */
+            immutable_pilot_release: string;
+            /** Missing Download Bytes */
+            missing_download_bytes: number;
+            /** Missing Land Cells */
+            missing_land_cells: number;
+            /** Status */
+            status: string;
+            /** Total Catalogue Cells */
+            total_catalogue_cells: number;
+            /** Total Land Cells */
+            total_land_cells: number;
+            /** Total Land Km2 */
+            total_land_km2: number;
+        };
         /** ObjectStorageStatusOut */
         ObjectStorageStatusOut: {
             /** Bucket */
@@ -2588,6 +2966,60 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ResourceOptimizationOut */
+        ResourceOptimizationOut: {
+            /** Allocations */
+            allocations: components["schemas"]["DistrictAllocationItemOut"][];
+            /** Assumptions */
+            assumptions: string[];
+            /** Crop Code */
+            crop_code: string;
+            /** @default scenario */
+            data_nature: components["schemas"]["DataNature"];
+            /** Districts Count */
+            districts_count: number;
+            /**
+             * Is Hypothetical
+             * @default true
+             */
+            is_hypothetical: boolean;
+            /** Max District Cap Pct */
+            max_district_cap_pct: number;
+            /** Min Equity Floor Pct */
+            min_equity_floor_pct: number;
+            /**
+             * Objective
+             * @enum {string}
+             */
+            objective: "production" | "water_productivity" | "farm_income";
+            /** Period Label */
+            period_label: string;
+            /** Production Delta Pct */
+            production_delta_pct: number;
+            /** Production Delta T */
+            production_delta_t: number;
+            /** Shadow Price T Per Mm3 */
+            shadow_price_t_per_mm3: number;
+            /** Subsidy Budget M Bdt */
+            subsidy_budget_m_bdt: number;
+            /**
+             * Supports Causal Claims
+             * @default false
+             */
+            supports_causal_claims: boolean;
+            /** Total Allocated Water Mm3 */
+            total_allocated_water_mm3: number;
+            /** Total Baseline Production T */
+            total_baseline_production_t: number;
+            /** Total Baseline Water Mm3 */
+            total_baseline_water_mm3: number;
+            /** Total Optimized Production T */
+            total_optimized_production_t: number;
+            /** Water Budget Pct */
+            water_budget_pct: number;
+            /** Water Saved Mm3 */
+            water_saved_mm3: number;
+        };
         /** ResponseMeta */
         ResponseMeta: {
             /**
@@ -2781,6 +3213,29 @@ export interface components {
             /** Name En */
             name_en: string;
             parent: components["schemas"]["AdminUnitRef"] | null;
+        };
+        /** SensitivityParameterOut */
+        SensitivityParameterOut: {
+            /** High Input */
+            high_input: number;
+            /** Label */
+            label: string;
+            /** Low Input */
+            low_input: number;
+            /** Oat High Production Delta Pct */
+            oat_high_production_delta_pct: number;
+            /** Oat Low Production Delta Pct */
+            oat_low_production_delta_pct: number;
+            /** Oat Swing Pct */
+            oat_swing_pct: number;
+            /** Parameter */
+            parameter: string;
+            /** Spearman Rank Corr */
+            spearman_rank_corr: number;
+            /** Unit */
+            unit: string;
+            /** Variance Share Pct */
+            variance_share_pct: number;
         };
         /** SimulationOutputOut */
         SimulationOutputOut: {
@@ -3282,6 +3737,58 @@ export interface components {
             /** Vertical Datum */
             vertical_datum: string | null;
         };
+        /** TimelineDistrictPointOut */
+        TimelineDistrictPointOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /** Area Ha */
+            area_ha: number | null;
+            /** Irrigation Volume Mcm */
+            irrigation_volume_mcm: number | null;
+            /** Max Temp C */
+            max_temp_c: number | null;
+            /** Min Spei3 */
+            min_spei3: number | null;
+            /** Peak Flooded Cropland Ha */
+            peak_flooded_cropland_ha: number | null;
+            /** Production Mt */
+            production_mt: number | null;
+            /** Yield T Ha */
+            yield_t_ha: number | null;
+        };
+        /** TimelineSeriesOut */
+        TimelineSeriesOut: {
+            /** Crop Code */
+            crop_code: string;
+            /** Crop Name En */
+            crop_name_en: string;
+            data_nature: components["schemas"]["DataNature"];
+            /** Notes */
+            notes: string[];
+            /** Years */
+            years: components["schemas"]["TimelineYearOut"][];
+        };
+        /** TimelineYearOut */
+        TimelineYearOut: {
+            /** Districts Reporting */
+            districts_reporting: number;
+            /** National Area Ha */
+            national_area_ha: number;
+            /** National Irrigation Mcm */
+            national_irrigation_mcm: number | null;
+            /** National Production Mt */
+            national_production_mt: number;
+            /** National Weighted Yield T Ha */
+            national_weighted_yield_t_ha: number | null;
+            /** Period Label */
+            period_label: string;
+            /** Top Districts */
+            top_districts: components["schemas"]["TimelineDistrictPointOut"][];
+        };
         /**
          * UserRole
          * @description Blueprint §3 persona roles for role-based access control (SEC-08).
@@ -3730,6 +4237,317 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GeoJSONFeatureCollection"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_alerts_api_v1_analytics_alerts_get: {
+        parameters: {
+            query?: {
+                category?: ("drought" | "heat_stress" | "flood_exposure" | "price_surge" | "model_drift") | null;
+                severity?: ("critical" | "warning" | "advisory") | null;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_AlertsSummaryOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    explain_district_api_v1_analytics_explain__admin_code__get: {
+        parameters: {
+            query?: {
+                crop_code?: string;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path: {
+                admin_code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ExplainabilityOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    optimize_allocation_api_v1_analytics_optimize_get: {
+        parameters: {
+            query?: {
+                crop_code?: string;
+                objective?: "production" | "water_productivity" | "farm_income";
+                water_budget_pct?: number;
+                min_equity_floor_pct?: number;
+                max_district_cap_pct?: number;
+                subsidy_budget_m_bdt?: number;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ResourceOptimizationOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ensemble_sensitivity_api_v1_analytics_sensitivity_get: {
+        parameters: {
+            query?: {
+                admin_code?: string | null;
+                crop_code?: string;
+                n_samples?: number;
+                seed?: number;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EnsembleSensitivityOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    multiyear_timeline_api_v1_analytics_timeline_get: {
+        parameters: {
+            query?: {
+                crop_code?: string;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_TimelineSeriesOut_"];
                 };
             };
             /** @description Bad Request */
@@ -5954,6 +6772,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_SpatialLayerOut_"];
+                };
+            };
+        };
+    };
+    terrain_national_status_api_v1_spatial_terrain_national_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NationalTerrainCoverageOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

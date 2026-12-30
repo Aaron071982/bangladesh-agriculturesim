@@ -1048,6 +1048,177 @@ export const objectStorageStatusSchema = z.object({
 });
 export type ObjectStorageStatus = Schemas["ObjectStorageStatusOut"];
 
+// --- Advanced Analytics (DSS-04/06, GEO-14, SIM-08/09) ---------------------
+export const earlyWarningAlertSchema = z.object({
+  alert_id: z.string(),
+  category: z.enum(["drought", "heat_stress", "flood_exposure", "price_surge", "model_drift"]),
+  severity: z.enum(["critical", "warning", "advisory"]),
+  admin_code: z.string().nullable(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  period_label: z.string(),
+  metric_label: z.string(),
+  observed_value: z.number(),
+  threshold_value: z.number(),
+  unit: z.string(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string().nullable(),
+  summary: z.string(),
+});
+
+export const alertsSummarySchema = z.object({
+  generated_at: z.string(),
+  total_alerts: z.number().int(),
+  critical_count: z.number().int(),
+  warning_count: z.number().int(),
+  advisory_count: z.number().int(),
+  by_category: z.record(z.string(), z.number().int()),
+  alerts: z.array(earlyWarningAlertSchema),
+  unmonitored_domains: z.array(z.string()),
+  disclaimer: z.string(),
+});
+export type AlertsSummary = Schemas["AlertsSummaryOut"];
+
+export const driverContributionSchema = z.object({
+  driver_code: z.string(),
+  driver_label: z.string(),
+  feature_value: z.number().nullable(),
+  benchmark_value: z.number().nullable(),
+  unit: z.string(),
+  contribution_t_ha: z.number(),
+  share_of_explained_pct: z.number(),
+  direction: z.enum(["positive", "negative", "neutral"]),
+  caveat: z.string(),
+});
+
+export const explainabilitySchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  period_label: z.string(),
+  observed_yield_t_ha: z.number().nullable(),
+  benchmark_yield_t_ha: z.number(),
+  residual_unexplained_t_ha: z.number().nullable(),
+  contributions: z.array(driverContributionSchema),
+  supports_causal_claims: z.boolean(),
+  caveats: z.array(z.string()),
+});
+export type ExplainabilityReport = Schemas["ExplainabilityOut"];
+
+export const timelineDistrictPointSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  yield_t_ha: z.number().nullable(),
+  area_ha: z.number().nullable(),
+  production_mt: z.number().nullable(),
+  irrigation_volume_mcm: z.number().nullable(),
+  min_spei3: z.number().nullable(),
+  max_temp_c: z.number().nullable(),
+  peak_flooded_cropland_ha: z.number().nullable(),
+});
+
+export const timelineYearSchema = z.object({
+  period_label: z.string(),
+  national_area_ha: z.number(),
+  national_production_mt: z.number(),
+  national_weighted_yield_t_ha: z.number().nullable(),
+  national_irrigation_mcm: z.number().nullable(),
+  districts_reporting: z.number().int(),
+  top_districts: z.array(timelineDistrictPointSchema),
+});
+
+export const timelineSeriesSchema = z.object({
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  years: z.array(timelineYearSchema),
+  data_nature: dataNatureSchema,
+  notes: z.array(z.string()),
+});
+export type TimelineSeries = Schemas["TimelineSeriesOut"];
+
+export const districtAllocationItemSchema = z.object({
+  admin_code: z.string(),
+  admin_name_en: z.string(),
+  admin_name_bn: z.string().nullable(),
+  baseline_water_mm3: z.number(),
+  allocated_water_mm3: z.number(),
+  water_delta_pct: z.number(),
+  baseline_production_t: z.number(),
+  optimized_production_t: z.number(),
+  production_delta_t: z.number(),
+  allocated_subsidy_m_bdt: z.number(),
+  marginal_return_t_per_mm3: z.number(),
+});
+
+export const resourceOptimizationSchema = z.object({
+  objective: z.enum(["production", "water_productivity", "farm_income"]),
+  crop_code: z.string(),
+  period_label: z.string(),
+  water_budget_pct: z.number(),
+  min_equity_floor_pct: z.number(),
+  max_district_cap_pct: z.number(),
+  subsidy_budget_m_bdt: z.number(),
+  total_baseline_water_mm3: z.number(),
+  total_allocated_water_mm3: z.number(),
+  total_baseline_production_t: z.number(),
+  total_optimized_production_t: z.number(),
+  production_delta_t: z.number(),
+  production_delta_pct: z.number(),
+  water_saved_mm3: z.number(),
+  shadow_price_t_per_mm3: z.number(),
+  districts_count: z.number().int(),
+  allocations: z.array(districtAllocationItemSchema),
+  data_nature: dataNatureSchema,
+  is_hypothetical: z.boolean(),
+  supports_causal_claims: z.boolean(),
+  assumptions: z.array(z.string()),
+});
+export type ResourceOptimization = Schemas["ResourceOptimizationOut"];
+
+export const sensitivityParameterSchema = z.object({
+  parameter: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  low_input: z.number(),
+  high_input: z.number(),
+  oat_low_production_delta_pct: z.number(),
+  oat_high_production_delta_pct: z.number(),
+  oat_swing_pct: z.number(),
+  spearman_rank_corr: z.number(),
+  variance_share_pct: z.number(),
+});
+
+export const ensembleQuantileSchema = z.object({
+  metric_code: z.string(),
+  metric_label: z.string(),
+  unit: z.string(),
+  baseline: z.number(),
+  p05: z.number(),
+  p25: z.number(),
+  p50: z.number(),
+  p75: z.number(),
+  p95: z.number(),
+});
+
+export const ensembleSensitivitySchema = z.object({
+  scope_code: z.string(),
+  scope_name_en: z.string(),
+  crop_code: z.string(),
+  crop_name_en: z.string(),
+  n_samples: z.number().int(),
+  seed: z.number().int(),
+  parameters: z.array(sensitivityParameterSchema),
+  quantiles: z.array(ensembleQuantileSchema),
+  data_nature: dataNatureSchema,
+  is_hypothetical: z.boolean(),
+  supports_causal_claims: z.boolean(),
+  methodology_note: z.string(),
+});
+export type EnsembleSensitivity = Schemas["EnsembleSensitivityOut"];
+
 // --- Contract assertions (compile-time only) --------------------------------
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -1093,4 +1264,9 @@ export type ContractAssertions = [
   Expect<Equal<z.infer<typeof driftSummarySchema>, Schemas["DriftSummaryOut"]>>,
   Expect<Equal<z.infer<typeof freshnessReportSchema>, Schemas["FreshnessReportOut"]>>,
   Expect<Equal<z.infer<typeof objectStorageStatusSchema>, Schemas["ObjectStorageStatusOut"]>>,
+  Expect<Equal<z.infer<typeof alertsSummarySchema>, Schemas["AlertsSummaryOut"]>>,
+  Expect<Equal<z.infer<typeof explainabilitySchema>, Schemas["ExplainabilityOut"]>>,
+  Expect<Equal<z.infer<typeof timelineSeriesSchema>, Schemas["TimelineSeriesOut"]>>,
+  Expect<Equal<z.infer<typeof resourceOptimizationSchema>, Schemas["ResourceOptimizationOut"]>>,
+  Expect<Equal<z.infer<typeof ensembleSensitivitySchema>, Schemas["EnsembleSensitivityOut"]>>,
 ];

@@ -16,6 +16,7 @@ const NAV_LABELS: Record<string, { label: MessageKey; desc: MessageKey }> = {
   "/water": { label: "navWater", desc: "navWaterDesc" },
   "/food-security": { label: "navFood", desc: "navFoodDesc" },
   "/scenarios": { label: "navScenarios", desc: "navScenariosDesc" },
+  "/analytics": { label: "navAnalytics", desc: "navAnalyticsDesc" },
   "/datasets": { label: "navDatasets", desc: "navDatasetsDesc" },
   "/system": { label: "navSystem", desc: "navSystemDesc" },
 };
