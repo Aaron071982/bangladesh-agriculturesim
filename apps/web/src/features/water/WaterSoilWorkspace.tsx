@@ -264,7 +264,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
       </div>
 
       {/* Pilot Chips & Controls */}
-      <div className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-700">Pilot districts:</span>
           {summary.pilot_districts.map((p) => {
@@ -296,7 +296,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
               id="water-district"
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               {districts.map((d) => {
                 const fmt = formatPlaceName(d.name_en, d.name_bn);
@@ -317,7 +317,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
               id="water-crop"
               value={selectedCrop}
               onChange={(e) => setSelectedCrop(e.target.value)}
-              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               <option value="rice_boro">Boro rice (Dec–May, irrigated dry season)</option>
               <option value="rice_aman">Aman rice (Jul–Nov, monsoon)</option>
@@ -342,7 +342,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
 
       {/* Charts Grid */}
       {isLoading ? (
-        <div className="rounded-lg border border-slate-200 bg-surface p-8 text-center text-sm text-slate-600">
+        <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-600">
           Loading FAO-56 water balance, drought, flood, and soil data for {districtLabel}…
         </div>
       ) : (
@@ -392,7 +392,7 @@ export function WaterSoilWorkspace({ summary, districts }: Props) {
             {/* SoilGrids 2.0 Topsoil & Preliminary Suitability Card */}
             <section
               data-testid="soil-profile-card"
-              className="flex flex-col rounded-lg border border-slate-200 bg-surface p-4 shadow-sm"
+              className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>

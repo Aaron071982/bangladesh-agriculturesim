@@ -3,36 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
-import { DataNatureBadge } from "@/components/ui/Badges";
 import { EmptyNotice, ErrorNotice } from "@/components/ui/Panel";
 import { browserGet } from "@/lib/api/browser";
 import {
   adminUnitSchema,
-  alertsSummarySchema,
   envelope,
   pageEnvelope,
   searchHitSchema,
   spatialLayerMetadataSchema,
   spatialLayerSchema,
   terrainStatusSchema,
-  timelineSeriesSchema,
   type AdminUnit,
-  type AlertsSummary,
   type SearchHit,
   type SpatialLayer,
   type SpatialLayerMetadata,
   type TerrainStatus,
-  type TimelineSeries,
 } from "@/lib/api/schemas";
 
 import { AdminPicker } from "./AdminPicker";
 import { AdminSearch } from "./AdminSearch";
-import {
-  buildChoroplethSpec,
-  CHOROPLETH_OPTIONS,
-  PILOT_PRESETS,
-  type ChoroplethMetricId,
-} from "./choropleth";
 import { DistrictDrawer } from "./DistrictDrawer";
 import { isCountryCode, isCountrySelection } from "./geo-context";
 import { LayerPanel } from "./LayerPanel";
@@ -114,15 +103,6 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const [opacity, setOpacity] = useState<Record<string, number>>({});
   const [terrain, setTerrain] = useState<TerrainDescriptor | null>(null);
   const [urlSelection, setUrlSelection] = useState(urlState.selectedCode);
-
-  // Interactive GIS overlays: 7-mode choropleth, 12-year timeline animation, district compare
-  const [timeline, setTimeline] = useState<TimelineSeries | null>(null);
-  const [alerts, setAlerts] = useState<AlertsSummary | null>(null);
-  const [metricId, setMetricId] = useState<ChoroplethMetricId>("boundaries");
-  const [yearIndex, setYearIndex] = useState<number>(0);
-  const [playing, setPlaying] = useState(false);
-  const [pinnedUnits, setPinnedUnits] = useState<AdminUnit[]>([]);
-
   const viewRef = useRef<MapViewState>(viewStateFromUrl(urlState));
   const replaceTimer = useRef<number | null>(null);
   const selectedCodeRef = useRef<string | null>(null);
@@ -202,103 +182,6 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     };
   }, [urlState.boundaryVersion]);
 
-  // Fetch cached 12-year Boro timeline + DSS-06 alerts for interactive choropleths (non-blocking)
-  useEffect(() => {
-    if (variant !== "workspace") return;
-    let cancelled = false;
-    void Promise.all([
-      browserGet("/analytics/timeline?crop_code=rice_boro", envelope(timelineSeriesSchema)),
-      browserGet("/analytics/alerts", envelope(alertsSummarySchema)),
-    ]).then(([tlRes, alRes]) => {
-      if (cancelled) return;
-      if (tlRes.ok && tlRes.data.data.years.length > 0) {
-        setTimeline(tlRes.data.data);
-        setYearIndex(tlRes.data.data.years.length - 1);
-      }
-      if (alRes.ok) {
-        setAlerts(alRes.data.data);
-      }
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [variant]);
-
-  const activeMetricOption = useMemo(
-    () => CHOROPLETH_OPTIONS.find((o) => o.id === metricId) ?? CHOROPLETH_OPTIONS[0]!,
-    [metricId],
-  );
-
-  // Smooth timeline playback across 12 crop-years
-  useEffect(() => {
-    if (!playing || !timeline || timeline.years.length < 2 || !activeMetricOption.supportsTimeline) {
-      return;
-    }
-    const id = window.setInterval(() => {
-      setYearIndex((prev) => (prev + 1) % timeline.years.length);
-    }, 1050);
-    return () => window.clearInterval(id);
-  }, [playing, timeline, activeMetricOption.supportsTimeline]);
-
-  const choropleth = useMemo(
-    () =>
-      urlState.viewMode === "2d" && variant === "workspace"
-        ? buildChoroplethSpec(metricId, timeline, yearIndex, alerts)
-        : null,
-    [urlState.viewMode, variant, metricId, timeline, yearIndex, alerts],
-  );
-
-  const activeYearData = useMemo(() => {
-    if (!timeline || timeline.years.length === 0) return null;
-    const idx = Math.max(0, Math.min(yearIndex, timeline.years.length - 1));
-    return timeline.years[idx] ?? null;
-  }, [timeline, yearIndex]);
-
-  const districtMetricLookup = useMemo(() => {
-    const map = new Map<
-      string,
-      {
-        yield_t_ha: number | null;
-        production_kt: number | null;
-        area_kha: number | null;
-        irrigation_mcm: number | null;
-        min_spei3: number | null;
-        alertCount: number;
-      }
-    >();
-    const alertCounts: Record<string, number> = {};
-    if (alerts) {
-      for (const a of alerts.alerts) {
-        if (a.admin_code) alertCounts[a.admin_code] = (alertCounts[a.admin_code] ?? 0) + 1;
-      }
-    }
-    if (activeYearData) {
-      for (const pt of activeYearData.top_districts) {
-        map.set(pt.admin_code, {
-          yield_t_ha: pt.yield_t_ha,
-          production_kt: pt.production_mt !== null ? pt.production_mt / 1000 : null,
-          area_kha: pt.area_ha !== null ? pt.area_ha / 1000 : null,
-          irrigation_mcm: pt.irrigation_volume_mcm,
-          min_spei3: pt.min_spei3,
-          alertCount: alertCounts[pt.admin_code] ?? 0,
-        });
-      }
-    }
-    return map;
-  }, [activeYearData, alerts]);
-
-  const toggleCompare = useCallback((unit: AdminUnit) => {
-    setPinnedUnits((prev) => {
-      if (prev.some((u) => u.code === unit.code)) {
-        return prev.filter((u) => u.code !== unit.code);
-      }
-      if (prev.length >= 2) {
-        return [prev[1]!, unit];
-      }
-      return [...prev, unit];
-    });
-  }, []);
-
   const selectNational = useCallback(
     (opts?: { fit?: boolean }) => {
       if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
@@ -322,7 +205,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   );
 
   const selectCode = useCallback(
-    async (code: string | null, opts?: { fit?: boolean; viewMode?: ViewMode }) => {
+    async (code: string | null, opts?: { fit?: boolean }) => {
       if (!code || isCountryCode(code)) {
         selectNational({ fit: opts?.fit });
         return;
@@ -339,12 +222,8 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
       if (opts?.fit !== false && result.unit.bbox && result.unit.bbox.length >= 4) {
         setFitBounds([result.unit.bbox[0]!, result.unit.bbox[1]!, result.unit.bbox[2]!, result.unit.bbox[3]!]);
       }
-      if (opts?.viewMode) {
-        viewModeRef.current = opts.viewMode;
-      }
       writeUrl({
         selectedCode: result.unit.code,
-        viewMode: opts?.viewMode ?? urlState.viewMode,
         center:
           result.unit.centroid && result.unit.centroid.length >= 2
             ? [result.unit.centroid[0]!, result.unit.centroid[1]!]
@@ -352,7 +231,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         zoom: result.unit.level === "upazila" ? 10 : result.unit.level === "district" ? 8 : 6.5,
       });
     },
-    [boundaryVersion, selectNational, urlState.center, urlState.viewMode, writeUrl],
+    [boundaryVersion, selectNational, urlState.center, writeUrl],
   );
 
   const onFeatureSelect = useCallback(
@@ -384,6 +263,9 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
       setSelected(result.unit);
       setChildUnits(result.childUnits);
       setLoadError(null);
+      // A pitched URL is already a 3D camera. Fitting the district rectangle would
+      // replace it, including on the ellipsoid comparison reload. Read the ref so a
+      // later camera write does not cancel this fetch.
       if (pitchRef.current < 20 && result.unit.bbox && result.unit.bbox.length >= 4) {
         setFitBounds([result.unit.bbox[0]!, result.unit.bbox[1]!, result.unit.bbox[2]!, result.unit.bbox[3]!]);
       }
@@ -503,8 +385,6 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     setFitBounds(null);
     setTileError(null);
     setLoadError(null);
-    setPlaying(false);
-    setMetricId("boundaries");
     setResetSignal((n) => n + 1);
     viewRef.current = BANGLADESH_VIEW;
     viewModeRef.current = "2d";
@@ -522,12 +402,11 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   }, [writeUrl]);
 
   const compact = variant === "overview";
-  const hasThematicData = Boolean(timeline && timeline.years.length > 0);
 
   return (
-    <div data-testid="national-map" className={compact ? "grid gap-4" : "grid gap-5 xl:grid-cols-4"}>
-      <div className={compact ? "" : "space-y-3 xl:col-span-3"}>
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    <div data-testid="national-map" className={compact ? "grid gap-4" : "grid gap-4 xl:grid-cols-4"}>
+      <div className={compact ? "" : "xl:col-span-3"}>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className={compact ? "w-full" : "min-w-64 flex-1"}>
             <AdminSearch
               query={query}
@@ -542,152 +421,18 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             type="button"
             data-testid="reset-map"
             onClick={resetMap}
-            className="rounded-lg border border-border-warm bg-surface px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:bg-surface-inset"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
           >
             Reset map
           </button>
         </div>
 
-        {/* Interactive GIS Choropleth + Timeline + Pilot Fly-To Toolbar (workspace mode) */}
-        {!compact && (
-          <div
-            data-testid="map-gis-toolbar"
-            className="bd-card space-y-3 rounded-xl p-3.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Thematic map overlay">
-                {CHOROPLETH_OPTIONS.map((opt) => {
-                  const disabled =
-                    opt.id !== "boundaries" &&
-                    ((opt.id === "alerts" && !alerts) || (opt.id !== "alerts" && !hasThematicData));
-                  const active = metricId === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      disabled={disabled}
-                      data-testid={`choropleth-btn-${opt.id}`}
-                      aria-pressed={active}
-                      onClick={() => {
-                        setMetricId(opt.id);
-                        if (!opt.supportsTimeline) setPlaying(false);
-                        if (urlState.viewMode === "3d" && opt.id !== "boundaries") {
-                          setViewMode("2d");
-                        }
-                      }}
-                      className={`rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-all duration-150 ${
-                        active
-                          ? "bg-brand-800 text-surface-raised"
-                          : disabled
-                            ? "cursor-not-allowed bg-surface-inset/50 text-ink-subtle/60"
-                            : "border border-border-warm bg-canvas text-ink hover:border-brand-600/50 hover:bg-brand-50"
-                      }`}
-                    >
-                      {opt.shortLabel}
-                    </button>
-                  );
-                })}
-              </div>
-              <DataNatureBadge nature={activeMetricOption.dataNature} />
-            </div>
-
-            {/* 12-Year Crop-Year Timeline Scrubber when a temporal choropleth is active */}
-            {activeMetricOption.supportsTimeline && timeline && timeline.years.length > 0 && activeYearData && (
-              <div
-                data-testid="map-timeline-scrubber"
-                className="flex flex-wrap items-center gap-3 rounded-lg border border-border-subtle bg-canvas px-3 py-2"
-              >
-                <button
-                  type="button"
-                  data-testid="map-timeline-play"
-                  onClick={() => setPlaying((p) => !p)}
-                  className="rounded-md bg-brand-800 px-3 py-1 text-xs font-semibold text-surface-raised transition-colors hover:bg-brand-700"
-                >
-                  {playing ? "Pause" : "Play 12 yr"}
-                </button>
-                <div className="flex min-w-44 flex-1 items-center gap-2.5">
-                  <span className="font-mono text-xs font-semibold text-brand-900">
-                    {activeYearData.period_label}
-                  </span>
-                  <input
-                    type="range"
-                    aria-label="Crop year timeline"
-                    min={0}
-                    max={timeline.years.length - 1}
-                    value={yearIndex}
-                    onChange={(e) => {
-                      setPlaying(false);
-                      setYearIndex(Number(e.target.value));
-                    }}
-                    className="h-1.5 flex-1 accent-brand-800"
-                  />
-                </div>
-                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-muted">
-                  <span>
-                    National:{" "}
-                    <strong className="text-ink">
-                      {(activeYearData.national_production_mt / 1_000_000).toFixed(2)} Mt
-                    </strong>
-                  </span>
-                  <span>
-                    Yield:{" "}
-                    <strong className="text-ink">
-                      {activeYearData.national_weighted_yield_t_ha?.toFixed(2) ?? "NULL"} t/ha
-                    </strong>
-                  </span>
-                  <span>{activeYearData.districts_reporting}/64 districts</span>
-                </div>
-              </div>
-            )}
-
-            {/* Quick Fly-To Pilot Presets */}
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-xs">
-              <span className="mr-1 font-medium text-ink-muted">Quick fly-to:</span>
-              {PILOT_PRESETS.map((preset) => {
-                const isSelected =
-                  (preset.code === null && !selected) || (preset.code !== null && selected?.code === preset.code);
-                return (
-                  <button
-                    key={preset.id}
-                    type="button"
-                    data-testid={`flyto-${preset.id}`}
-                    onClick={() => {
-                      if (preset.code === null) {
-                        selectNational({ fit: true });
-                      } else {
-                        void selectCode(preset.code, {
-                          fit: true,
-                          viewMode: preset.prefer3d ? "3d" : undefined,
-                        });
-                      }
-                    }}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                      isSelected
-                        ? "border-brand-700 bg-brand-50 text-brand-900"
-                        : "border-border-warm bg-surface text-ink hover:bg-surface-inset"
-                    }`}
-                    title={preset.region}
-                  >
-                    {preset.label}
-                    <span className="ml-1 text-ink-subtle">· {preset.region}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {loadError && (
-          <ErrorNotice
-            failure={{ ok: false, kind: "http", status: null, code: "map_error", message: loadError, requestId: null }}
-            what="the national map"
-          />
-        )}
+        {loadError && <ErrorNotice failure={{ ok: false, kind: "http", status: null, code: "map_error", message: loadError, requestId: null }} what="the national map" />}
         {tileError && (
           <div
             role="alert"
             data-testid="map-fallback-alert"
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-300 bg-red-50/90 p-3 text-sm text-red-900"
+            className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900"
           >
             <div>
               <p className="font-medium">
@@ -708,7 +453,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
                     setTileError(null);
                     setViewMode("2d");
                   }}
-                  className="rounded-md bg-brand-800 px-3 py-1.5 text-xs font-medium text-surface-raised hover:bg-brand-700"
+                  className="rounded-md bg-brand-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700"
                 >
                   Return to 2D map
                 </button>
@@ -716,7 +461,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
               <button
                 type="button"
                 onClick={() => setTileError(null)}
-                className="rounded-md border border-red-300 bg-surface px-2.5 py-1.5 text-xs font-medium text-red-900 hover:bg-red-100"
+                className="rounded-md border border-red-300 bg-white px-2.5 py-1.5 text-xs font-medium text-red-900 hover:bg-red-100"
               >
                 Dismiss
               </button>
@@ -731,7 +476,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
           </EmptyNotice>
         )}
 
-        <div className={`relative ${compact ? "h-80" : "h-[62vh] min-h-96"}`} aria-busy={mapLoading}>
+        <div className={compact ? "h-80" : "h-[60vh] min-h-80"} aria-busy={mapLoading}>
           {mapLoading && available && (
             <p className="sr-only" aria-live="polite">
               Loading map
@@ -741,7 +486,6 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             engine={urlState.viewMode === "3d" ? "cesium" : "maplibre"}
             viewState={viewStateFromUrl(urlState)}
             layers={mapLayers}
-            choropleth={choropleth}
             selectedCode={selected?.code ?? urlState.selectedCode}
             hoveredCode={hovered?.code ?? null}
             fitBounds={fitBounds}
@@ -755,138 +499,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             onLoad={() => setMapLoading(false)}
             onError={setTileError}
           />
-
-          {/* Dynamic Choropleth Color Scale Legend HUD */}
-          {!compact && choropleth && (
-            <div
-              data-testid="map-choropleth-legend"
-              className="pointer-events-auto absolute left-3 top-3 z-10 max-w-60 rounded-lg border border-border-warm bg-surface/95 p-2.5 text-xs text-ink"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-ink">{choropleth.metricLabel}</span>
-                <span className="font-mono text-[10px] text-ink-muted">{choropleth.periodLabel}</span>
-              </div>
-              <ul className="mt-1.5 space-y-1">
-                {choropleth.stops.map((stop) => (
-                  <li key={stop.label} className="flex items-center gap-2 text-[11px] text-ink-muted">
-                    <span
-                      className="inline-block h-2.5 w-4 shrink-0 rounded-[2px] border border-ink/15"
-                      style={{ backgroundColor: stop.color }}
-                    />
-                    <span className="font-mono">{stop.label}</span>
-                  </li>
-                ))}
-                {choropleth.metricId !== "alerts" && (
-                  <li className="flex items-center gap-2 text-[11px] text-ink-subtle">
-                    <span
-                      className="inline-block h-2.5 w-4 shrink-0 rounded-[2px] border border-ink/15"
-                      style={{ backgroundColor: "#dcd6c7" }}
-                    />
-                    <span className="font-mono">NULL / No data</span>
-                  </li>
-                )}
-              </ul>
-            </div>
-          )}
-
-          {/* Live Floating Hover Inspector HUD */}
-          {!compact && hovered?.name && (
-            <div
-              data-testid="map-hover-hud"
-              className="pointer-events-none absolute bottom-3 left-3 z-10 rounded-lg border border-border-warm bg-surface/95 px-3 py-2 text-xs text-ink"
-            >
-              <p className="font-display text-sm font-semibold text-ink">{hovered.name}</p>
-              <p className="font-mono text-[11px] text-ink-muted">
-                {hovered.code}
-                {choropleth && (
-                  <>
-                    {" · "}
-                    <strong className="text-brand-800">
-                      {choropleth.formattedByCode[hovered.code] ??
-                        (choropleth.metricId === "alerts" ? "0 alerts" : "NULL")}
-                    </strong>
-                  </>
-                )}
-              </p>
-            </div>
-          )}
         </div>
-
-        {/* Side-by-Side District Comparison Card */}
-        {!compact && pinnedUnits.length > 0 && (
-          <section
-            data-testid="district-compare-panel"
-            aria-label="District comparison"
-            className="bd-card rounded-xl p-4"
-          >
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display text-base font-semibold text-ink">
-                  Side-by-side district comparison
-                  {activeYearData ? ` (${activeYearData.period_label})` : ""}
-                </h2>
-                <p className="text-xs text-ink-muted">
-                  {pinnedUnits.length === 1
-                    ? "Select a second district and click “+ Pin to compare” to compute side-by-side deltas."
-                    : "Comparing official Boro statistics, FAO-56 irrigation, SPEI-3 drought stress, and DSS-06 alerts."}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setPinnedUnits([])}
-                className="rounded-md border border-border-warm bg-surface-inset px-2.5 py-1 text-xs font-semibold text-ink hover:bg-canvas"
-              >
-                Clear comparison
-              </button>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-border-warm text-ink-muted">
-                    <th className="py-2 pr-3 font-semibold">Metric</th>
-                    {pinnedUnits.map((u) => (
-                      <th key={u.code} className="py-2 pr-3 font-semibold text-ink">
-                        {u.name_en} <span className="font-mono font-normal text-ink-muted">({u.code})</span>
-                      </th>
-                    ))}
-                    {pinnedUnits.length === 2 && <th className="py-2 font-semibold text-brand-800">Delta (B − A)</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border-subtle font-mono">
-                  {(
-                    [
-                      ["Boro yield (t/ha)", "yield_t_ha", (v: number) => v.toFixed(2)],
-                      ["Boro production (kt)", "production_kt", (v: number) => Math.round(v).toLocaleString()],
-                      ["Harvested area (kha)", "area_kha", (v: number) => v.toFixed(1)],
-                      ["Est. irrigation (Mm³)", "irrigation_mcm", (v: number) => Math.round(v).toLocaleString()],
-                      ["Min SPEI-3 drought", "min_spei3", (v: number) => v.toFixed(2)],
-                      ["Active DSS-06 alerts", "alertCount", (v: number) => String(v)],
-                    ] as const
-                  ).map(([label, key, fmt]) => {
-                    const a = districtMetricLookup.get(pinnedUnits[0]!.code)?.[key] ?? null;
-                    const b = pinnedUnits[1] ? (districtMetricLookup.get(pinnedUnits[1].code)?.[key] ?? null) : null;
-                    const delta = a !== null && b !== null ? b - a : null;
-                    return (
-                      <tr key={key}>
-                        <td className="py-2 pr-3 font-sans font-medium text-ink">{label}</td>
-                        <td className="py-2 pr-3 text-ink">{a !== null ? fmt(a) : "NULL"}</td>
-                        {pinnedUnits.length === 2 && (
-                          <>
-                            <td className="py-2 pr-3 text-ink">{b !== null ? fmt(b) : "NULL"}</td>
-                            <td className="py-2 font-semibold text-brand-800">
-                              {delta !== null ? `${delta >= 0 ? "+" : ""}${fmt(delta)}` : "—"}
-                            </td>
-                          </>
-                        )}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
         {urlState.viewMode === "3d" ? (
           <TerrainNotice
             terrain={terrain}
@@ -894,12 +507,11 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             onExaggeration={setVerticalExaggeration}
           />
         ) : null}
-        <p className="text-xs text-ink-muted" data-testid="map-attribution">
+        <p className="mt-2 text-xs text-slate-600" data-testid="map-attribution">
           {metadata?.attribution ?? admin?.attribution ?? "No basemap is configured. Administrative boundaries are shown on a neutral background."}
           {metadata && !metadata.government_certified
             ? " Boundaries are not government-certified."
             : ""}
-          {choropleth ? ` Overlay: ${choropleth.sourceNote}.` : ""}
           {mapLayers
             .filter(
               (layer) => layer.visible && layer.attribution && layer.id !== "admin-boundaries",
@@ -932,10 +544,10 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             />
           )}
           <section aria-labelledby="district-list-heading">
-            <h2 id="district-list-heading" className="mb-2 text-sm font-semibold text-ink">
+            <h2 id="district-list-heading" className="mb-2 text-sm font-semibold text-slate-900">
               Districts ({districts.length})
             </h2>
-            <p className="mb-2 text-xs text-ink-muted">
+            <p className="mb-2 text-xs text-slate-600">
               Selecting from this list is equivalent to selecting on the map.
             </p>
             <AdminPicker
@@ -951,11 +563,9 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             metadata={metadata}
             onClose={() => void selectCode(null)}
             onSelectChild={(code) => void selectCode(code)}
-            isPinnedForCompare={Boolean(selected && pinnedUnits.some((u) => u.code === selected.code))}
-            onToggleCompare={toggleCompare}
           />
           {!selected && (
-            <p className="text-sm text-ink-muted">Select a district from the list, search, or the map.</p>
+            <p className="text-sm text-slate-600">Select a district from the list, search, or the map.</p>
           )}
         </div>
       )}

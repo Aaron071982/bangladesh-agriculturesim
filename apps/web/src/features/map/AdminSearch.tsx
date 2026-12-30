@@ -91,7 +91,7 @@ export function AdminSearch({
             setDismissed(true);
           }
         }}
-        className="w-full rounded-md border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900"
+        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
       />
       {loading && (
         <p className="mt-1 text-xs text-slate-600" aria-live="polite">
@@ -102,7 +102,7 @@ export function AdminSearch({
         <p
           id={LIST_ID}
           role="status"
-          className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-surface px-3 py-2 text-sm text-slate-600 shadow-lg"
+          className="absolute z-20 mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 shadow-lg"
         >
           No matching administrative units.
         </p>
@@ -112,7 +112,7 @@ export function AdminSearch({
           id={LIST_ID}
           role="listbox"
           aria-label="Administrative search results"
-          className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-slate-200 bg-surface shadow-lg"
+          className="absolute z-20 mt-1 max-h-64 w-full overflow-auto rounded-md border border-slate-200 bg-white shadow-lg"
         >
           {hits.map((hit, index) => (
             <li key={`${hit.code}-${hit.matched_on}`} role="presentation">

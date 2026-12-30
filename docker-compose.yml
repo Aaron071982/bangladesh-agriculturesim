@@ -30,7 +30,6 @@ x-api-env: &api-env
 services:
   db:
     image: ${POSTGIS_IMAGE:-imresamu/postgis:16-3.5}
-    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -52,8 +51,7 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    restart: unless-stopped
-    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
@@ -64,7 +62,6 @@ services:
 
   minio:
     image: ${MINIO_IMAGE:?}
-    restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
@@ -110,22 +107,22 @@ services:
 
   api:
     image: bdtwin-api:dev
-    restart: unless-stopped
     command:
       - uvicorn
       - app.main:create_app
       - --factory
       - --host=0.0.0.0
       - --port=8000
-      - --workers=${API_WORKERS:-1}
+      - --reload
+      - --reload-dir=/app/app
     environment:
       <<: *api-env
       # Least-privilege runtime connection: SELECT-only role (SEC-06).
       DATABASE_URL: postgresql+psycopg://${POSTGRES_API_USER:-bdtwin_api_user}:${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
       # Operator CLI write commands use the DML-only ingest role (no DDL, no DELETE).
       INGEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_INGEST_USER:-bdtwin_ingest_user}:${POSTGRES_INGEST_PASSWORD:?Run 'make env' or set POSTGRES_INGEST_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
-    expose:
-      - "8000"
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
       - ./services/api/app:/app/app
       - ./services/api/tests:/app/tests
@@ -153,65 +150,6 @@ services:
       timeout: 5s
       retries: 12
 
-  # Horizontal API replica #2 behind Nginx least_conn load balancer
-  api-2:
-    image: bdtwin-api:dev
-    restart: unless-stopped
-    command:
-      - uvicorn
-      - app.main:create_app
-      - --factory
-      - --host=0.0.0.0
-      - --port=8000
-      - --workers=${API_WORKERS:-1}
-    environment:
-      <<: *api-env
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_API_USER:-bdtwin_api_user}:${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
-      INGEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_INGEST_USER:-bdtwin_ingest_user}:${POSTGRES_INGEST_PASSWORD:?Run 'make env' or set POSTGRES_INGEST_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
-    expose:
-      - "8000"
-    volumes:
-      - ./services/api/app:/app/app
-      - ./services/api/pyproject.toml:/app/pyproject.toml:ro
-      - ${HOST_DATA_ROOT:-./data}:/data
-      - ${HOST_DATA_ROOT:-./data}/raw:/data/raw:ro
-      - ${HOST_DATA_ROOT:-./data}/manifests:/data/manifests:ro
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-      redis:
-        condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
-    healthcheck:
-      test:
-        - CMD
-        - python
-        - -c
-        - "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/api/v1/health/live').status==200 else 1)"
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
-  # Nginx least_conn load balancer + tile micro-cache + gzip compression on 127.0.0.1:8000
-  lb:
-    image: nginx:1.27-alpine
-    restart: unless-stopped
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
-    volumes:
-      - ./infra/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
-    depends_on:
-      api:
-        condition: service_healthy
-      api-2:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8000/api/v1/health/live || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
   worker:
     image: bdtwin-api:dev
     command: ["bdtwin", "run-worker"]
@@ -235,7 +173,7 @@ services:
       dockerfile: ../../infra/docker/web.Dockerfile
       target: dev
     environment:
-      API_INTERNAL_URL: http://lb:8000
+      API_INTERNAL_URL: http://api:8000
       INTERNAL_ACCESS_TOKEN: ${INTERNAL_ACCESS_TOKEN:-}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
@@ -244,7 +182,7 @@ services:
       - ./apps/web/src:/app/src
       - ./apps/web/public:/app/public
     depends_on:
-      lb:
+      api:
         condition: service_healthy
     healthcheck:
       test:
@@ -269,13 +207,13 @@ services:
       target: prod
     image: bdtwin-web:prod
     environment:
-      API_INTERNAL_URL: http://lb:8000
+      API_INTERNAL_URL: http://api:8000
       INTERNAL_ACCESS_TOKEN: ${INTERNAL_ACCESS_TOKEN:-}
       NEXT_TELEMETRY_DISABLED: "1"
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
-      lb:
+      api:
         condition: service_healthy
     healthcheck:
       test:

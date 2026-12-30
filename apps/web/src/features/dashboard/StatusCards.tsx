@@ -17,7 +17,6 @@ export function SystemStatusCard({ result }: { result: ApiResult<{ data: Readine
   return (
     <Card
       title="Platform status"
-      className="bd-card-interactive"
       badge={
         result.ok ? (
           <StatusBadge tone={result.data.data.status === "ready" ? "ok" : "error"}>
@@ -29,10 +28,10 @@ export function SystemStatusCard({ result }: { result: ApiResult<{ data: Readine
       }
     >
       {result.ok ? (
-        <ul className="space-y-1.5 text-sm">
+        <ul className="space-y-1 text-sm">
           {result.data.data.checks.map((c) => (
             <li key={c.name} className="flex items-center justify-between gap-2">
-              <span className="capitalize text-ink-muted">{c.name.replace("_", " ")}</span>
+              <span className="capitalize text-slate-700">{c.name.replace("_", " ")}</span>
               <StatusBadge tone={c.status === "ok" ? "ok" : c.status === "error" ? "error" : "neutral"}>
                 {c.status.replace("_", " ")}
               </StatusBadge>
@@ -42,8 +41,8 @@ export function SystemStatusCard({ result }: { result: ApiResult<{ data: Readine
       ) : (
         <ErrorNotice failure={result} what="platform status" />
       )}
-      <Link href="/system" className="mt-3.5 inline-block text-xs font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900">
-        Service details →
+      <Link href="/system" className="mt-3 inline-block text-sm text-brand-700 underline">
+        Service details
       </Link>
     </Card>
   );
@@ -66,18 +65,18 @@ export function GeographyCard({ result }: { result: ApiResult<{ data: AdminSumma
   }
   const { boundary_version: bv, counts } = result.data.data;
   return (
-    <Card title="Administrative geography" className="bd-card-interactive" badge={bv.is_demo ? <DemoBadge /> : undefined}>
-      <dl className="grid grid-cols-3 gap-2.5 text-center">
+    <Card title="Administrative geography" badge={bv.is_demo ? <DemoBadge /> : undefined}>
+      <dl className="grid grid-cols-3 gap-2 text-center">
         {counts.map((c) => (
-          <div key={c.level} className="rounded-lg border border-border-subtle bg-canvas p-2.5">
-            <dt className="text-[11px] font-medium text-ink-muted">{LEVEL_LABELS[c.level]}</dt>
-            <dd className="mt-0.5 font-mono text-xl font-semibold text-brand-900">{c.count}</dd>
+          <div key={c.level} className="rounded-md bg-slate-50 p-2">
+            <dt className="text-xs text-slate-600">{LEVEL_LABELS[c.level]}</dt>
+            <dd className="text-xl font-semibold tabular-nums">{c.count}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-xs text-ink-muted">
-        Record counts in boundary version <strong className="text-ink">{bv.name}</strong> (dataset{" "}
-        <Link className="font-medium text-brand-700 underline underline-offset-2" href={`/datasets/${bv.dataset_slug}`}>
+      <p className="mt-3 text-xs text-slate-600">
+        Record counts in boundary version <strong>{bv.name}</strong> (dataset{" "}
+        <Link className="underline" href={`/datasets/${bv.dataset_slug}`}>
           {bv.dataset_slug}
         </Link>
         ).
@@ -109,16 +108,16 @@ export function CatalogCard({ result }: { result: ApiResult<Page<DatasetSummary>
   for (const d of items) byStatus.set(d.ingestion_status, (byStatus.get(d.ingestion_status) ?? 0) + 1);
   const demo = items.filter((d) => d.is_demo).length;
   return (
-    <Card title="Dataset catalog" className="bd-card-interactive">
-      <p className="text-sm text-ink-muted">
-        <span className="font-mono text-xl font-semibold text-brand-900">{result.data.meta.total}</span>{" "}
-        catalogued dataset{result.data.meta.total === 1 ? "" : "s"}
+    <Card title="Dataset catalog">
+      <p className="text-sm text-slate-700">
+        <span className="text-xl font-semibold tabular-nums">{result.data.meta.total}</span> catalogued
+        dataset{result.data.meta.total === 1 ? "" : "s"}
         {demo > 0 && ` (${demo} synthetic DEMO)`}
       </p>
       {items.length === 0 ? (
         <EmptyNotice>No datasets are registered yet.</EmptyNotice>
       ) : (
-        <ul className="mt-2.5 flex flex-wrap gap-2 text-sm">
+        <ul className="mt-2 flex flex-wrap gap-2 text-sm">
           {INGESTION_ORDER.filter((s) => byStatus.has(s)).map((s) => (
             <li key={s}>
               <StatusBadge tone={s === "ingested" ? "ok" : s === "failed" ? "error" : "neutral"}>
@@ -128,8 +127,8 @@ export function CatalogCard({ result }: { result: ApiResult<Page<DatasetSummary>
           ))}
         </ul>
       )}
-      <Link href="/datasets" className="mt-3.5 inline-block text-xs font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900">
-        Browse catalog and provenance →
+      <Link href="/datasets" className="mt-3 inline-block text-sm text-brand-700 underline">
+        Browse catalog and provenance
       </Link>
     </Card>
   );

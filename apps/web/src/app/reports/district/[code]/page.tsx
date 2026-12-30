@@ -52,7 +52,7 @@ export default async function DistrictReportPage({
         </ul>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-base font-semibold text-slate-900">
             Latest Rice Statistics ({r.latest_crop_year ?? "n/a"})
@@ -86,7 +86,7 @@ export default async function DistrictReportPage({
       </section>
 
       {r.climate_summary && (
-        <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">
               Agroclimatic Summary ({r.climate_summary.period_start} to {r.climate_summary.period_end})
@@ -119,7 +119,7 @@ export default async function DistrictReportPage({
       )}
 
       {forwardYield.length > 0 && (
-        <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+        <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-base font-semibold text-slate-900">
               Boro Yield Near-Term Forecasts (2024-25 to 2026-27)
@@ -155,7 +155,7 @@ export default async function DistrictReportPage({
         </section>
       )}
 
-      <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-base font-semibold text-slate-900">
           Boro Rice 12-Year Observed Record (BRRI/BBS)
         </h2>
@@ -181,7 +181,7 @@ export default async function DistrictReportPage({
         </table>
       </section>
 
-      <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-base font-semibold text-slate-900">
           Citations, Licences &amp; Dataset Checksums
         </h2>

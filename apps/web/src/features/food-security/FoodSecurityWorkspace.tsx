@@ -193,7 +193,7 @@ export function FoodSecurityWorkspace({ summary }: Props) {
 
       {summary.items.length > 0 && (
         <>
-          <div className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
             <label htmlFor="fbs-item" className="block text-xs font-semibold text-slate-700">
               Select staple food balance group
             </label>
@@ -201,7 +201,7 @@ export function FoodSecurityWorkspace({ summary }: Props) {
               id="fbs-item"
               value={selectedItem}
               onChange={(e) => setSelectedItem(e.target.value)}
-              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
+              className="mt-1 w-full max-w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 sm:w-auto"
             >
               {summary.items.map((it) => (
                 <option key={it.item_code} value={it.item_code}>
@@ -238,7 +238,7 @@ export function FoodSecurityWorkspace({ summary }: Props) {
             </div>
           </div>
 
-          <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
+          <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
             <h2 className="text-base font-semibold text-slate-900">
               Latest national staple balance table ({summary.latest_year})
             </h2>

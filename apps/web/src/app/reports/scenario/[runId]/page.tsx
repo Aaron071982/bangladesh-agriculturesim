@@ -25,7 +25,7 @@ export default async function ScenarioBriefReportPage({
   return (
     <article
       data-testid="scenario-policy-brief"
-      className="mx-auto max-w-4xl space-y-6 rounded-lg border border-slate-200 bg-surface p-6 shadow-sm print:border-0 print:p-0 print:shadow-none"
+      className="mx-auto max-w-4xl space-y-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm print:border-0 print:p-0 print:shadow-none"
     >
       <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-4">
         <Link href="/scenarios" className="text-xs font-semibold text-brand-700 underline">

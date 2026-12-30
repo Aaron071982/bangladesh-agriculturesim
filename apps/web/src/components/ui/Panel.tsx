@@ -14,14 +14,10 @@ export function PageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-border-warm pb-4">
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-[1.85rem]">
-          {title}
-        </h1>
-        {description && (
-          <p className="mt-1.5 max-w-3xl text-sm leading-relaxed text-ink-muted">{description}</p>
-        )}
+        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        {description && <p className="mt-1 max-w-3xl text-slate-600">{description}</p>}
       </div>
       {actions}
     </div>
@@ -45,10 +41,10 @@ export function Card({
   return (
     <section
       aria-label={title}
-      className={`bd-card rounded-xl p-5 ${className}`}
+      className={`rounded-lg border border-slate-200 bg-white p-4 shadow-sm ${className}`}
     >
-      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-        <H className="font-display text-[17px] font-semibold text-ink">{title}</H>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <H className="text-base font-semibold text-slate-900">{title}</H>
         {badge}
       </div>
       {children}
@@ -76,16 +72,16 @@ export function PlaceholderPanel({
     <Card title={title} badge={<PlaceholderBadge />} className={className}>
       <div
         data-testid="placeholder-panel"
-        className="rounded-lg border border-dashed border-border-warm bg-canvas p-4 text-sm text-ink-muted"
+        className="rounded-md border-2 border-dashed border-slate-300 bg-slate-50 p-4 text-sm text-slate-700"
       >
         <p>{description}</p>
-        <p className="mt-2 font-medium text-ink">Planned for {plannedPhase}. Requires:</p>
+        <p className="mt-2 font-medium">Planned for {plannedPhase}. Requires:</p>
         <ul className="mt-1 list-disc pl-5">
           {requires.map((r) => (
             <li key={r}>{r}</li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-ink-subtle">No data is displayed in this panel.</p>
+        <p className="mt-2 text-xs text-slate-600">No data is displayed in this panel.</p>
       </div>
     </Card>
   );
@@ -93,10 +89,10 @@ export function PlaceholderPanel({
 
 export function ErrorNotice({ failure, what }: { failure: ApiFailure; what: string }) {
   return (
-    <div role="alert" className="rounded-lg border border-red-300 bg-red-50/90 p-3.5 text-sm text-red-900">
+    <div role="alert" className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900">
       <p className="font-semibold">Could not load {what}.</p>
       <p className="mt-1">{failure.message}</p>
-      <p className="mt-1 font-mono text-xs text-red-800">
+      <p className="mt-1 text-xs text-red-800">
         Code: {failure.code}
         {failure.status !== null && ` · HTTP ${failure.status}`}
         {failure.requestId && ` · Request ID ${failure.requestId}`}
@@ -107,7 +103,7 @@ export function ErrorNotice({ failure, what }: { failure: ApiFailure; what: stri
 
 export function EmptyNotice({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-lg border border-border-warm bg-surface-inset/70 p-3.5 text-sm text-ink-muted">
+    <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
       {children}
     </div>
   );

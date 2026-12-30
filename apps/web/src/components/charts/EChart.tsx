@@ -54,31 +54,21 @@ export function ProvenanceChart({
   }, []);
 
   useEffect(() => {
-    const styledOption: echarts.EChartsCoreOption = {
-      backgroundColor: "transparent",
-      animationDuration: 520,
-      animationEasing: "cubicOut",
-      textStyle: {
-        fontFamily: "var(--font-ui), Plus Jakarta Sans, sans-serif",
-        color: "#16211b",
-      },
-      ...option,
-    };
-    chartRef.current?.setOption(styledOption, { notMerge: true });
+    chartRef.current?.setOption(option, { notMerge: true });
   }, [option]);
 
   return (
     <section
       data-testid={testId}
-      className="bd-card flex flex-col rounded-xl p-5"
+      className="flex flex-col rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
     >
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-base font-semibold text-ink">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>}
+          <h3 className="text-sm font-semibold text-slate-900">{title}</h3>
+          {subtitle && <p className="text-xs text-slate-600">{subtitle}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="rounded-md bg-surface-inset px-2 py-0.5 font-mono text-[11px] font-medium text-ink ring-1 ring-inset ring-border-warm">
+          <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-medium text-slate-800 ring-1 ring-inset ring-slate-300">
             Unit: {unit}
           </span>
           {natures.map((n) => (
@@ -94,11 +84,11 @@ export function ProvenanceChart({
         className={`w-full ${heightClass}`}
       />
 
-      <footer className="mt-3 border-t border-border-subtle pt-2.5 text-[11px] text-ink-muted">
+      <footer className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
         <p>
-          <span className="font-semibold text-ink">Source:</span> {citation}
+          <span className="font-semibold text-slate-700">Source:</span> {citation}
         </p>
-        {note && <p className="mt-0.5 text-gold-800">{note}</p>}
+        {note && <p className="mt-0.5 text-amber-800">{note}</p>}
       </footer>
     </section>
   );
