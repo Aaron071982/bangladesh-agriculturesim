@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DistrictDrawer } from "@/features/map/DistrictDrawer";
+import { buildChoroplethSpec, NULL_FILL_COLOR } from "@/features/map/choropleth";
 import { MAP_ENGINES } from "@/features/map/engines";
 import { MapViewport } from "@/features/map/MapViewport";
 import { NationalMap } from "@/features/map/NationalMap";
@@ -605,5 +606,182 @@ describe("national map", () => {
       const href = String(replace.mock.calls.at(-1)?.[0] ?? "");
       expect(href).not.toMatch(/mode=3d/);
     });
+  });
+
+  it("activates thematic choropleths, timeline scrubber, and pin-to-compare", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.endsWith("/spatial/layers")) return jsonResponse({ data: [layer], meta });
+        if (url.includes("/spatial/layers/admin-boundaries/metadata")) return jsonResponse({ data: layerMeta, meta });
+        if (url.includes("/admin-units?") && url.includes("level=district")) {
+          return jsonResponse({ data: [district], meta: { ...meta, total: 1, limit: 500, offset: 0 } });
+        }
+        if (url.includes("/admin-units/DEMO-A1/children")) {
+          return jsonResponse({ data: [child], meta: { ...meta, total: 1, limit: 500, offset: 0 } });
+        }
+        if (url.includes("/admin-units/DEMO-A1")) return jsonResponse({ data: district, meta });
+        if (url.includes("/spatial/terrain/status")) {
+          return jsonResponse({
+            data: {
+              slug: "terrain",
+              surface: "ellipsoid",
+              available: false,
+              is_preview: false,
+              provider_url: null,
+              version: null,
+              vertical_datum: null,
+              resolution: null,
+              coverage: null,
+              attribution: null,
+              limitations: null,
+              quality_status: null,
+              publication_status: null,
+              scientific_limitations: "Not flood depth.",
+            },
+            meta,
+          });
+        }
+        if (url.includes("/analytics/timeline")) {
+          return jsonResponse({
+            data: {
+              crop_code: "rice_boro",
+              crop_name_en: "Boro rice",
+              data_nature: "observed",
+              notes: [],
+              years: [
+                {
+                  period_label: "2022-23",
+                  national_area_ha: 4_800_000,
+                  national_production_mt: 20_500_000,
+                  national_weighted_yield_t_ha: 4.27,
+                  national_irrigation_mcm: 19_000,
+                  districts_reporting: 64,
+                  top_districts: [
+                    {
+                      admin_code: "DEMO-A1",
+                      admin_name_en: "DEMO District A1",
+                      admin_name_bn: null,
+                      yield_t_ha: 4.45,
+                      area_ha: 120_000,
+                      production_mt: 534_000,
+                      irrigation_volume_mcm: 410,
+                      min_spei3: -0.8,
+                      max_temp_c: 36.2,
+                      peak_flooded_cropland_ha: 1200,
+                    },
+                  ],
+                },
+              ],
+            },
+            meta,
+          });
+        }
+        if (url.includes("/analytics/alerts")) {
+          return jsonResponse({
+            data: {
+              generated_at: "2026-01-01T00:00:00Z",
+              total_alerts: 1,
+              critical_count: 0,
+              warning_count: 1,
+              advisory_count: 0,
+              by_category: { drought: 1 },
+              alerts: [
+                {
+                  alert_id: "a1",
+                  category: "drought",
+                  severity: "warning",
+                  admin_code: "DEMO-A1",
+                  admin_name_en: "DEMO District A1",
+                  admin_name_bn: null,
+                  period_label: "2022-23",
+                  metric_label: "SPEI-3",
+                  observed_value: -1.3,
+                  threshold_value: -1.0,
+                  unit: "index",
+                  data_nature: "estimated",
+                  dataset_slug: "nasa-power",
+                  summary: "Moderate drought stress",
+                },
+              ],
+              unmonitored_domains: [],
+              disclaimer: "Automated screening.",
+            },
+            meta,
+          });
+        }
+        return new Response("not found", { status: 404 });
+      }),
+    );
+
+    const user = userEvent.setup();
+    render(<NationalMap variant="workspace" />);
+    const yieldBtn = await screen.findByTestId("choropleth-btn-yield");
+    await waitFor(() => expect(yieldBtn).not.toBeDisabled());
+    await user.click(yieldBtn);
+    expect(await screen.findByTestId("map-timeline-scrubber")).toHaveTextContent("2022-23");
+    expect(screen.getByTestId("map-choropleth-legend")).toHaveTextContent("Boro rice yield");
+
+    // Pin a district to compare
+    await user.click(await screen.findByRole("option", { name: /DEMO District A1/ }));
+    await user.click(await screen.findByTestId("pin-compare-button"));
+    expect(await screen.findByTestId("district-compare-panel")).toHaveTextContent("DEMO District A1");
+  });
+});
+
+describe("choropleth classification", () => {
+  it("preserves NULL observations as neutral stone without fabricating values", () => {
+    const spec = buildChoroplethSpec(
+      "yield",
+      {
+        crop_code: "rice_boro",
+        crop_name_en: "Boro rice",
+        data_nature: "observed",
+        notes: [],
+        years: [
+          {
+            period_label: "2023-24",
+            national_area_ha: 100,
+            national_production_mt: 400,
+            national_weighted_yield_t_ha: 4.0,
+            national_irrigation_mcm: null,
+            districts_reporting: 1,
+            top_districts: [
+              {
+                admin_code: "BD1",
+                admin_name_en: "Known",
+                admin_name_bn: null,
+                yield_t_ha: 4.85,
+                area_ha: 100,
+                production_mt: 485,
+                irrigation_volume_mcm: null,
+                min_spei3: null,
+                max_temp_c: null,
+                peak_flooded_cropland_ha: null,
+              },
+              {
+                admin_code: "BD2",
+                admin_name_en: "Missing",
+                admin_name_bn: null,
+                yield_t_ha: null,
+                area_ha: null,
+                production_mt: null,
+                irrigation_volume_mcm: null,
+                min_spei3: null,
+                max_temp_c: null,
+                peak_flooded_cropland_ha: null,
+              },
+            ],
+          },
+        ],
+      },
+      0,
+      null,
+    );
+    expect(spec).not.toBeNull();
+    expect(spec?.colorByCode.BD2).toBe(NULL_FILL_COLOR);
+    expect(spec?.formattedByCode.BD2).toBe("NULL");
+    expect(spec?.formattedByCode.BD1).toBe("4.85 t/ha");
   });
 });

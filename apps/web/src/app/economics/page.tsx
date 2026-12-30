@@ -32,7 +32,7 @@ export default async function EconomicsPage() {
       ) : (
         <Suspense
           fallback={
-            <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600">
+            <div className="rounded-lg border border-slate-200 bg-surface p-6 text-sm text-slate-600">
               Loading economics &amp; finance workspace…
             </div>
           }

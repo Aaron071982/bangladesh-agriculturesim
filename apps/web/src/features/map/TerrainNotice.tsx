@@ -46,7 +46,7 @@ export function TerrainNotice({
           <select
             id="terrain-exaggeration"
             data-testid="terrain-exaggeration"
-            className="rounded border border-slate-300 bg-white px-2 py-1"
+            className="rounded border border-slate-300 bg-surface px-2 py-1"
             value={exaggeration}
             onChange={(event) => onExaggeration(event.target.value === "2" ? 2 : 1)}
           >

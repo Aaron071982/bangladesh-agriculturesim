@@ -324,7 +324,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
         <form
           onSubmit={(e) => void handleRunScenario(e)}
           data-testid="scenario-builder-form"
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:col-span-5"
+          className="space-y-4 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm xl:col-span-5"
         >
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -367,7 +367,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
               <select
                 value={adminCode}
                 onChange={(e) => setAdminCode(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+                className="mt-1 w-full rounded border border-slate-300 bg-surface px-2 py-1.5 text-xs text-slate-900"
               >
                 <option value="NATIONAL">National (all 64 districts)</option>
                 {districts.map((d) => {
@@ -386,7 +386,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
               <select
                 value={cropCode}
                 onChange={(e) => setCropCode(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+                className="mt-1 w-full rounded border border-slate-300 bg-surface px-2 py-1.5 text-xs text-slate-900"
               >
                 {crops.map((c) => (
                   <option key={c.code} value={c.code}>
@@ -401,7 +401,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
               <select
                 value={targetPeriod}
                 onChange={(e) => setTargetPeriod(e.target.value)}
-                className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
+                className="mt-1 w-full rounded border border-slate-300 bg-surface px-2 py-1.5 text-xs text-slate-900"
               >
                 {TARGET_PERIODS.map((tp) => (
                   <option key={tp.value} value={tp.value}>
@@ -591,7 +591,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
         {/* Right: Baseline vs Scenario Results (SIM-05, DSS-07) */}
         <div className="space-y-4 xl:col-span-7">
           {!activeRun ? (
-            <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
+            <div className="rounded-lg border border-dashed border-slate-300 bg-surface p-10 text-center text-sm text-slate-600">
               Configure parameters on the left and click{" "}
               <strong>Run deterministic policy simulation</strong> to compare baseline vs.
               hypothetical outcomes with 80%/95% uncertainty intervals.
@@ -599,7 +599,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
           ) : (
             <div data-testid="scenario-results-panel" className="space-y-4">
               {/* Run header + exports */}
-              <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <DataNatureBadge nature="scenario" />
@@ -680,7 +680,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                     ].map(({ label, out, fmt }) => (
                       <div
                         key={label}
-                        className="rounded-lg border border-slate-200 bg-white p-3 shadow-sm"
+                        className="rounded-lg border border-slate-200 bg-surface p-3 shadow-sm"
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-600">
                           {label}
@@ -733,7 +733,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                   </div>
 
                   {/* Full 10-Metric Uncertainty Table */}
-                  <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                  <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
                     <h3 className="text-sm font-semibold text-slate-900">
                       Complete baseline vs. scenario table (with 80% &amp; 95% intervals)
                     </h3>

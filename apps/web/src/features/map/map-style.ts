@@ -1,16 +1,16 @@
 /**
- * Neutral MapLibre style. No public OpenStreetMap raster tiles are referenced.
+ * Neutral MapLibre style in warm archival tones. No public OpenStreetMap raster tiles are referenced.
  * Administrative geometry arrives from versioned, audience-gated vector tiles.
  */
 export const NEUTRAL_MAP_STYLE = {
   version: 8 as const,
-  name: "bdtwin-neutral",
+  name: "bdtwin-archival",
   sources: {},
   layers: [
     {
       id: "background",
       type: "background" as const,
-      paint: { "background-color": "#e8eef4" },
+      paint: { "background-color": "#e5e1d6" },
     },
   ],
 };

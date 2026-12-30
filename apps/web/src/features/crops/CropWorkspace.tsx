@@ -457,7 +457,7 @@ export function CropWorkspace({
   return (
     <div className="space-y-6" data-testid="crop-workspace">
       {/* Pilot districts & controls bar */}
-      <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-semibold text-slate-900">{t("pilotDistricts")}</h2>
           {selectedDistrict !== "NATIONAL" && (
@@ -473,7 +473,7 @@ export function CropWorkspace({
                 href={`/api/v1/reports/district/${encodeURIComponent(selectedDistrict)}/markdown`}
                 download={`bdtwin-district-${selectedDistrict}.md`}
                 data-testid="export-md-link"
-                className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
+                className="rounded-md border border-slate-300 bg-surface px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50"
               >
                 {t("exportMarkdown")}
               </a>
@@ -521,7 +521,7 @@ export function CropWorkspace({
               aria-label={t("districtFilter")}
               value={selectedDistrict}
               onChange={(e) => setSelectedDistrict(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900"
             >
               <option value="NATIONAL">{t("nationalAll")}</option>
               {districts.map((d) => (
@@ -538,7 +538,7 @@ export function CropWorkspace({
               aria-label={t("cropSeason")}
               value={selectedCrop}
               onChange={(e) => setSelectedCrop(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900"
             >
               {crops.map((c) => (
                 <option key={c.code} value={c.code}>
@@ -555,7 +555,7 @@ export function CropWorkspace({
               aria-label={t("metricLabel")}
               value={metric}
               onChange={(e) => setMetric(e.target.value as MetricKey)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900"
             >
               <option value="yield_t_ha">{t("yieldMetric")}</option>
               <option value="production_mt">{t("productionMetric")}</option>
@@ -572,7 +572,7 @@ export function CropWorkspace({
                 setSelectedModelSlug(e.target.value);
                 setActiveCardSlug(e.target.value);
               }}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-surface px-2.5 py-1.5 text-sm text-slate-900"
             >
               {yieldModels.map((m) => (
                 <option key={m.slug} value={m.slug}>
@@ -590,7 +590,7 @@ export function CropWorkspace({
       {/* Latest national KPIs */}
       <div className="grid gap-4 md:grid-cols-3">
         {summary.national_totals_by_crop.map((row) => (
-          <div key={row.crop_code} className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+          <div key={row.crop_code} className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-slate-900">
                 {row.crop_name_en} ({row.period_label})
@@ -642,7 +642,7 @@ export function CropWorkspace({
             option={yieldForecastOption}
           />
         ) : (
-          <section className="flex flex-col justify-center rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-700 shadow-sm">
+          <section className="flex flex-col justify-center rounded-lg border border-slate-200 bg-surface p-6 text-sm text-slate-700 shadow-sm">
             <h3 className="text-base font-semibold text-slate-900">
               Select a district to inspect backtests, uncertainty bands &amp; climate
             </h3>
@@ -684,7 +684,7 @@ export function CropWorkspace({
       {/* Baseline vs ML Comparison Table (FCST-01..05) */}
       <section
         data-testid="model-comparison-table"
-        className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+        className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm"
       >
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -756,7 +756,7 @@ export function CropWorkspace({
       {activeModel && (
         <section
           data-testid="model-card-viewer"
-          className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+          className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -834,7 +834,7 @@ export function CropWorkspace({
       {summary.reconciliation.length > 0 && (
         <section
           data-testid="faostat-reconciliation"
-          className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm"
+          className="rounded-lg border border-slate-200 bg-surface p-4 shadow-sm"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>

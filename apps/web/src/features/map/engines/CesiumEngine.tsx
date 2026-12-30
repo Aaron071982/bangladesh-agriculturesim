@@ -674,7 +674,7 @@ export function CesiumEngine({
       <div ref={containerRef} className="h-full min-h-72 w-full" />
       {terrainState === "loading" ? (
         <p
-          className="absolute left-2 top-2 rounded bg-white/90 px-2 py-1 text-xs text-slate-800"
+          className="absolute left-2 top-2 rounded border border-border-warm bg-surface/95 px-2.5 py-1 text-xs text-ink"
           aria-live="polite"
         >
           Loading licensed terrain tiles…

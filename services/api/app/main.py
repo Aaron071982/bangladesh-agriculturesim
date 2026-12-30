@@ -7,6 +7,7 @@ from app.config import AppEnv, Settings, get_settings
 from app.errors import register_error_handlers
 from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
+from app.services.cache import ResponseCacheMiddleware
 
 DESCRIPTION = """
 REST API for the Bangladesh Agricultural Digital Twin (Phases 1-7: geospatial twin, crops,
@@ -50,6 +51,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ],
             expose_headers=["x-request-id"],
         )
+    app.add_middleware(ResponseCacheMiddleware, settings=settings)
     app.add_middleware(RequestContextMiddleware, settings=settings)
     app.include_router(api_v1)
     return app

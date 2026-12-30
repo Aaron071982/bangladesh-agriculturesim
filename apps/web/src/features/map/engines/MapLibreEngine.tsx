@@ -6,7 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 
 import { ADMIN_SOURCE_ID, ADMIN_SOURCE_LAYER, NEUTRAL_MAP_STYLE } from "../map-style";
-import { BANGLADESH_VIEW, type MapEngineProps, type MapSelection } from "../types";
+import { BANGLADESH_VIEW, type MapChoroplethSpec, type MapEngineProps, type MapSelection } from "../types";
 
 const FILL_LAYER = "admin-fill";
 const LINE_LAYER = "admin-line";
@@ -20,6 +20,34 @@ const BASEMAP_SUBLAYERS = [
   "basemap-roads",
   "basemap-boundaries",
 ] as const;
+
+const DEFAULT_FILL_COLOR: maplibregl.ExpressionSpecification = [
+  "match",
+  ["get", "level"],
+  "country",
+  "#cfe2d7",
+  "division",
+  "#9ec4b0",
+  "district",
+  "#e2ede6",
+  "upazila",
+  "#f4f0e6",
+  "#dcd6c7",
+];
+
+const DEFAULT_FILL_OPACITY: maplibregl.ExpressionSpecification = [
+  "match",
+  ["get", "level"],
+  "country",
+  0.35,
+  "division",
+  0.45,
+  "district",
+  0.62,
+  "upazila",
+  0.28,
+  0.5,
+];
 
 let pmtilesProtocolRegistered = false;
 function ensurePmtilesProtocol(): void {
@@ -78,9 +106,33 @@ function resizeMap(map: maplibregl.Map): void {
   }
 }
 
+function applyChoroplethPaint(map: maplibregl.Map, choropleth: MapChoroplethSpec | null | undefined): void {
+  if (!map.getLayer(FILL_LAYER)) return;
+  if (!choropleth) {
+    map.setPaintProperty(FILL_LAYER, "fill-color", DEFAULT_FILL_COLOR);
+    map.setPaintProperty(FILL_LAYER, "fill-opacity", DEFAULT_FILL_OPACITY);
+    return;
+  }
+  const entries = Object.entries(choropleth.colorByCode);
+  if (entries.length === 0) {
+    map.setPaintProperty(FILL_LAYER, "fill-color", "#e8e3d7");
+    map.setPaintProperty(FILL_LAYER, "fill-opacity", 0.72);
+    return;
+  }
+  const fallback = choropleth.metricId === "alerts" ? "#e8e3d7" : "#dcd6c7";
+  const expr: (string | string[])[] = ["match", ["get", "code"]];
+  for (const [code, color] of entries) {
+    expr.push(code, color);
+  }
+  expr.push(fallback);
+  map.setPaintProperty(FILL_LAYER, "fill-color", expr);
+  map.setPaintProperty(FILL_LAYER, "fill-opacity", 0.82);
+}
+
 export function MapLibreEngine({
   viewState,
   layers,
+  choropleth = null,
   selectedCode = null,
   hoveredCode = null,
   fitBounds = null,
@@ -93,12 +145,14 @@ export function MapLibreEngine({
 }: MapEngineProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const choroplethRef = useRef<MapChoroplethSpec | null | undefined>(choropleth);
   const handlersRef = useRef({ onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError });
   const initialView = useRef(viewState);
 
   useLayoutEffect(() => {
     handlersRef.current = { onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError };
-  }, [onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError]);
+    choroplethRef.current = choropleth;
+  }, [onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError, choropleth]);
 
   const adminLayer = layers.find((l) => l.id === "admin-boundaries" && l.visible);
   const overlayLayers = layers.filter((l) => l.id !== "admin-boundaries");
@@ -148,7 +202,6 @@ export function MapLibreEngine({
 
     map.on("load", () => {
       resizeMap(map);
-      // Layout can settle one frame after mount (grid / Suspense / engine swap).
       requestAnimationFrame(() => {
         resizeMap(map);
         handlersRef.current.onLoad?.();
@@ -221,32 +274,9 @@ export function MapLibreEngine({
           source: ADMIN_SOURCE_ID,
           "source-layer": ADMIN_SOURCE_LAYER,
           paint: {
-            "fill-color": [
-              "match",
-              ["get", "level"],
-              "country",
-              "#c7e4d7",
-              "division",
-              "#8fc9b0",
-              "district",
-              "#e8f4ef",
-              "upazila",
-              "#ffffff",
-              "#dbe4ee",
-            ],
-            "fill-opacity": [
-              "match",
-              ["get", "level"],
-              "country",
-              0.35,
-              "division",
-              0.45,
-              "district",
-              0.55,
-              "upazila",
-              0.25,
-              0.5,
-            ],
+            "fill-color": DEFAULT_FILL_COLOR,
+            "fill-opacity": DEFAULT_FILL_OPACITY,
+            "fill-color-transition": { duration: prefersReducedMotion() ? 0 : 280 },
           },
         });
         map.addLayer({
@@ -255,17 +285,17 @@ export function MapLibreEngine({
           source: ADMIN_SOURCE_ID,
           "source-layer": ADMIN_SOURCE_LAYER,
           paint: {
-            "line-color": "#00543e",
+            "line-color": "#103f2f",
             "line-width": [
               "match",
               ["get", "level"],
               "country",
               2.4,
               "division",
-              1.8,
+              1.7,
               "district",
-              1.2,
-              0.7,
+              1.1,
+              0.65,
             ],
           },
         });
@@ -275,7 +305,7 @@ export function MapLibreEngine({
           source: ADMIN_SOURCE_ID,
           "source-layer": ADMIN_SOURCE_LAYER,
           filter: ["==", ["get", "code"], ""],
-          paint: { "line-color": "#00805d", "line-width": 3 },
+          paint: { "line-color": "#996f22", "line-width": 3 },
         });
         map.addLayer({
           id: SELECTED_LAYER,
@@ -283,11 +313,12 @@ export function MapLibreEngine({
           source: ADMIN_SOURCE_ID,
           "source-layer": ADMIN_SOURCE_LAYER,
           filter: ["==", ["get", "code"], ""],
-          paint: { "fill-color": "#006a4e", "fill-opacity": 0.35 },
+          paint: { "fill-color": "#0b2d21", "fill-opacity": 0.28 },
         });
       } else if (existing.tiles?.[0] !== url) {
         existing.setTiles([url]);
       }
+      applyChoroplethPaint(map, choroplethRef.current);
       syncLayerOrder(map);
       resizeMap(map);
     };
@@ -295,6 +326,16 @@ export function MapLibreEngine({
     if (map.isStyleLoaded()) apply();
     else map.once("load", apply);
   }, [adminLayer]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (map.isStyleLoaded()) {
+      applyChoroplethPaint(map, choropleth);
+    } else {
+      map.once("load", () => applyChoroplethPaint(map, choropleth));
+    }
+  }, [choropleth]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -328,21 +369,21 @@ export function MapLibreEngine({
               type: "fill",
               source: sourceId,
               "source-layer": "earth",
-              paint: { "fill-color": "#f4f6f8", "fill-opacity": layer.opacity },
+              paint: { "fill-color": "#eee9dd", "fill-opacity": layer.opacity },
             });
             map.addLayer({
               id: "basemap-landuse",
               type: "fill",
               source: sourceId,
               "source-layer": "landuse",
-              paint: { "fill-color": "#e5efe6", "fill-opacity": layer.opacity * 0.6 },
+              paint: { "fill-color": "#dfe8de", "fill-opacity": layer.opacity * 0.6 },
             });
             map.addLayer({
               id: "basemap-water",
               type: "fill",
               source: sourceId,
               "source-layer": "water",
-              paint: { "fill-color": "#b9d7ee", "fill-opacity": layer.opacity * 0.9 },
+              paint: { "fill-color": "#b7cfd9", "fill-opacity": layer.opacity * 0.9 },
             });
             map.addLayer({
               id: "basemap-roads",
@@ -351,7 +392,7 @@ export function MapLibreEngine({
               "source-layer": "roads",
               minzoom: 7,
               paint: {
-                "line-color": "#cbd5e1",
+                "line-color": "#c9c2b2",
                 "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.4, 12, 1.5],
                 "line-opacity": layer.opacity * 0.8,
               },
@@ -362,7 +403,7 @@ export function MapLibreEngine({
               source: sourceId,
               "source-layer": "boundaries",
               paint: {
-                "line-color": "#94a3b8",
+                "line-color": "#8f8a7c",
                 "line-dasharray": [3, 2],
                 "line-width": 0.8,
                 "line-opacity": layer.opacity * 0.7,
@@ -427,7 +468,7 @@ export function MapLibreEngine({
               source: sourceId,
               "source-layer": "rivers",
               paint: {
-                "line-color": "#2563eb",
+                "line-color": "#24668a",
                 "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.5, 12, 2.4],
                 "line-opacity": layer.opacity,
               },
@@ -462,7 +503,7 @@ export function MapLibreEngine({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !fitBounds) return;
-    const duration = prefersReducedMotion() ? 0 : 800;
+    const duration = prefersReducedMotion() ? 0 : 750;
     map.fitBounds(
       [
         [fitBounds[0], fitBounds[1]],
@@ -489,7 +530,7 @@ export function MapLibreEngine({
       <div
         ref={containerRef}
         data-testid="maplibre-map"
-        className="h-full min-h-72 w-full overflow-hidden rounded-md"
+        className="h-full min-h-72 w-full overflow-hidden rounded-xl border border-border-warm"
         role="application"
         aria-label="Interactive map of Bangladesh administrative boundaries"
       />

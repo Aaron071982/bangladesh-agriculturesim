@@ -79,9 +79,28 @@ export interface MapLayerDescriptor {
   availability?: "served" | "planned" | "restricted" | "unpublished";
 }
 
+export interface MapChoroplethStop {
+  label: string;
+  color: string;
+}
+
+export interface MapChoroplethSpec {
+  metricId: string;
+  metricLabel: string;
+  unit: string;
+  periodLabel: string;
+  dataNature: DataNature;
+  colorByCode: Record<string, string>;
+  valueByCode: Record<string, number | null>;
+  formattedByCode: Record<string, string>;
+  stops: readonly MapChoroplethStop[];
+  sourceNote: string;
+}
+
 export interface MapEngineProps {
   viewState: MapViewState;
   layers: readonly MapLayerDescriptor[];
+  choropleth?: MapChoroplethSpec | null;
   selectedCode?: string | null;
   hoveredCode?: string | null;
   fitBounds?: LngLatBounds | null;

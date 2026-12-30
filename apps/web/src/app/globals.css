@@ -1,40 +1,224 @@
 @import "tailwindcss";
 
-/* Design tokens. Primary green follows the Bangladesh national flag (#006A4E); the flag red is
-   reserved for alerts. All text/background pairs below meet WCAG 2.1 AA contrast. */
+/* Enterprise Cartographic & Editorial Design System
+   Warm archival off-white surfaces (#EFECE4 canvas, #F8F5EE paper cards, #E7E2D6 inset wells)
+   paired with deep Bengal forest green (#0B2E22 / #114232 / #175742) and muted harvest brass (#A67C2E).
+   Zero pure #FFFFFF on UI surfaces; all foreground/background pairs exceed WCAG 2.1 AA contrast. */
 @theme {
-  --color-brand-50: #e8f4ef;
-  --color-brand-100: #c7e4d7;
-  --color-brand-600: #00805d;
-  --color-brand-700: #006a4e;
-  --color-brand-800: #00543e;
-  --color-brand-900: #003b2c;
-  --color-alert-600: #c8102e;
+  --color-white: #faf7f0;
+
+  --color-canvas: #efece4;
+  --color-surface: #f8f5ee;
+  --color-surface-raised: #faf7f0;
+  --color-surface-inset: #e7e2d6;
+  --color-border-warm: #d6cfc0;
+  --color-border-subtle: #e4ded1;
+
+  --color-ink: #16211b;
+  --color-ink-muted: #425148;
+  --color-ink-subtle: #5c6a61;
+
+  --color-brand-50: #e5efe9;
+  --color-brand-100: #cfe2d7;
+  --color-brand-600: #1e6b50;
+  --color-brand-700: #15533e;
+  --color-brand-800: #103f2f;
+  --color-brand-900: #0b2d21;
+  --color-brand-950: #071f17;
+
+  --color-gold-100: #f2e8cf;
+  --color-gold-600: #996f22;
+  --color-gold-800: #6b4c14;
+
+  --color-alert-600: #b81d33;
+
+  /* Warm-shift Tailwind slate defaults so legacy utility classes harmonize seamlessly */
+  --color-slate-50: #efece4;
+  --color-slate-100: #e7e2d6;
+  --color-slate-200: #d6cfc0;
+  --color-slate-300: #c3baa7;
+  --color-slate-600: #4c5a51;
+  --color-slate-700: #313e36;
+  --color-slate-800: #1e2a23;
+  --color-slate-900: #16211b;
 
   --font-sans:
-    "Inter", "Segoe UI", system-ui, -apple-system, "Noto Sans Bengali", "Helvetica Neue", Arial,
-    sans-serif;
+    var(--font-ui), var(--font-bn), "Plus Jakarta Sans", "Noto Sans Bengali", ui-sans-serif,
+    system-ui, sans-serif;
+  --font-display:
+    var(--font-display), var(--font-bn), "Newsreader", Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-code), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --ease-expo-out: cubic-bezier(0.19, 1, 0.22, 1);
 }
 
 html {
   color-scheme: light;
+  scroll-behavior: smooth;
+  background-color: var(--color-canvas);
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.018em;
+}
+
+.font-mono,
+td,
+dd {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background-color: var(--color-brand-100);
+  color: var(--color-brand-950);
+}
+
+/* Custom warm-stone scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c3baa7 #efece4;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--color-canvas);
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #c3baa7;
+  border-radius: 999px;
+  border: 2px solid var(--color-canvas);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #9e9581;
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-brand-600);
+  outline: 2.5px solid var(--color-brand-600);
   outline-offset: 2px;
 }
 
+/* Enterprise surface & motion primitives */
+@keyframes bd-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes bd-drawer-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes bd-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes bd-pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.86);
+  }
+}
+
+.bd-page-enter {
+  animation: bd-fade-up 340ms var(--ease-expo-out) both;
+}
+
+.bd-drawer-enter {
+  animation: bd-drawer-in 260ms var(--ease-expo-out) both;
+}
+
+.bd-card {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-warm);
+  transition:
+    border-color 200ms var(--ease-expo-out),
+    transform 220ms var(--ease-expo-out),
+    background-color 200ms var(--ease-expo-out);
+}
+
+.bd-card-interactive:hover {
+  border-color: #b4aa95;
+  transform: translateY(-2px);
+}
+
+.bd-shimmer {
+  background: linear-gradient(90deg, #e7e2d6 25%, #f3eee3 50%, #e7e2d6 75%);
+  background-size: 200% 100%;
+  animation: bd-shimmer 1.35s ease-in-out infinite;
+}
+
+.bd-pulse-dot {
+  animation: bd-pulse-live 2.4s ease-in-out infinite;
+}
+
+/* Harmonize MapLibre controls with warm ivory surfaces */
+.maplibregl-ctrl-group {
+  background: var(--color-surface) !important;
+  border: 1px solid var(--color-border-warm) !important;
+  box-shadow: 0 2px 8px rgba(11, 45, 33, 0.08) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-border-subtle) !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--color-surface-inset) !important;
+}
+
+.maplibregl-ctrl-attrib {
+  background-color: rgba(248, 245, 238, 0.88) !important;
+  color: var(--color-ink-muted) !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }
 
@@ -49,7 +233,7 @@ body {
     padding: 0 !important;
   }
   body {
-    background: #ffffff !important;
-    color: #0f172a !important;
+    background: #faf7f0 !important;
+    color: #16211b !important;
   }
 }

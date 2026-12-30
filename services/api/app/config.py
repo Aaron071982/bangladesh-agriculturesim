@@ -121,6 +121,10 @@ class Settings(BaseSettings):
     )
     rate_limit_read_per_minute: int = Field(default=300, ge=1, le=100000)
     rate_limit_write_per_minute: int = Field(default=30, ge=1, le=10000)
+    response_cache_enabled: bool = Field(
+        default=True,
+        description="Enable L1+Redis read-through cache for allowlisted GET routes (off in test).",
+    )
 
     @property
     def effective_rate_limit_enabled(self) -> bool:
