@@ -55,6 +55,8 @@ unchanged).
 | Web security headers | `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`, `X-Powered-By` removed. | Partial — see open findings |
 | Containers | API image runs as non-root `app`; web runs as `node`; MinIO images are digest-pinned (ADR-007). | OK |
 | **Database permissions** | Least-privilege roles (`SEC-06`) implemented via migration `b4e7c9a12f01` and `bdtwin ensure-db-roles`: API connects as non-superuser read-only `bdtwin_api_user` (`bdtwin_api`), operator CLI writes use DML-only `bdtwin_ingest_user` (`bdtwin_ingest`), and migrations run as owner. | **Fixed (Milestone A)** |
+| **RBAC & append-only audit** | Persona roles (`public_viewer`, `policy_analyst`, `data_steward`, `system_admin`) enforced on scenario mutations & audit routes (`SEC-08`); `audit_events` protected by PostgreSQL `BEFORE UPDATE OR DELETE` immutability trigger (`AUD-01`). | **Implemented (Milestone E)** |
+| **Secret scanning & edge hardening** | Gitleaks CI job (`secret-scan`) + `.gitleaks.toml` (`SEC-01`), sliding-window rate limiter (`429` error envelope + `Retry-After`), W3C `traceparent`, `Permissions-Policy`, CSP, and production HSTS (`SEC-10`); see [infra/DEPLOYMENT_HARDENING.md](../infra/DEPLOYMENT_HARDENING.md). | **Implemented (Milestone F)** |
 
 ## Dependency audit (26 Dec 2026)
 

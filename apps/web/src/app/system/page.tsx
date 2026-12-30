@@ -2,16 +2,33 @@ import type { Metadata } from "next";
 
 import { StatusBadge } from "@/components/ui/Badges";
 import { Card, ErrorNotice, PageHeader } from "@/components/ui/Panel";
-import { getReadiness } from "@/lib/api/endpoints";
+import { SystemReadinessPanel } from "@/features/system/SystemReadinessPanel";
+import {
+  getForecastDrift,
+  getReadiness,
+  getSystemFreshness,
+  getSystemMetrics,
+  getSystemStorage,
+} from "@/lib/api/endpoints";
 
 export const metadata: Metadata = { title: "System status" };
 export const dynamic = "force-dynamic";
 
 export default async function SystemPage() {
-  const result = await getReadiness();
+  const [result, metricsRes, driftRes, freshnessRes, storageRes] = await Promise.all([
+    getReadiness(),
+    getSystemMetrics(),
+    getForecastDrift(),
+    getSystemFreshness(),
+    getSystemStorage(),
+  ]);
+
   return (
     <>
-      <PageHeader title="System status" description="Live readiness of the API and its dependencies." />
+      <PageHeader
+        title="System status"
+        description="Live readiness, observability metrics, model drift monitoring, dataset refresh SLAs, and institutional pilot gates."
+      />
       {!result.ok ? (
         <ErrorNotice failure={result} what="system status" />
       ) : (
@@ -49,6 +66,12 @@ export default async function SystemPage() {
           </table>
         </Card>
       )}
+      <SystemReadinessPanel
+        metrics={metricsRes.ok ? metricsRes.data.data : null}
+        drift={driftRes.ok ? driftRes.data.data : null}
+        freshness={freshnessRes.ok ? freshnessRes.data.data : null}
+        storage={storageRes.ok ? storageRes.data.data : null}
+      />
     </>
   );
 }

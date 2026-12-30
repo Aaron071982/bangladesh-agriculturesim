@@ -1,0 +1,20 @@
+# Gitleaks secret-scanning configuration (SEC-01).
+title = "Bangladesh Agricultural Digital Twin gitleaks policy"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Allow documented non-secret CI test placeholders, lockfiles, and example templates."
+paths = [
+  '''^\.env\.example$''',
+  '''^apps/web/package-lock\.json$''',
+  '''^services/api/uv\.lock$''',
+  '''^models/uv\.lock$''',
+  '''^apps/web/src/lib/api/generated/openapi\.json$''',
+]
+regexes = [
+  '''bdtwin_ci_only''',
+  '''postgresql\+psycopg://schema:schema@localhost:5432/schema''',
+  '''change-me-local-only''',
+]

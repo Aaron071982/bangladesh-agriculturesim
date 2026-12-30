@@ -112,6 +112,19 @@ class Settings(BaseSettings):
         default=None,
         description="Optional Bearer token authorizing scenario write mutations (never logged).",
     )
+    rate_limit_enabled: bool = Field(
+        default=False,
+        description=(
+            "Enable in-process sliding-window rate limiting (SEC-10). Automatically active in "
+            "staging/production; opt-in on localhost development/test."
+        ),
+    )
+    rate_limit_read_per_minute: int = Field(default=300, ge=1, le=100000)
+    rate_limit_write_per_minute: int = Field(default=30, ge=1, le=10000)
+
+    @property
+    def effective_rate_limit_enabled(self) -> bool:
+        return self.rate_limit_enabled or not self.is_local
 
     @field_validator(
         "data_volume_uuid",

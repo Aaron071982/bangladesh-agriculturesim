@@ -934,6 +934,120 @@ export const scenarioCreateSchema = z.object({
 });
 export type ScenarioCreateResponse = Schemas["ScenarioCreateOut"];
 
+// --- Phase 7: Operational readiness, observability, drift & storage --------
+export const routeMetricSchema = z.object({
+  method: z.string(),
+  route: z.string(),
+  requests_total: z.number().int(),
+  errors_4xx: z.number().int(),
+  errors_5xx: z.number().int(),
+  avg_ms: z.number(),
+  p95_ms: z.number(),
+});
+
+export const systemMetricsSchema = z.object({
+  service: z.string(),
+  version: z.string(),
+  environment: z.string(),
+  uptime_seconds: z.number(),
+  requests_total: z.number().int(),
+  in_flight_requests: z.number().int(),
+  errors_4xx_total: z.number().int(),
+  errors_5xx_total: z.number().int(),
+  error_rate_pct: z.number(),
+  latency_p50_ms: z.number().nullable(),
+  latency_p95_ms: z.number().nullable(),
+  latency_p99_ms: z.number().nullable(),
+  rate_limit_enabled: z.boolean(),
+  rate_limit_rejected_total: z.number().int(),
+  routes: z.array(routeMetricSchema),
+});
+export type SystemMetrics = Schemas["SystemMetricsOut"];
+
+export const driftStatusSchema = z.enum(["ok", "warning", "drift_detected", "insufficient_data"]);
+
+export const modelDriftItemSchema = z.object({
+  model_slug: z.string(),
+  model_name: z.string(),
+  algorithm: z.string(),
+  crop_code: z.string(),
+  target_variable: z.string(),
+  unit: z.string(),
+  status: driftStatusSchema,
+  evaluation_window_type: z.enum(["live_realized", "latest_backtest_fold", "none"]),
+  evaluation_period: z.string().nullable(),
+  evaluated_count: z.number().int(),
+  baseline_rmse: z.number().nullable(),
+  baseline_mae: z.number().nullable(),
+  recent_rmse: z.number().nullable(),
+  recent_mae: z.number().nullable(),
+  mean_bias: z.number().nullable(),
+  rmse_ratio: z.number().nullable(),
+  coverage_80_pct: z.number().nullable(),
+  coverage_95_pct: z.number().nullable(),
+  target_psi: z.number().nullable(),
+  alerts: z.array(z.string()),
+  methodology_note: z.string(),
+});
+
+export const driftSummarySchema = z.object({
+  checked_at: z.string(),
+  overall_status: driftStatusSchema,
+  models_checked: z.number().int(),
+  ok_count: z.number().int(),
+  warning_count: z.number().int(),
+  drift_count: z.number().int(),
+  insufficient_data_count: z.number().int(),
+  models: z.array(modelDriftItemSchema),
+  disclaimer: z.string(),
+});
+export type DriftSummary = Schemas["DriftSummaryOut"];
+
+export const freshnessStatusSchema = z.enum(["fresh", "approaching_sla", "stale", "unscheduled"]);
+
+export const datasetFreshnessItemSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  publisher: z.string(),
+  ingestion_status: z.string(),
+  temporal_resolution: z.string().nullable(),
+  refresh_cadence: z.string().nullable(),
+  sla_max_age_days: z.number().int().nullable(),
+  last_ingested_at: z.string().nullable(),
+  age_days: z.number().nullable(),
+  status: freshnessStatusSchema,
+  is_demo: z.boolean(),
+});
+
+export const freshnessReportSchema = z.object({
+  checked_at: z.string(),
+  total_datasets: z.number().int(),
+  fresh_count: z.number().int(),
+  approaching_sla_count: z.number().int(),
+  stale_count: z.number().int(),
+  unscheduled_count: z.number().int(),
+  datasets: z.array(datasetFreshnessItemSchema),
+});
+export type FreshnessReport = Schemas["FreshnessReportOut"];
+
+export const storedArtifactSchema = z.object({
+  key: z.string(),
+  size_bytes: z.number().int(),
+  last_modified: z.string().nullable(),
+  etag: z.string().nullable(),
+  content_type: z.string().nullable(),
+});
+
+export const objectStorageStatusSchema = z.object({
+  status: z.enum(["ok", "not_configured", "error"]),
+  bucket: z.string().nullable(),
+  object_count: z.number().int(),
+  total_bytes: z.number().int(),
+  recent_objects: z.array(storedArtifactSchema),
+  detail: z.string().nullable(),
+});
+export type ObjectStorageStatus = Schemas["ObjectStorageStatusOut"];
+
 // --- Contract assertions (compile-time only) --------------------------------
 type Equal<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
@@ -975,4 +1089,8 @@ export type ContractAssertions = [
   Expect<
     Equal<z.infer<ReturnType<typeof envelope<typeof readinessSchema>>>, Schemas["Envelope_ReadinessOut_"]>
   >,
+  Expect<Equal<z.infer<typeof systemMetricsSchema>, Schemas["SystemMetricsOut"]>>,
+  Expect<Equal<z.infer<typeof driftSummarySchema>, Schemas["DriftSummaryOut"]>>,
+  Expect<Equal<z.infer<typeof freshnessReportSchema>, Schemas["FreshnessReportOut"]>>,
+  Expect<Equal<z.infer<typeof objectStorageStatusSchema>, Schemas["ObjectStorageStatusOut"]>>,
 ];

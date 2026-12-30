@@ -382,6 +382,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forecasts/drift": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Statistical model drift and interval calibration monitor (FCST-08) */
+        get: operations["get_forecast_drift_api_v1_forecasts_drift_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecasts/models": {
         parameters: {
             query?: never;
@@ -838,6 +855,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/freshness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Dataset refresh SLA and freshness report (PLAT-17)
+         * @description Check every catalogued dataset's ingestion age against its documented refresh SLA.
+         */
+        get: operations["system_freshness_api_v1_system_freshness_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Runtime HTTP observability metrics (PLAT-15)
+         * @description Return structured in-process request counters, latencies (p50/p95/p99), and error rates.
+         */
+        get: operations["system_metrics_api_v1_system_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/metrics/prometheus": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prometheus text exposition scrape endpoint (PLAT-15)
+         * @description Expose HTTP counters and latency histograms in Prometheus 0.0.4 text format.
+         */
+        get: operations["system_metrics_prometheus_api_v1_system_metrics_prometheus_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Private object storage artifact catalog status (PLAT-12)
+         * @description Inspect configured S3/MinIO artifact bucket status and recent archived manifests.
+         */
+        get: operations["system_storage_api_v1_system_storage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/water/balance": {
         parameters: {
             query?: never;
@@ -1213,6 +1310,34 @@ export interface components {
          * @enum {string}
          */
         DataNature: "observed" | "estimated" | "forecast" | "scenario" | "reference";
+        /** DatasetFreshnessItemOut */
+        DatasetFreshnessItemOut: {
+            /** Age Days */
+            age_days: number | null;
+            /** Ingestion Status */
+            ingestion_status: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /** Last Ingested At */
+            last_ingested_at: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Refresh Cadence */
+            refresh_cadence: string | null;
+            /** Sla Max Age Days */
+            sla_max_age_days: number | null;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "fresh" | "approaching_sla" | "stale" | "unscheduled";
+            /** Temporal Resolution */
+            temporal_resolution: string | null;
+            /** Title */
+            title: string;
+        };
         /** DatasetOut */
         DatasetOut: {
             /** Accessed At */
@@ -1377,6 +1502,33 @@ export interface components {
             /** Source Area Sqkm */
             source_area_sqkm: number | null;
         };
+        /** DriftSummaryOut */
+        DriftSummaryOut: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /** Drift Count */
+            drift_count: number;
+            /** Insufficient Data Count */
+            insufficient_data_count: number;
+            /** Models */
+            models: components["schemas"]["ModelDriftItemOut"][];
+            /** Models Checked */
+            models_checked: number;
+            /** Ok Count */
+            ok_count: number;
+            /**
+             * Overall Status
+             * @enum {string}
+             */
+            overall_status: "ok" | "warning" | "drift_detected" | "insufficient_data";
+            /** Warning Count */
+            warning_count: number;
+        };
         /** EconomicsSummaryOut */
         EconomicsSummaryOut: {
             /** Commodities */
@@ -1423,6 +1575,11 @@ export interface components {
             data: components["schemas"]["DistrictReportOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[DriftSummaryOut] */
+        Envelope_DriftSummaryOut_: {
+            data: components["schemas"]["DriftSummaryOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[EconomicsSummaryOut] */
         Envelope_EconomicsSummaryOut_: {
             data: components["schemas"]["EconomicsSummaryOut"];
@@ -1433,6 +1590,11 @@ export interface components {
             data: components["schemas"]["FoodBalanceSummaryOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[FreshnessReportOut] */
+        Envelope_FreshnessReportOut_: {
+            data: components["schemas"]["FreshnessReportOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[LivenessOut] */
         Envelope_LivenessOut_: {
             data: components["schemas"]["LivenessOut"];
@@ -1441,6 +1603,11 @@ export interface components {
         /** Envelope[ModelVersionOut] */
         Envelope_ModelVersionOut_: {
             data: components["schemas"]["ModelVersionOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[ObjectStorageStatusOut] */
+        Envelope_ObjectStorageStatusOut_: {
+            data: components["schemas"]["ObjectStorageStatusOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[PriceForecastSuiteOut] */
@@ -1491,6 +1658,11 @@ export interface components {
         /** Envelope[SpatialLayerProvenanceOut] */
         Envelope_SpatialLayerProvenanceOut_: {
             data: components["schemas"]["SpatialLayerProvenanceOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[SystemMetricsOut] */
+        Envelope_SystemMetricsOut_: {
+            data: components["schemas"]["SystemMetricsOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[TerrainStatusOut] */
@@ -1713,6 +1885,26 @@ export interface components {
             upper_95: number;
             /** Variable Code */
             variable_code: string;
+        };
+        /** FreshnessReportOut */
+        FreshnessReportOut: {
+            /** Approaching Sla Count */
+            approaching_sla_count: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Datasets */
+            datasets: components["schemas"]["DatasetFreshnessItemOut"][];
+            /** Fresh Count */
+            fresh_count: number;
+            /** Stale Count */
+            stale_count: number;
+            /** Total Datasets */
+            total_datasets: number;
+            /** Unscheduled Count */
+            unscheduled_count: number;
         };
         /** GeoJSONFeature */
         GeoJSONFeature: {
@@ -1978,6 +2170,57 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** ModelDriftItemOut */
+        ModelDriftItemOut: {
+            /** Alerts */
+            alerts: string[];
+            /** Algorithm */
+            algorithm: string;
+            /** Baseline Mae */
+            baseline_mae: number | null;
+            /** Baseline Rmse */
+            baseline_rmse: number | null;
+            /** Coverage 80 Pct */
+            coverage_80_pct: number | null;
+            /** Coverage 95 Pct */
+            coverage_95_pct: number | null;
+            /** Crop Code */
+            crop_code: string;
+            /** Evaluated Count */
+            evaluated_count: number;
+            /** Evaluation Period */
+            evaluation_period: string | null;
+            /**
+             * Evaluation Window Type
+             * @enum {string}
+             */
+            evaluation_window_type: "live_realized" | "latest_backtest_fold" | "none";
+            /** Mean Bias */
+            mean_bias: number | null;
+            /** Methodology Note */
+            methodology_note: string;
+            /** Model Name */
+            model_name: string;
+            /** Model Slug */
+            model_slug: string;
+            /** Recent Mae */
+            recent_mae: number | null;
+            /** Recent Rmse */
+            recent_rmse: number | null;
+            /** Rmse Ratio */
+            rmse_ratio: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "warning" | "drift_detected" | "insufficient_data";
+            /** Target Psi */
+            target_psi: number | null;
+            /** Target Variable */
+            target_variable: string;
+            /** Unit */
+            unit: string;
+        };
         /** ModelVersionOut */
         ModelVersionOut: {
             /** Algorithm */
@@ -2029,6 +2272,24 @@ export interface components {
              * Format: date
              */
             training_start: string;
+        };
+        /** ObjectStorageStatusOut */
+        ObjectStorageStatusOut: {
+            /** Bucket */
+            bucket: string | null;
+            /** Detail */
+            detail: string | null;
+            /** Object Count */
+            object_count: number;
+            /** Recent Objects */
+            recent_objects: components["schemas"]["StoredArtifactOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_configured" | "error";
+            /** Total Bytes */
+            total_bytes: number;
         };
         /**
          * ObservationQualityFlag
@@ -2341,6 +2602,23 @@ export interface components {
             generated_at: string;
             /** Request Id */
             request_id: string | null;
+        };
+        /** RouteMetricOut */
+        RouteMetricOut: {
+            /** Avg Ms */
+            avg_ms: number;
+            /** Errors 4Xx */
+            errors_4xx: number;
+            /** Errors 5Xx */
+            errors_5xx: number;
+            /** Method */
+            method: string;
+            /** P95 Ms */
+            p95_ms: number;
+            /** Requests Total */
+            requests_total: number;
+            /** Route */
+            route: string;
         };
         /** ScenarioCreateIn */
         ScenarioCreateIn: {
@@ -2898,11 +3176,57 @@ export interface components {
             /** Source Url */
             source_url: string | null;
         };
+        /** StoredArtifactOut */
+        StoredArtifactOut: {
+            /** Content Type */
+            content_type: string | null;
+            /** Etag */
+            etag: string | null;
+            /** Key */
+            key: string;
+            /** Last Modified */
+            last_modified: string | null;
+            /** Size Bytes */
+            size_bytes: number;
+        };
         /**
          * SuitabilityClass
          * @enum {string}
          */
         SuitabilityClass: "high" | "moderate" | "marginal" | "unsuitable" | "incomplete_data";
+        /** SystemMetricsOut */
+        SystemMetricsOut: {
+            /** Environment */
+            environment: string;
+            /** Error Rate Pct */
+            error_rate_pct: number;
+            /** Errors 4Xx Total */
+            errors_4xx_total: number;
+            /** Errors 5Xx Total */
+            errors_5xx_total: number;
+            /** In Flight Requests */
+            in_flight_requests: number;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+            /** Latency P99 Ms */
+            latency_p99_ms: number | null;
+            /** Rate Limit Enabled */
+            rate_limit_enabled: boolean;
+            /** Rate Limit Rejected Total */
+            rate_limit_rejected_total: number;
+            /** Requests Total */
+            requests_total: number;
+            /** Routes */
+            routes: components["schemas"]["RouteMetricOut"][];
+            /** Service */
+            service: string;
+            /** Uptime Seconds */
+            uptime_seconds: number;
+            /** Version */
+            version: string;
+        };
         /** TemporalCoverageOut */
         TemporalCoverageOut: {
             /** End */
@@ -4265,6 +4589,62 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageEnvelope_ForecastPointOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_forecast_drift_api_v1_forecasts_drift_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DriftSummaryOut_"];
                 };
             };
             /** @description Bad Request */
@@ -5739,6 +6119,197 @@ export interface operations {
                 };
                 content: {
                     "application/vnd.mapbox-vector-tile": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    system_freshness_api_v1_system_freshness_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_FreshnessReportOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    system_metrics_api_v1_system_metrics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_SystemMetricsOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    system_metrics_prometheus_api_v1_system_metrics_prometheus_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+        };
+    };
+    system_storage_api_v1_system_storage_get: {
+        parameters: {
+            query?: {
+                prefix?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ObjectStorageStatusOut_"];
                 };
             };
             /** @description Bad Request */

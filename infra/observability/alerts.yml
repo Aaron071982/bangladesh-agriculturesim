@@ -1,0 +1,54 @@
+# Prometheus alerting rules for the Bangladesh Agricultural Digital Twin (PLAT-15).
+# Intended for Prometheus Alertmanager when deployed to a staging or government environment.
+groups:
+  - name: bdtwin-api-slo
+    interval: 30s
+    rules:
+      - alert: BdtwinApiHighErrorRate
+        expr: |
+          (
+            sum(rate(bdtwin_http_requests_total{status_class="5xx"}[5m]))
+            /
+            clamp_min(sum(rate(bdtwin_http_requests_total[5m])), 1e-6)
+          ) > 0.02
+        for: 5m
+        labels:
+          severity: critical
+          service: bdtwin-api
+        annotations:
+          summary: "High 5xx error rate on bdtwin-api (>2% over 5m)"
+          runbook: "docs/OPERATIONS_RUNBOOK.md#incident-api-5xx"
+
+      - alert: BdtwinApiHighLatencyP95
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum(rate(bdtwin_http_request_duration_seconds_bucket[5m])) by (le)
+          ) > 1.5
+        for: 5m
+        labels:
+          severity: warning
+          service: bdtwin-api
+        annotations:
+          summary: "Elevated API p95 latency (>1.5s over 5m)"
+          runbook: "docs/OPERATIONS_RUNBOOK.md#incident-high-latency"
+
+      - alert: BdtwinRateLimitBurst
+        expr: increase(bdtwin_rate_limit_rejected_total[5m]) > 50
+        for: 2m
+        labels:
+          severity: warning
+          service: bdtwin-api
+        annotations:
+          summary: "Sustained rate-limit rejections (>50 in 5m)"
+          runbook: "docs/OPERATIONS_RUNBOOK.md#incident-rate-limit"
+
+      - alert: BdtwinApiDown
+        expr: up{job="bdtwin-api"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: bdtwin-api
+        annotations:
+          summary: "bdtwin-api Prometheus target unreachable"
+          runbook: "docs/OPERATIONS_RUNBOOK.md#incident-service-down"

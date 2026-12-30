@@ -9,7 +9,9 @@ from app.logging_config import configure_logging
 from app.middleware import RequestContextMiddleware
 
 DESCRIPTION = """
-REST API for the Bangladesh Agricultural Digital Twin (Phase 2: national geographical twin).
+REST API for the Bangladesh Agricultural Digital Twin (Phases 1-7: geospatial twin, crops,
+climate, economics, water, food security, policy simulation laboratory, and operational
+readiness).
 
 Every value served by this API is traceable to a catalogued dataset. Records derived from
 synthetic demonstration data carry `is_demo: true` and must never be presented as official data.
@@ -48,6 +50,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ],
             expose_headers=["x-request-id"],
         )
-    app.add_middleware(RequestContextMiddleware)
+    app.add_middleware(RequestContextMiddleware, settings=settings)
     app.include_router(api_v1)
     return app

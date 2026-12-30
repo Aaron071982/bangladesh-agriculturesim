@@ -2,7 +2,7 @@
 
 **Authoritative tracker** for every capability in the blueprint
 (`Bangladesh_Agricultural_Digital_Twin_Blueprint.pdf` v1.0, sections 1–16) and the agreed
-programme scope (12 modules plus cross-cutting requirements). Last reviewed: 28 Dec 2026, Milestone E (Phase 6 Policy Laboratory, Food Balance Sheets, RBAC & Append-Only Audit).
+programme scope (12 modules plus cross-cutting requirements). Last reviewed: 30 Dec 2026, Milestone F (Phase 7 Pilot & Institutional Readiness).
 
 Sources: the blueprint, master prompt, and the Phase 0 verified open-source inventory
 ([PHASE_0_SOURCE_INVENTORY.md](PHASE_0_SOURCE_INVENTORY.md),
@@ -62,25 +62,26 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone E — Phase 6 Policy Laboratory, Food Balance Sheets, RBAC & Audit)
+## Summary (Milestone F — Phase 7 Pilot & Institutional Readiness)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
-| Cross-cutting | 60 | 45 | 44 | 0 |
-| Modules M01–M12 | 84 | 57 | 62 | 0 |
-| **Total** | **144** | **102** | **106** | **0** |
+| Cross-cutting | 60 | 49 | 49 | 0 |
+| Modules M01–M12 | 84 | 58 | 63 | 0 |
+| **Total** | **144** | **107** | **112** | **0** |
 
 "Implemented" counts rows whose implementation status is `IMPLEMENTED`. All 6 core analytical
-modules (Geospatial 2D/3D, Crops & Forecasts, Economics & Finance, Water/Climate/Soil, National
-Food Security Balance, and the Policy Simulation Laboratory) are live on localhost (`127.0.0.1`),
-backed by real checksummed datasets on `/Volumes/2TB/Bangladesh-Digital-Twin`, a Redis async
-simulation worker (`bdtwin-worker-1`), persona RBAC (`SEC-08`), append-only PostgreSQL audit
-events (`AUD-01`), and printable PDF/Markdown policy briefs (`DSS-05`, `GOV-04`).
+modules plus Phase 7 engineering readiness (`FCST-08` model drift monitor, `PLAT-12` MinIO
+private artifact archiving, `PLAT-15` Prometheus/JSON observability & W3C tracing, `PLAT-16`
+external-volume backup & scratch-DB restore verifier, `PLAT-17` dataset refresh SLA monitor &
+incident runbook, `SEC-01` CI Gitleaks secret scanning, `SEC-10` rate limiting & security
+headers, and agency/scientific readiness packets) are in place on localhost (`127.0.0.1`).
 **Agency-restricted data gaps (`ENV-05`/`LAND-02` SRDI salinity, `WATER-04`/`WATER-05` BWDB
 gauges & groundwater, `ECON-02` district input costs, `FIN-01` MoF iBAS++ budgets), legal review
-(`GOV-01`), public basemap licensing (`GEO-09`), federated IdP integration (`SEC-07`), and
-independent scientific peer review (`SCI-08`, keeping `SCIENTIFICALLY_VALIDATED = 0`) remain
-explicitly tracked and open.**
+(`GOV-01`), public basemap licensing (`GEO-09`), federated IdP integration (`SEC-07`),
+independent security assessment (`SEC-12`), sovereign hosting (`GOV-02`), and independent
+scientific peer review (`SCI-08`, keeping `SCIENTIFICALLY_VALIDATED = 0`) remain explicitly
+tracked and open.**
 
 ---
 
@@ -101,12 +102,12 @@ explicitly tracked and open.**
 | PLAT-09 | Deterministic e2e tests against a production build (desktop + mobile) | P1 | 1.5 | — | DEMO grid or COD-AB | — | IMPLEMENTED | TESTED | N/A | Chromium only. Rebuilt `bdtwin-web:prod` (`sha256:b1d5d173…`) passed **24 passed / 8 skipped** against live COD-AB + overlays + Bandarban 3D + read-only `bdtwin_api_user`. |
 | PLAT-10 | Reproducible dependencies (lockfiles, pinned images and actions) | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | `uv sync --frozen` / `npm ci` in CI |
 | PLAT-11 | Structured JSON logging with request IDs | P1 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | No log shipping or retention policy |
-| PLAT-12 | Object storage for rasters, model artifacts, reports | P1 | 5 | — | — | — | IN_PROGRESS | NOT_STARTED | N/A | MinIO and bucket provisioned; no application code uses it; readiness check only |
+| PLAT-12 | Object storage for rasters, model artifacts, reports | P1 | 5 | — | — | — | IMPLEMENTED | TESTED | N/A | MinIO S3 artifact client (`app/services/object_storage.py`), key validation, SHA-256 verification, `GET /api/v1/system/storage`, and `bdtwin storage status|sync-artifacts` tested with mocked S3 client; MinIO AGPL stays under `GOV-01`. |
 | PLAT-13 | Background jobs for long simulations (Redis + RQ/Celery) | P1 | 6 | SIM-01 | — | — | IMPLEMENTED | TESTED | N/A | Redis-backed async scenario worker (`bdtwin-worker-1` running `bdtwin run-worker` consuming `bdtwin:scenario_jobs`) live in Compose with inline fallback when `REDIS_URL` is unset in tests. |
 | PLAT-14 | Model lifecycle tracking (MLflow) | P2 | 3 | FCST-02 | — | — | NOT_STARTED | NOT_STARTED | N/A | Introduce only with the first trained model |
-| PLAT-15 | Observability: metrics, tracing, alerting | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | Liveness/readiness endpoints exist |
-| PLAT-16 | Backup and restore with tested restores | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
-| PLAT-17 | Data refresh SLAs and incident response runbooks | P2 | 7 | Data agreements | — | — | NOT_STARTED | NOT_STARTED | N/A | — |
+| PLAT-15 | Observability: metrics, tracing, alerting | P1 | 7 | Deployment target | — | — | IMPLEMENTED | TESTED | N/A | In-process HTTP metrics registry (`GET /api/v1/system/metrics`), Prometheus 0.0.4 scrape endpoint (`/metrics/prometheus`), W3C `traceparent` propagation, `/system` UI panel, and `infra/observability/alerts.yml`; central log/metric shipping awaits deployment target. |
+| PLAT-16 | Backup and restore with tested restores | P1 | 7 | Deployment target | — | — | IMPLEMENTED | IN_PROGRESS | N/A | Checksummed external-volume `scripts/backup_db.sh` and non-destructive scratch-DB `scripts/restore_verify.sh` (`make backup`, `make restore-verify`, `docs/OPERATIONS_RUNBOOK.md`) implemented; execute live restore test once Docker stack is running. |
+| PLAT-17 | Data refresh SLAs and incident response runbooks | P2 | 7 | Data agreements | — | — | IMPLEMENTED | TESTED | N/A | Documented refresh SLAs & incident playbooks in `docs/OPERATIONS_RUNBOOK.md`, plus live `GET /api/v1/system/freshness` & `bdtwin ops freshness-check`. Formal agency SLAs await signed MoUs (`docs/AGENCY_DATA_AGREEMENTS.md`). |
 | PLAT-18 | Storage diagnostics and disk-space guidance | P1 | 1.5 | — | — | — | IMPLEMENTED | N/A | N/A | [STORAGE.md](STORAGE.md); cleanup is manual by design |
 
 ### Provenance and data integrity (PROV)
@@ -148,7 +149,7 @@ explicitly tracked and open.**
 
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| SEC-01 | No credentials or secrets in source control or CI | P0 | 1 | — | — | — | IMPLEMENTED | NOT_STARTED | N/A | Reviewed manually; no automated secret scanning yet (add gitleaks to CI) |
+| SEC-01 | No credentials or secrets in source control or CI | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Automated Gitleaks `secret-scan` CI job + `.gitleaks.toml` policy + `make secret-scan` active in `.github/workflows/ci.yml`. |
 | SEC-02 | API input validation and safe SQL | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
 | SEC-03 | Minimal error disclosure outside development | P1 | 1.5 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
 | SEC-04 | Restrictive CORS (configured origins, GET only, limited headers) | P1 | 1.5 | — | — | — | IMPLEMENTED | TESTED | N/A | — |
@@ -157,7 +158,7 @@ explicitly tracked and open.**
 | SEC-07 | Authentication (federated OIDC) | P1 | 6 | Government IdP decision | — | — | IN_PROGRESS | TESTED | N/A | Constant-time Bearer token verification & OIDC-ready actor/role middleware live & tested (`401`/`200`) for scenario mutations; government IdP federation awaits institutional decision. |
 | SEC-08 | Role-based access from blueprint personas | P1 | 6 | SEC-07 | — | — | IMPLEMENTED | TESTED | N/A | Persona roles (`public_viewer`, `policy_analyst`, `data_steward`, `system_admin`) enforced via FastAPI dependencies; `public_viewer` denied (`403`) on scenario writes & audit logs. |
 | SEC-09 | Admin functions never publicly exposed | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | No write API; CLI only; non-GET returns 405 |
-| SEC-10 | TLS, secrets manager, CSP/HSTS, rate limiting | P1 | 7 | Deployment target | — | — | NOT_STARTED | NOT_STARTED | N/A | Basic security headers present |
+| SEC-10 | TLS, secrets manager, CSP/HSTS, rate limiting | P1 | 7 | Deployment target | — | — | IN_PROGRESS | TESTED | N/A | CSP, `Permissions-Policy`, production HSTS, sliding-window rate limiter (`429` error envelope + `Retry-After`), and `infra/DEPLOYMENT_HARDENING.md` implemented & tested; TLS termination & managed KMS await deployment target. |
 | SEC-11 | No identifiable farmer data without legal basis (§14) | P0 | 1 | — | — | — | IMPLEMENTED | N/A | N/A | Holds only aggregate admin-level data; enforce by review |
 | SEC-12 | Independent security assessment (Phase 7 exit) | P1 | 7 | — | — | — | NOT_STARTED | N/A | N/A | — |
 | AUD-01 | Append-only `audit_events` (actor, action, timestamp, details) | P1 | 6 | SEC-07 | — | — | IMPLEMENTED | TESTED | N/A | Append-only `audit_events` table protected by PostgreSQL `BEFORE UPDATE OR DELETE` trigger + `REVOKE UPDATE, DELETE` from `bdtwin_ingest`; verified by DB trigger tests. |
@@ -300,7 +301,7 @@ explicitly tracked and open.**
 | FCST-05 | Forecast uncertainty (scenario bands, residual bootstrap) | P0 | 3 | FCST-02 | — | Bootstrap intervals | IMPLEMENTED | TESTED | NOT_STARTED | Deterministic 2,000-draw residual bootstrap 80%/95% intervals (`80.6%–81.9%` / `94.7%–95.6%` empirical coverage). |
 | FCST-06 | Horizons: 2026–2028 near term, 2029–2031 medium term; 2032–2035 scenarios only (§4) | P1 | 3 | FCST-02 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | `ForecastHorizonType` enum enforces horizon taxonomy (`near_term_2026_2028`, `medium_term_2029_2031`, `scenario_2032_2035`); forward forecasts cover `2024-25`–`2026-27`. |
 | FCST-07 | Model registry (`model_versions`: algorithm, training window, metrics, artifact URI) | P1 | 3 | PLAT-12 | — | — | IMPLEMENTED | TESTED | N/A | `model_versions` + `forecasts` tables live with full JSONB `model_card`, `backtest_metrics`, `dataset_checksums`, and read-only `/api/v1/forecasts/models`. |
-| FCST-08 | Model drift checks | P2 | 7 | FCST-07 | Fresh observations | — | NOT_STARTED | NOT_STARTED | NOT_STARTED | — |
+| FCST-08 | Model drift checks | P2 | 7 | FCST-07 | Fresh observations | — | IMPLEMENTED | TESTED | NOT_STARTED | Pure statistical drift & calibration engine (`bdtwin_models.drift`, `app/services/drift.py`) evaluating RMSE ratio, MAE, bias, 80%/95% coverage, and target PSI via `GET /api/v1/forecasts/drift`, `bdtwin check-drift`, and `/system` UI. |
 
 ### M11 Integrated Simulation Laboratory (SIM)
 

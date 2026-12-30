@@ -10,10 +10,13 @@ import {
   datasetSchema,
   datasetSummarySchema,
   districtReportSchema,
+  driftSummarySchema,
   economicsSummarySchema,
   envelope,
   foodBalanceSummarySchema,
+  freshnessReportSchema,
   modelVersionSchema,
+  objectStorageStatusSchema,
   pageEnvelope,
   priceForecastSuiteSchema,
   readinessSchema,
@@ -22,6 +25,7 @@ import {
   simulationRunSchema,
   spatialLayerMetadataSchema,
   spatialLayerSchema,
+  systemMetricsSchema,
   waterSummarySchema,
   type AdminLevel,
 } from "./schemas";
@@ -101,3 +105,15 @@ export const listScenarios = () =>
 
 export const getSimulationRun = (runId: number) =>
   apiGet(`/scenarios/runs/${runId}`, envelope(simulationRunSchema));
+
+export const getSystemMetrics = () =>
+  apiGet("/system/metrics", envelope(systemMetricsSchema));
+
+export const getForecastDrift = () =>
+  apiGet("/forecasts/drift", envelope(driftSummarySchema));
+
+export const getSystemFreshness = () =>
+  apiGet("/system/freshness", envelope(freshnessReportSchema));
+
+export const getSystemStorage = () =>
+  apiGet("/system/storage", envelope(objectStorageStatusSchema));

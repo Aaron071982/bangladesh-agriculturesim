@@ -1,5 +1,48 @@
 # Changelog
 
+## Milestone F — Phase 7 pilot & institutional operational readiness (2026-12-30)
+
+Completed Phase 7 engineering, observability, security hardening, and institutional readiness
+packets on localhost (`127.0.0.1`), advancing the requirements matrix to **107 / 144**
+implemented, **112** tested, while keeping **0 scientifically validated** (`SCI-08` pending)
+and **`GOV-01 = BLOCKED`**.
+
+- **Statistical model drift & calibration monitor (`FCST-08`):**
+  - Implemented pure drift engine in `models/bdtwin_models/drift.py` and read-only API mirror in
+    `services/api/app/services/drift.py` evaluating RMSE ratio, MAE, mean bias, empirical
+    80%/95% interval coverage, and quantile-binned target PSI across all active `ModelVersion`
+    records (`GET /api/v1/forecasts/drift`, `bdtwin check-drift`). Never invents observations
+    (`insufficient_data` when `< 5` realized pairs exist).
+- **Observability, W3C tracing & Prometheus alerting (`PLAT-15`, `AUD-02`):**
+  - Added thread-safe in-process HTTP telemetry registry (`services/api/app/services/metrics.py`)
+    wired into `RequestContextMiddleware` with route-cardinality normalization, p50/p95/p99
+    latencies, 4xx/5xx error rates, W3C `traceparent` propagation, `GET /api/v1/system/metrics`,
+    Prometheus 0.0.4 scrape endpoint `GET /api/v1/system/metrics/prometheus`, and alert rules in
+    `infra/observability/alerts.yml`.
+- **Security hardening & CI secret scanning (`SEC-01`, `SEC-10`):**
+  - Added sliding-window rate limiter (`services/api/app/services/rate_limit.py`) returning the
+    standard `429` JSON error envelope with `Retry-After` & `X-RateLimit-*` headers (auto-active
+    in staging/production, opt-in locally via `RATE_LIMIT_ENABLED`), `Permissions-Policy`, and
+    production HSTS headers in API & Next.js (`apps/web/next.config.ts`).
+  - Added Gitleaks CI job (`secret-scan`) + `.gitleaks.toml` + `make secret-scan` and
+    `infra/DEPLOYMENT_HARDENING.md`.
+- **Private object storage archiving (`PLAT-12`), backup/restore (`PLAT-16`) & SLAs (`PLAT-17`):**
+  - Wired MinIO artifact client (`services/api/app/services/object_storage.py`) with strict key
+    validation, SHA-256 verification, `GET /api/v1/system/storage`, and
+    `bdtwin storage status|sync-artifacts`.
+  - Added external-volume checksummed backup script (`scripts/backup_db.sh`), non-destructive
+    ephemeral-DB restore verifier (`scripts/restore_verify.sh`), dataset refresh SLA monitor
+    (`GET /api/v1/system/freshness`, `bdtwin ops freshness-check`), and
+    `docs/OPERATIONS_RUNBOOK.md`.
+- **Web `/system` operational readiness UI & institutional packets:**
+  - Upgraded `/system` (`SystemReadinessPanel.tsx`) to display live dependencies, HTTP SLO
+    metrics, model drift monitor, dataset freshness SLAs, object storage artifacts, and honest
+    institutional gate badges (`GOV-01 BLOCKED`, `SCI-08 PENDING`, `SEC-12 PENDING`).
+  - Added [AGENCY_DATA_AGREEMENTS.md](AGENCY_DATA_AGREEMENTS.md) and
+    [SCIENTIFIC_VALIDATION_PROTOCOL.md](SCIENTIFIC_VALIDATION_PROTOCOL.md); synced
+    [CERTIFICATION_READINESS.md](CERTIFICATION_READINESS.md), [README.md](../README.md), and
+    [ROADMAP.md](ROADMAP.md).
+
 ## Milestone E — Phase 6 policy laboratory, food balance, RBAC & audit trail (2026-12-28)
 
 Full end-to-end delivery of Phase 6 on localhost (`127.0.0.1`) completing all 6 core intelligence

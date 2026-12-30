@@ -2,81 +2,76 @@
 
 A modular, spatially explicit decision-support platform for Bangladesh's agricultural system.
 
-> **Status: Milestone 2E (validation and stabilization) recorded 30 Oct 2026. Phase 2 remains
-> PARTIALLY_IMPLEMENTED — BLOCKED.** Milestones 2A–2D are in place on localhost, including an
-> internal Bandarban terrain release (`bandarban-2024-1-v2`). No agricultural observations,
-> forecasts, or scenarios exist yet. Nothing here is government-certified, legally approved,
-> or scientifically validated, and nothing is publicly deployed. WorldCover is not a crop map.
-> HydroRIVERS is not a routing model. Stage 2D-D is in catalogue research; national DEM
-> acquisition has not started. Priorities:
-> [docs/DEVELOPMENT_PRIORITIES.md](docs/DEVELOPMENT_PRIORITIES.md). Milestone record:
-> [docs/PHASE_2_COMPLETION.md](docs/PHASE_2_COMPLETION.md).
+> **Status: Milestones A–F (Phases 0–7) implemented on localhost (`127.0.0.1`).**
+> All 6 core agricultural intelligence modules (2D/3D Geospatial, Crops & Yield Forecasting,
+> Economics & Finance, Water/Climate/Soil, National Food Security Balance, and the Async Policy
+> Simulation Laboratory) plus Phase 7 operational readiness (Model Drift Monitor, Prometheus
+> Observability, Rate Limiting, MinIO Artifact Archiving, Backup/Restore Verification, CI Secret
+> Scanning, and Institutional Readiness Packets) are live on localhost.
+>
+> **Strict scientific & governance boundaries:** **0 / 144** requirements are marked
+> `SCIENTIFICALLY_VALIDATED`. Nothing here is government-certified, legally approved
+> (`GOV-01 = BLOCKED`), or publicly deployed. Agency-restricted feeds (SRDI salinity, BWDB
+> gauges/groundwater, DAM district input costs, MoF iBAS++ budgets) remain explicitly `NULL` or
+> `BLOCKED`. All forecasts and policy simulations carry `supports_causal_claims = false`.
+> Authoritative status: [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md).
 
 ## What exists today
 
 | Area | Implemented |
 | --- | --- |
-| Monorepo | `apps/web` (Next.js), `services/api` (FastAPI), `models` (scientific package), `infra`, `docs`, `scripts`, `data` |
-| Database | PostgreSQL 16 + PostGIS 3.5, SQLAlchemy 2 models, Alembic migrations |
-| Schemas | Administrative geography (division → district → upazila, versioned boundaries); dataset catalog (source, licence, coverage, units, ingestion status and runs) |
-| API | Versioned REST under `/api/v1`: health (live/ready), admin units (list, detail, children, summary, GeoJSON), boundary versions, sources, datasets |
-| Cross-cutting | JSON structured logging with request IDs; one error envelope for every failure; input validation |
-| ETL | Manifest-driven boundary importer (atomic, checksummed, provenance-recorded); synthetic DEMO seed |
-| Frontend | Responsive layout; national overview; administrative-unit browser; dataset provenance; system status; MapLibre national map; CesiumJS 3D with an internal Bandarban heightmap and a labelled ellipsoid fallback; labelled placeholders for crops and scenarios |
-| Quality | pytest (unit + PostGIS integration), Vitest + Testing Library, Playwright e2e against a production build (desktop + mobile), Ruff, mypy (strict), ESLint, `tsc` (strict), OpenAPI-generated frontend types with drift check, dependency audit, GitHub Actions CI (not yet run: no remote) |
-| Infra | Docker Compose: PostGIS, Redis, MinIO, one-shot migrate + bucket init, API, web |
+| Monorepo | `apps/web` (Next.js), `services/api` (FastAPI), `models` (`bdtwin_models`), `infra`, `docs`, `scripts`, `data` |
+| Database & Security | PostgreSQL 16 + PostGIS 3.5, SQLAlchemy 2, Alembic migrations, least-privilege DB roles (`bdtwin_api_user` read-only / `bdtwin_ingest_user` DML-only, `SEC-06`), persona RBAC (`SEC-08`), append-only PostgreSQL `audit_events` trigger (`AUD-01`), rate limiting & security headers (`SEC-10`) |
+| Geospatial (M01) | COD-AB v03 (8 divisions, 64 districts, 507 upazilas), MapLibre 2D with MVT overlays (HydroRIVERS, WorldCover 10 m, self-hosted OSM PMTiles basemap), CesiumJS 3D with internal Bandarban GLO-30 heightmap (`bandarban-2024-1-v2`) & labelled ellipsoid fallback |
+| Crops & Forecasting (M02, M10) | 6,912 official BRRI/BBS rice observations (`2012-13`–`2023-24`), 75,264 NASA POWER monthly climate observations, 5 chronologically backtested Boro yield & area models with 80%/95% bootstrap uncertainty, FAOSTAT reconciliation, Model Cards, and live `FCST-08` statistical drift monitoring |
+| Economics & Finance (M06, M07, M09) | 20,827 WFP monthly retail/wholesale prices (63/64 districts; Patuakhali kept `NULL`), 124 FAOSTAT national producer prices, `MKT-03` coarse rice retail price forecasts, Gross Margin ±15% tornado sensitivity, and Investment NPV calculators |
+| Water, Climate & Soil (M03, M04, M05) | 13,248 FAO-56 Penman–Monteith ET0 / irrigation demand & 30-yr (`1996–2025`) SPI-3/SPEI-3 drought + heat-stress records, 3,008 FAO EVE satellite flood exposure records, 64 ISRIC SoilGrids 2.0 topsoil profiles (`salinity_ec_ds_m = NULL` until SRDI agreement) |
+| Food Security & Policy Lab (M08, M11, M12) | 150 FAOSTAT Food Balance Sheet rows (`2010–2024`, 10 staples), deterministic 10-stage FAO-33 & food-balance simulator with 1,000-draw seeded Monte Carlo (`REPRO-01`), Redis async worker (`bdtwin-worker-1`), bilingual `EN / বাংলা` UI, and printable PDF/Markdown district & scenario briefs |
+| Operational Readiness (Phase 7) | Prometheus & JSON metrics (`PLAT-15`), W3C `traceparent` tracing, MinIO private artifact archiving (`PLAT-12`), dataset refresh SLA monitor (`PLAT-17`), checksummed external-volume backup & scratch-DB restore verification (`PLAT-16`), Gitleaks CI secret scanning (`SEC-01`), agency & validation packets |
+| Quality & CI | pytest (unit + PostGIS integration), `bdtwin_models` pytest, Vitest + Testing Library + axe-core, Playwright E2E (desktop + mobile), Ruff, strict mypy, ESLint, strict `tsc`, OpenAPI contract drift check, pip-audit/npm-audit, Gitleaks, GitHub Actions CI |
 
 ## Quick start
 
-Requires Docker Desktop (or Docker Engine + Compose v2), **≥ 10 GiB free disk** ([why](docs/STORAGE.md)), `make`, `openssl`; Node ≥ 22.12 and uv for the frontend checks and e2e.
+Requires Docker Desktop (or Docker Engine + Compose v2), **≥ 10 GiB free disk** ([why](docs/STORAGE.md)), `make`, `openssl`; Node ≥ 22.12 and `uv` for local checks.
 
 ```bash
 make env          # writes .env with random local passwords (gitignored)
 # Set HOST_DATA_ROOT and DATA_VOLUME_UUID in .env for the external HDD
 make demo-up      # verify HDD UUID, start without forced rebuild, check readiness
-open http://127.0.0.1:3000/map        # national map (demo entry)
-open http://127.0.0.1:8000/api/docs   # interactive API docs (development)
+open http://127.0.0.1:3000/           # National Overview (6/6 modules live)
+open http://127.0.0.1:3000/map        # Interactive 2D/3D map
+open http://127.0.0.1:3000/scenarios  # Policy Simulation Laboratory
+open http://127.0.0.1:3000/system     # Operational readiness, metrics & model drift
+open http://127.0.0.1:8000/api/docs   # Interactive API docs (development)
 ```
 
-First-time image build (heavier; needs ≥10 GiB internal free): `make up`.
-Do not run `make seed-demo` on a machine that already holds COD-AB.
-Demo docs: [docs/DEMO.md](docs/DEMO.md).
-
-Run checks:
+Run checks & operational tools:
 
 ```bash
-make check        # ruff, eslint, mypy, tsc, pytest (unit + integration), vitest
-make test-e2e     # production build + Playwright (after seed-demo)
-make ci           # everything CI runs, including the API contract drift check
+make check            # ruff, eslint, mypy, tsc, pytest, vitest
+make ci               # full local CI including OpenAPI drift check & Playwright e2e
+make drift-check      # evaluate forecast model drift & calibration (FCST-08)
+make freshness-check  # evaluate dataset refresh SLAs (PLAT-17)
+make storage-sync     # archive model cards & run manifests to private MinIO (PLAT-12)
+make backup           # checksummed PostgreSQL dump on external volume (PLAT-16)
+make restore-verify   # non-destructive restore test into ephemeral DB (PLAT-16)
 ```
-
-If port 5432 (or another) is already in use locally, change `POSTGRES_PORT` etc. in `.env`.
-Full instructions, including running services outside Docker: [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ## Documentation
 
-- [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) — **authoritative requirement status** (12 modules + cross-cutting)
-- [docs/PHASE_2_READINESS.md](docs/PHASE_2_READINESS.md) — geography phase plan, blockers
-- [docs/SECURITY.md](docs/SECURITY.md) — security review, dependency audit, future auth design
-- [docs/STORAGE.md](docs/STORAGE.md) — disk and Docker diagnostics, safe cleanup
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — components, data flow, repository layout
-- [docs/DECISIONS.md](docs/DECISIONS.md) — architecture decision records
-- [docs/API.md](docs/API.md) — endpoints, envelopes, error codes
-- [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) — setup, commands, testing, boundary import
-- [docs/DATA_CATALOG.md](docs/DATA_CATALOG.md) — dataset contract and source/gap checklist
-- [docs/PHASE_0_SOURCE_INVENTORY.md](docs/PHASE_0_SOURCE_INVENTORY.md) — Phase 0 live-verified source inventory, `CROP-02` pilot decision, and `PROV-08` crosswalk audit
-- [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md) — model card requirements (no models yet)
-- [docs/ASSUMPTIONS.md](docs/ASSUMPTIONS.md) — explicit assumptions
-- [docs/ROADMAP.md](docs/ROADMAP.md) — milestones and dependencies
-- [docs/DEMO.md](docs/DEMO.md) — local demonstration pack (quick start, script, status)
-- [docs/DEMO_RELIABILITY.md](docs/DEMO_RELIABILITY.md) — pre-pitch preflight & mid-pitch fallback checklist
-- [docs/DEVELOPMENT_PRIORITIES.md](docs/DEVELOPMENT_PRIORITIES.md) — current work order; public hosting stays last
-- [docs/NATIONAL_TERRAIN_RESEARCH.md](docs/NATIONAL_TERRAIN_RESEARCH.md) — Stage 2D-D Copernicus DEM catalogue research
-- [docs/CERTIFICATION_READINESS.md](docs/CERTIFICATION_READINESS.md) — preparation list; not a certification
-- [docs/PHASE_2_COMPLETION.md](docs/PHASE_2_COMPLETION.md) — Milestone 2E validation record and Phase 2 exit checks
+- [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) — **authoritative requirement status** (144 requirements across 12 modules + cross-cutting)
+- [docs/ROADMAP.md](docs/ROADMAP.md) — milestone progression and dependencies
+- [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md) — backup/restore verification, dataset refresh SLAs, drift & incident response
+- [docs/AGENCY_DATA_AGREEMENTS.md](docs/AGENCY_DATA_AGREEMENTS.md) — institutional intake packets (SRDI, BWDB, BADC, DAM, MoF, BCC/a2i)
+- [docs/SCIENTIFIC_VALIDATION_PROTOCOL.md](docs/SCIENTIFIC_VALIDATION_PROTOCOL.md) — independent scientific peer-review protocol (`SCI-07`, `SCI-08`)
+- [docs/CERTIFICATION_READINESS.md](docs/CERTIFICATION_READINESS.md) — certification preparation ledger (not a certification)
+- [infra/DEPLOYMENT_HARDENING.md](infra/DEPLOYMENT_HARDENING.md) — staging/production TLS, HSTS, CSP, rate-limit & secrets hardening
+- [docs/MODEL_CARDS.md](docs/MODEL_CARDS.md) — complete forecasting & simulation model cards
+- [docs/DATA_CATALOG.md](docs/DATA_CATALOG.md) & [docs/PHASE_0_SOURCE_INVENTORY.md](docs/PHASE_0_SOURCE_INVENTORY.md) — verified source registry & agency gaps
+- [docs/SECURITY.md](docs/SECURITY.md) — security architecture, DB roles, RBAC & audit trail
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DECISIONS.md](docs/DECISIONS.md), [docs/API.md](docs/API.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+- [docs/NATIONAL_TERRAIN_RESEARCH.md](docs/NATIONAL_TERRAIN_RESEARCH.md) & [docs/TERRAIN_TRIAL_RUNBOOK.md](docs/TERRAIN_TRIAL_RUNBOOK.md) — Stage 2D-D national 3D terrain track
 - [docs/CHANGELOG.md](docs/CHANGELOG.md)
-- [docs/SPATIAL_DATASETS.md](docs/SPATIAL_DATASETS.md) — WorldCover / HydroRIVERS sources and checksums
-- [docs/LAYER_SYSTEM.md](docs/LAYER_SYSTEM.md) — map layer panel and temporal metadata
 
 ## Scientific integrity rules
 

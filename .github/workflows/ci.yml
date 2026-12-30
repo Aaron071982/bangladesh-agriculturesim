@@ -109,6 +109,22 @@ jobs:
           make openapi-check \
             || { echo "::error::API contract drift - run 'make openapi' and commit the result"; exit 1; }
 
+  secret-scan:
+    name: Secret scan · Gitleaks (SEC-01)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Install and run gitleaks
+        run: |
+          GITLEAKS_VERSION="8.24.2"
+          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" detect --source . --config .gitleaks.toml --no-banner --redact
+
   audit:
     name: Dependency audit (production dependencies block; dev tooling reported)
     runs-on: ubuntu-24.04

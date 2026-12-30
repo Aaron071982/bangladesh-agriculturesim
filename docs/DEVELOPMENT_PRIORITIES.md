@@ -47,8 +47,8 @@ These six states stay separate. A later column does not follow from an earlier o
 
 | State | Where it is recorded | Current reading |
 | --- | --- | --- |
-| Implemented | Matrix column Implementation = `IMPLEMENTED` | 48 requirements |
-| Tested | Matrix column Test = `TESTED` | 45 requirements |
+| Implemented | Matrix column Implementation = `IMPLEMENTED` | 107 requirements |
+| Tested | Matrix column Test = `TESTED` | 112 requirements |
 | Scientifically validated | Matrix column Validation = `SCIENTIFICALLY_VALIDATED` | 0 requirements |
 | Legally approved | A written legal review. GOV-01 is the gate | Not granted. GOV-01 is `BLOCKED` |
 | Government-certified | An obtained certification from the competent authority | Not obtained |

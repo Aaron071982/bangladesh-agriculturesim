@@ -1026,6 +1026,111 @@
         "title": "DataNature",
         "type": "string"
       },
+      "DatasetFreshnessItemOut": {
+        "properties": {
+          "age_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Days"
+          },
+          "ingestion_status": {
+            "title": "Ingestion Status",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "last_ingested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Ingested At"
+          },
+          "publisher": {
+            "title": "Publisher",
+            "type": "string"
+          },
+          "refresh_cadence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Cadence"
+          },
+          "sla_max_age_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sla Max Age Days"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "fresh",
+              "approaching_sla",
+              "stale",
+              "unscheduled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "temporal_resolution": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporal Resolution"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title",
+          "publisher",
+          "ingestion_status",
+          "temporal_resolution",
+          "refresh_cadence",
+          "sla_max_age_days",
+          "last_ingested_at",
+          "age_days",
+          "status",
+          "is_demo"
+        ],
+        "title": "DatasetFreshnessItemOut",
+        "type": "object"
+      },
       "DatasetOut": {
         "properties": {
           "accessed_at": {
@@ -1651,6 +1756,69 @@
         "title": "DistrictReportOut",
         "type": "object"
       },
+      "DriftSummaryOut": {
+        "properties": {
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "drift_count": {
+            "title": "Drift Count",
+            "type": "integer"
+          },
+          "insufficient_data_count": {
+            "title": "Insufficient Data Count",
+            "type": "integer"
+          },
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/ModelDriftItemOut"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "models_checked": {
+            "title": "Models Checked",
+            "type": "integer"
+          },
+          "ok_count": {
+            "title": "Ok Count",
+            "type": "integer"
+          },
+          "overall_status": {
+            "enum": [
+              "ok",
+              "warning",
+              "drift_detected",
+              "insufficient_data"
+            ],
+            "title": "Overall Status",
+            "type": "string"
+          },
+          "warning_count": {
+            "title": "Warning Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checked_at",
+          "overall_status",
+          "models_checked",
+          "ok_count",
+          "warning_count",
+          "drift_count",
+          "insufficient_data_count",
+          "models",
+          "disclaimer"
+        ],
+        "title": "DriftSummaryOut",
+        "type": "object"
+      },
       "EconomicsSummaryOut": {
         "properties": {
           "commodities": {
@@ -1821,6 +1989,22 @@
         "title": "Envelope[DistrictReportOut]",
         "type": "object"
       },
+      "Envelope_DriftSummaryOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DriftSummaryOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DriftSummaryOut]",
+        "type": "object"
+      },
       "Envelope_EconomicsSummaryOut_": {
         "properties": {
           "data": {
@@ -1853,6 +2037,22 @@
         "title": "Envelope[FoodBalanceSummaryOut]",
         "type": "object"
       },
+      "Envelope_FreshnessReportOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FreshnessReportOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[FreshnessReportOut]",
+        "type": "object"
+      },
       "Envelope_LivenessOut_": {
         "properties": {
           "data": {
@@ -1883,6 +2083,22 @@
           "meta"
         ],
         "title": "Envelope[ModelVersionOut]",
+        "type": "object"
+      },
+      "Envelope_ObjectStorageStatusOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/ObjectStorageStatusOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[ObjectStorageStatusOut]",
         "type": "object"
       },
       "Envelope_PriceForecastSuiteOut_": {
@@ -2043,6 +2259,22 @@
           "meta"
         ],
         "title": "Envelope[SpatialLayerProvenanceOut]",
+        "type": "object"
+      },
+      "Envelope_SystemMetricsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SystemMetricsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[SystemMetricsOut]",
         "type": "object"
       },
       "Envelope_TerrainStatusOut_": {
@@ -2827,6 +3059,53 @@
           "is_demo"
         ],
         "title": "ForecastPointOut",
+        "type": "object"
+      },
+      "FreshnessReportOut": {
+        "properties": {
+          "approaching_sla_count": {
+            "title": "Approaching Sla Count",
+            "type": "integer"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "datasets": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetFreshnessItemOut"
+            },
+            "title": "Datasets",
+            "type": "array"
+          },
+          "fresh_count": {
+            "title": "Fresh Count",
+            "type": "integer"
+          },
+          "stale_count": {
+            "title": "Stale Count",
+            "type": "integer"
+          },
+          "total_datasets": {
+            "title": "Total Datasets",
+            "type": "integer"
+          },
+          "unscheduled_count": {
+            "title": "Unscheduled Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "checked_at",
+          "total_datasets",
+          "fresh_count",
+          "approaching_sla_count",
+          "stale_count",
+          "unscheduled_count",
+          "datasets"
+        ],
+        "title": "FreshnessReportOut",
         "type": "object"
       },
       "GeoJSONFeature": {
@@ -3639,6 +3918,203 @@
         "title": "MarketPriceOut",
         "type": "object"
       },
+      "ModelDriftItemOut": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "algorithm": {
+            "title": "Algorithm",
+            "type": "string"
+          },
+          "baseline_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Mae"
+          },
+          "baseline_rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Rmse"
+          },
+          "coverage_80_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 80 Pct"
+          },
+          "coverage_95_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage 95 Pct"
+          },
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "evaluated_count": {
+            "title": "Evaluated Count",
+            "type": "integer"
+          },
+          "evaluation_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evaluation Period"
+          },
+          "evaluation_window_type": {
+            "enum": [
+              "live_realized",
+              "latest_backtest_fold",
+              "none"
+            ],
+            "title": "Evaluation Window Type",
+            "type": "string"
+          },
+          "mean_bias": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Bias"
+          },
+          "methodology_note": {
+            "title": "Methodology Note",
+            "type": "string"
+          },
+          "model_name": {
+            "title": "Model Name",
+            "type": "string"
+          },
+          "model_slug": {
+            "title": "Model Slug",
+            "type": "string"
+          },
+          "recent_mae": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Mae"
+          },
+          "recent_rmse": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Rmse"
+          },
+          "rmse_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rmse Ratio"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "warning",
+              "drift_detected",
+              "insufficient_data"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_psi": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Psi"
+          },
+          "target_variable": {
+            "title": "Target Variable",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_slug",
+          "model_name",
+          "algorithm",
+          "crop_code",
+          "target_variable",
+          "unit",
+          "status",
+          "evaluation_window_type",
+          "evaluation_period",
+          "evaluated_count",
+          "baseline_rmse",
+          "baseline_mae",
+          "recent_rmse",
+          "recent_mae",
+          "mean_bias",
+          "rmse_ratio",
+          "coverage_80_pct",
+          "coverage_95_pct",
+          "target_psi",
+          "alerts",
+          "methodology_note"
+        ],
+        "title": "ModelDriftItemOut",
+        "type": "object"
+      },
       "ModelVersionOut": {
         "properties": {
           "algorithm": {
@@ -3744,6 +4220,66 @@
           "is_demo"
         ],
         "title": "ModelVersionOut",
+        "type": "object"
+      },
+      "ObjectStorageStatusOut": {
+        "properties": {
+          "bucket": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bucket"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "object_count": {
+            "title": "Object Count",
+            "type": "integer"
+          },
+          "recent_objects": {
+            "items": {
+              "$ref": "#/components/schemas/StoredArtifactOut"
+            },
+            "title": "Recent Objects",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "not_configured",
+              "error"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_bytes": {
+            "title": "Total Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "status",
+          "bucket",
+          "object_count",
+          "total_bytes",
+          "recent_objects",
+          "detail"
+        ],
+        "title": "ObjectStorageStatusOut",
         "type": "object"
       },
       "ObservationQualityFlag": {
@@ -4713,6 +5249,49 @@
           "generated_at"
         ],
         "title": "ResponseMeta",
+        "type": "object"
+      },
+      "RouteMetricOut": {
+        "properties": {
+          "avg_ms": {
+            "title": "Avg Ms",
+            "type": "number"
+          },
+          "errors_4xx": {
+            "title": "Errors 4Xx",
+            "type": "integer"
+          },
+          "errors_5xx": {
+            "title": "Errors 5Xx",
+            "type": "integer"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "p95_ms": {
+            "title": "P95 Ms",
+            "type": "number"
+          },
+          "requests_total": {
+            "title": "Requests Total",
+            "type": "integer"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "method",
+          "route",
+          "requests_total",
+          "errors_4xx",
+          "errors_5xx",
+          "avg_ms",
+          "p95_ms"
+        ],
+        "title": "RouteMetricOut",
         "type": "object"
       },
       "ScenarioCreateIn": {
@@ -6752,6 +7331,61 @@
         "title": "SpatialLayerProvenanceOut",
         "type": "object"
       },
+      "StoredArtifactOut": {
+        "properties": {
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
+          },
+          "etag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Etag"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_modified": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Modified"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "size_bytes",
+          "last_modified",
+          "etag",
+          "content_type"
+        ],
+        "title": "StoredArtifactOut",
+        "type": "object"
+      },
       "SuitabilityClass": {
         "enum": [
           "high",
@@ -6762,6 +7396,113 @@
         ],
         "title": "SuitabilityClass",
         "type": "string"
+      },
+      "SystemMetricsOut": {
+        "properties": {
+          "environment": {
+            "title": "Environment",
+            "type": "string"
+          },
+          "error_rate_pct": {
+            "title": "Error Rate Pct",
+            "type": "number"
+          },
+          "errors_4xx_total": {
+            "title": "Errors 4Xx Total",
+            "type": "integer"
+          },
+          "errors_5xx_total": {
+            "title": "Errors 5Xx Total",
+            "type": "integer"
+          },
+          "in_flight_requests": {
+            "title": "In Flight Requests",
+            "type": "integer"
+          },
+          "latency_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P50 Ms"
+          },
+          "latency_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P95 Ms"
+          },
+          "latency_p99_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency P99 Ms"
+          },
+          "rate_limit_enabled": {
+            "title": "Rate Limit Enabled",
+            "type": "boolean"
+          },
+          "rate_limit_rejected_total": {
+            "title": "Rate Limit Rejected Total",
+            "type": "integer"
+          },
+          "requests_total": {
+            "title": "Requests Total",
+            "type": "integer"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/RouteMetricOut"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "uptime_seconds": {
+            "title": "Uptime Seconds",
+            "type": "number"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "version",
+          "environment",
+          "uptime_seconds",
+          "requests_total",
+          "in_flight_requests",
+          "errors_4xx_total",
+          "errors_5xx_total",
+          "error_rate_pct",
+          "latency_p50_ms",
+          "latency_p95_ms",
+          "latency_p99_ms",
+          "rate_limit_enabled",
+          "rate_limit_rejected_total",
+          "routes"
+        ],
+        "title": "SystemMetricsOut",
+        "type": "object"
       },
       "TemporalCoverageOut": {
         "properties": {
@@ -7388,7 +8129,7 @@
     }
   },
   "info": {
-    "description": "\nREST API for the Bangladesh Agricultural Digital Twin (Phase 2: national geographical twin).\n\nEvery value served by this API is traceable to a catalogued dataset. Records derived from\nsynthetic demonstration data carry `is_demo: true` and must never be presented as official data.\nGeographic data are served only when a steward has published them for this deployment's\naudience; publication is an operational approval, not government certification.\n",
+    "description": "\nREST API for the Bangladesh Agricultural Digital Twin (Phases 1-7: geospatial twin, crops,\nclimate, economics, water, food security, policy simulation laboratory, and operational\nreadiness).\n\nEvery value served by this API is traceable to a catalogued dataset. Records derived from\nsynthetic demonstration data carry `is_demo: true` and must never be presented as official data.\nGeographic data are served only when a steward has published them for this deployment's\naudience; publication is an operational approval, not government certification.\n",
     "title": "Bangladesh Agricultural Digital Twin API",
     "version": "0.1.0"
   },
@@ -9791,6 +10532,67 @@
         ]
       }
     },
+    "/api/v1/forecasts/drift": {
+      "get": {
+        "operationId": "get_forecast_drift_api_v1_forecasts_drift_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DriftSummaryOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Statistical model drift and interval calibration monitor (FCST-08)",
+        "tags": [
+          "forecasts"
+        ]
+      }
+    },
     "/api/v1/forecasts/models": {
       "get": {
         "operationId": "list_forecast_models_api_v1_forecasts_models_get",
@@ -11861,6 +12663,239 @@
         "summary": "Get Tile",
         "tags": [
           "spatial"
+        ]
+      }
+    },
+    "/api/v1/system/freshness": {
+      "get": {
+        "description": "Check every catalogued dataset's ingestion age against its documented refresh SLA.",
+        "operationId": "system_freshness_api_v1_system_freshness_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_FreshnessReportOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Dataset refresh SLA and freshness report (PLAT-17)",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/metrics": {
+      "get": {
+        "description": "Return structured in-process request counters, latencies (p50/p95/p99), and error rates.",
+        "operationId": "system_metrics_api_v1_system_metrics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_SystemMetricsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Runtime HTTP observability metrics (PLAT-15)",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/metrics/prometheus": {
+      "get": {
+        "description": "Expose HTTP counters and latency histograms in Prometheus 0.0.4 text format.",
+        "operationId": "system_metrics_prometheus_api_v1_system_metrics_prometheus_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Prometheus text exposition scrape endpoint (PLAT-15)",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/system/storage": {
+      "get": {
+        "description": "Inspect configured S3/MinIO artifact bucket status and recent archived manifests.",
+        "operationId": "system_storage_api_v1_system_storage_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "prefix",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 120,
+              "title": "Prefix",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_ObjectStorageStatusOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Private object storage artifact catalog status (PLAT-12)",
+        "tags": [
+          "system"
         ]
       }
     },

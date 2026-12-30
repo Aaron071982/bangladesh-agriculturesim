@@ -5,6 +5,7 @@ OPENAPI_JSON := apps/web/src/lib/api/generated/openapi.json
 
 .PHONY: help env up down reset logs ps migrate seed-demo import-boundaries \
         demo-up demo-web-dev demo-web-dev-down \
+        backup restore-verify drift-check freshness-check storage-sync secret-scan \
         test test-api test-models test-web test-e2e lint lint-api lint-models lint-web \
         typecheck openapi openapi-check audit check ci
 
@@ -52,6 +53,24 @@ seed-demo: ## Load the synthetic DEMO boundary grid (never official data)
 import-boundaries: ## Import boundaries: make import-boundaries MANIFEST=/data/raw/<file>.json
 	@test -n "$(MANIFEST)" || { echo "MANIFEST is required"; exit 1; }
 	$(API) bdtwin import-boundaries $(MANIFEST)
+
+backup: ## Create checksummed PostgreSQL backup on the external data volume (PLAT-16)
+	./scripts/backup_db.sh
+
+restore-verify: ## Non-destructive restore verification test into a scratch DB (PLAT-16)
+	./scripts/restore_verify.sh
+
+drift-check: ## Evaluate forecast model drift & calibration across active models (FCST-08)
+	$(API) bdtwin check-drift
+
+freshness-check: ## Check dataset refresh ages against documented SLAs (PLAT-17)
+	$(API) bdtwin ops freshness-check
+
+storage-sync: ## Archive model cards & simulation manifests to private MinIO bucket (PLAT-12)
+	$(API) bdtwin storage sync-artifacts
+
+secret-scan: ## Scan repository for accidental credentials using gitleaks (SEC-01)
+	gitleaks detect --source . --config .gitleaks.toml --no-banner --redact
 
 test-api: ## Backend unit + integration tests (inside the api container, against <db>_test)
 	$(API) pytest

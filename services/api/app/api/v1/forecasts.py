@@ -8,7 +8,8 @@ from app.api.deps import Audience, DbSession, Limit, Offset
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ, CodeQ
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.intelligence import ForecastPointOut, ModelVersionOut
-from app.services import intelligence
+from app.schemas.system import DriftSummaryOut
+from app.services import drift, intelligence
 from app.services.http_cache import spatial_cache_headers
 
 router = APIRouter(tags=["forecasts"])
@@ -17,6 +18,21 @@ ModelSlugPath = Annotated[str, Path(max_length=150, pattern=r"^[a-z0-9][a-z0-9-]
 ModelSlugQ = Annotated[str | None, Query(max_length=150, pattern=r"^[a-z0-9][a-z0-9-]*$")]
 CropCodeQ = Annotated[str | None, Query(max_length=64, pattern=r"^[a-z0-9_]+$")]
 VariableQ = Annotated[str | None, Query(max_length=64, pattern=r"^[a-z0-9_]+$")]
+
+
+@router.get(
+    "/forecasts/drift",
+    response_model=Envelope[DriftSummaryOut],
+    responses=ERRORS,
+    summary="Statistical model drift and interval calibration monitor (FCST-08)",
+)
+def get_forecast_drift(
+    db: DbSession,
+    audience: Audience,
+    response: Response,
+) -> Envelope[DriftSummaryOut]:
+    response.headers.update(spatial_cache_headers(audience))
+    return Envelope(data=drift.evaluate_all_models_drift(db))
 
 
 @router.get("/forecasts/models", response_model=Envelope[list[ModelVersionOut]], responses=ERRORS)

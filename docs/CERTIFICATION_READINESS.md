@@ -1,37 +1,33 @@
 # Certification readiness
 
-Opened 30 October 2026. This is a preparation list. Nothing in it is a certification, a
-legal approval, or a scientific validation.
+Opened 30 October 2026; updated 30 December 2026 (Milestone F — Phase 7 Pilot & Institutional
+Readiness). This is a preparation packet. Nothing in it is a certification, a legal approval,
+or a scientific validation.
 
-Government certification has not been obtained. GOV-01 remains `BLOCKED`. GEO-12 validation
-remains `NOT_STARTED`. The running system is a localhost engineering build.
+Government certification has not been obtained. `GOV-01` remains `BLOCKED`. `SCI-08` and
+`SEC-12` remain `NOT_STARTED`. `SCIENTIFICALLY_VALIDATED` remains **0**. The running system is
+a localhost (`127.0.0.1`) engineering build.
 
 ## Records already in the repository
 
-These are engineering records. They can support a later review. They do not complete one.
+These are engineering records that support an independent review; they do not complete one.
 
 | Record | What exists | Limit |
 | --- | --- | --- |
-| Dataset provenance | COD-AB import manifests, `spatial_assets` keys, WorldCover mosaic JSON, HydroRIVERS checksum, Copernicus pilot acquisition JSON, EGM2008 grid checksum | Provenance of ingested files. Not a national data inventory |
-| Licensing files | WorldCover CC BY 4.0, stored Copernicus licence PDF (hash in [COPERNICUS_DEM.md](COPERNICUS_DEM.md)), HydroRIVERS terms recorded as blocking public redistribution | Files are stored. A lawyer has not approved them for government use |
-| Data-quality checks | Boundary geometry QA (8 divisions, 64 districts, 507 upazilas), Bandarban tile integrity (755 tiles, 8,452 bytes each) | Import and tile checks. Not a vertical-accuracy study |
-| Security notes | [SECURITY.md](SECURITY.md), [TERRAIN_SECURITY.md](TERRAIN_SECURITY.md), path-containment tests | Localhost controls. Least-privilege database roles (SEC-06) are still future work |
-| Audit trail | API request IDs, ingestion runs, release `layer.json` hash | No certification audit log and no accredited reviewer |
-| Accessibility notes | Milestone 2E axe-core audit and the source listbox fix | Not a WCAG conformance claim. Live screen-reader validation was not performed |
+| Dataset provenance & SLAs | Checksummed manifests for COD-AB v03, BRRI/BBS rice (`2012-13`–`2023-24`), NASA POWER 30-yr climate, WFP prices, FAOSTAT producer prices & food balance, FAO EVE floods, ESA WorldCover, ISRIC SoilGrids, HydroRIVERS, Bandarban GLO-30; live `/api/v1/system/freshness` SLA monitor | Covers ingested open/internal sources; restricted agency feeds (`SRDI`, `BWDB`, `BADC`, `DAM`, `MoF`) remain explicitly `NULL`/`BLOCKED` |
+| Licensing files | Stored evidence for WorldCover (CC BY 4.0), Copernicus DEM PDF hash ([COPERNICUS_DEM.md](COPERNICUS_DEM.md)), WFP/FAOSTAT (CC BY-IGO 3.0), Protomaps OSM (ODbL 1.0, internal only), HydroRIVERS v1 redistribution block | Files are archived; written government legal approval (`GOV-01`) has not been granted |
+| Scientific model cards & drift | Complete model cards in [MODEL_CARDS.md](MODEL_CARDS.md) & DB `model_versions` (`supports_causal_claims = false`), leak-free chronological backtests, live `FCST-08` drift monitor, [SCIENTIFIC_VALIDATION_PROTOCOL.md](SCIENTIFIC_VALIDATION_PROTOCOL.md) | Automated software & statistical tests only; independent domain peer review (`SCI-08`) has not been completed |
+| Security & RBAC controls | [SECURITY.md](SECURITY.md), [infra/DEPLOYMENT_HARDENING.md](../infra/DEPLOYMENT_HARDENING.md), least-privilege DB roles (`SEC-06`), persona RBAC (`SEC-08`), append-only PostgreSQL `audit_events` trigger (`AUD-01`), rate limiting & security headers (`SEC-10`), CI Gitleaks secret scanning (`SEC-01`) | Localhost controls; federated government OIDC IdP (`SEC-07`), TLS/KMS deployment, and independent penetration test (`SEC-12`) remain open |
+| Operations & recovery | [OPERATIONS_RUNBOOK.md](OPERATIONS_RUNBOOK.md), checksummed external-volume backups (`scripts/backup_db.sh`), non-destructive restore verifier (`scripts/restore_verify.sh`), Prometheus metrics & alert rules (`PLAT-15`), MinIO private artifact archiving (`PLAT-12`) | Localhost Compose topology; sovereign hosting/data residency (`GOV-02`) awaits government counterparts |
+| Agency data intake | [AGENCY_DATA_AGREEMENTS.md](AGENCY_DATA_AGREEMENTS.md) detailing exact schemas and MoU prerequisites for SRDI, BWDB, BADC, DAM, MoF, SoB/BBS/BARC, and BCC/a2i | Request packets prepared; no signed agency data-sharing agreements yet |
+| Accessibility notes | Automated axe-core 4.14 checks, keyboard-accessible district listbox, bilingual `EN / বাংলা` UI with verified 8/64 Bangla names | Live VoiceOver/NVDA screen-reader audit not performed; not a WCAG conformance claim |
 
-## Research still required
+## Institutional gates still open
 
-Each item below blocks the status named in the last column. Independent engineering
-continues while these are open.
-
-| Missing information | Why it is required | Authoritative source to use | Tasks that wait |
+| Gate | Requirement | Authority / Reviewer Required | What Waits on It |
 | --- | --- | --- | --- |
-| Written legal review of each licence for government use and for any redistribution | GOV-01 cannot be cleared from checksums or from a software test | The stored licence files, plus the publisher's current terms for WorldCover, HydroRIVERS, COD-AB, Copernicus DEM instance COP-DEM-GLO-30-F, and MinIO (AGPL) | Public terrain, public overlays, shared deployment, any claim of legal approval |
-| The authority and the instrument that would certify a national agricultural digital twin, an official topographic layer, or an official agricultural statistic | Certification readiness has to follow a real requirement. No such instrument has been supplied to this project | Published rules of the competent Bangladesh authority. Candidates to look up, not findings: Survey of Bangladesh for topographic products, Bangladesh Bureau of Statistics for official statistics, and the Department of Agricultural Extension or BARC for agricultural decision-support systems | Any future "government-certified" status |
-| A scientific validation protocol and independent control for elevation | GEO-12 asks for scientific validation. Rendering a DSM is not that validation | Copernicus DEM Product Handbook, version 6.1 (9 October 2026), for the product's own global specification; independent control (survey benchmarks or a cited altimetry comparison) for Bangladesh | GEO-12 `SCIENTIFICALLY_VALIDATED`, any use of heights for flood, drainage, or irrigation design |
-| Calibration and reference series for crops, soils, climate, and water | Phases 3–5 have no observations loaded | The agencies that publish those series, after the legal review above | Modules M02–M05, model cards, backtests |
-| A named reviewer and a retained audit package | Certification needs an identifiable review, not only git history | The reviewing authority's own checklist, once the row above identifies it | Government-certified status |
-
-Do not mark a requirement legally approved, government-certified, or scientifically
-validated to reflect this page. The matrix totals stay 45 implemented, 42 tested, and 0
-scientifically validated until new evidence changes a row.
+| Written legal review of every dataset & software licence (incl. MinIO AGPL, HydroRIVERS, COD-AB, OSM PMTiles) | `GOV-01`, `GEO-09` | Government legal counsel | Public basemap, public overlays/terrain, any off-localhost deployment |
+| Independent domain peer review of forecasts, water/climate balances, and policy simulator assumptions | `SCI-07`, `SCI-08` | BARC / BRRI / BUET-IWFM / BIDS / Survey of Bangladesh | Any `SCIENTIFICALLY_VALIDATED` status or official policy reliance |
+| Independent security assessment & federated government IdP | `SEC-07`, `SEC-12` | Accredited security auditor + BCC / a2i SSO | Production authentication & external exposure |
+| Signed agency data-sharing agreements | `LAND-02`, `ENV-05`, `WATER-04/05`, `ECON-02`, `FIN-01` | SRDI, BWDB, BADC, DAM, MoF | Coastal salinity, river/groundwater supply, official input costs & subsidy budgets |
+| Hosting, data residency, ownership & procurement | `GOV-02` | Ministry of Agriculture / BCC National Data Center | Sovereign production hosting |

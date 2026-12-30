@@ -74,6 +74,9 @@ from app.geo.demo import load_demo
 from app.geo.registry import get_layer, sync_layers
 from app.logging_config import configure_logging
 from app.main import create_app
+from app.services import drift as drift_service
+from app.services import freshness as freshness_service
+from app.services import object_storage as storage_service
 from app.worker.scenarios import run_worker_loop
 
 # The schema does not depend on configuration; any syntactically valid URL is enough.
@@ -504,6 +507,23 @@ def main(argv: list[str] | None = None) -> int:
     )
     rw.add_argument("--once", action="store_true", help="Process at most one job and exit")
 
+    sub.add_parser(
+        "check-drift",
+        help="Evaluate forecast model accuracy & calibration drift across active models (FCST-08)",
+    )
+
+    ops = sub.add_parser("ops", help="Operational readiness checks (PLAT-17)")
+    osub = ops.add_subparsers(dest="ops_command", required=True)
+    osub.add_parser("freshness-check", help="Evaluate dataset ages against refresh SLAs (PLAT-17)")
+
+    stor = sub.add_parser("storage", help="Private MinIO object storage management (PLAT-12)")
+    ssub = stor.add_subparsers(dest="storage_command", required=True)
+    ssub.add_parser("status", help="Inspect artifact bucket status and recent objects")
+    ssub.add_parser(
+        "sync-artifacts",
+        help="Archive model cards and simulation run manifests to private object storage",
+    )
+
     terr = sub.add_parser("terrain", help="Stage 2D-D terrain preparation (no bulk download)")
     tsub = terr.add_subparsers(dest="terrain_command", required=True)
     tp = tsub.add_parser("preflight", help="Resource and credential preflight (no download)")
@@ -679,6 +699,35 @@ def main(argv: list[str] | None = None) -> int:
         processed = run_worker_loop(settings=settings, once=bool(args.once))
         print(json.dumps({"processed": processed}, indent=2))
         return 0
+    if args.command == "check-drift":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        with get_sessionmaker()() as session:
+            drift_report = drift_service.evaluate_all_models_drift(session)
+        print(drift_report.model_dump_json(indent=2))
+        return 1 if drift_report.overall_status == "drift_detected" else 0
+    if args.command == "ops":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        if args.ops_command == "freshness-check":
+            with get_sessionmaker()() as session:
+                freshness_report = freshness_service.evaluate_dataset_freshness(session)
+            print(freshness_report.model_dump_json(indent=2))
+            return 1 if freshness_report.stale_count > 0 else 0
+        return 2
+    if args.command == "storage":
+        settings = get_settings()
+        configure_logging(settings.log_level, settings.log_format)
+        if args.storage_command == "status":
+            status_out = storage_service.get_storage_status(settings)
+            print(status_out.model_dump_json(indent=2))
+            return 0 if status_out.status != "error" else 1
+        if args.storage_command == "sync-artifacts":
+            with get_ingest_sessionmaker()() as session:
+                sync_res = storage_service.sync_system_artifacts(session, settings)
+            print(json.dumps(sync_res, indent=2))
+            return 0 if sync_res.get("status") != "error" else 1
+        return 2
     if args.command == "import-boundaries":
         return _run_import(args.manifest, args.allow_unverified_default, args.run_manifest_dir)
     if args.command == "seed-demo":
