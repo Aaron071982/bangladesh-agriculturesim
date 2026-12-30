@@ -34,6 +34,7 @@ _EXACT_TTL_SECONDS: dict[str, int] = {
     "/api/v1/analytics/optimize": 120,
     "/api/v1/analytics/sensitivity": 120,
     "/api/v1/admin-units/summary": 180,
+    "/api/v1/admin-units/geojson": 180,
     "/api/v1/admin-units": 120,
     "/api/v1/spatial/layers": 120,
     "/api/v1/spatial/terrain/status": 120,
@@ -43,6 +44,7 @@ _PREFIX_TTL_SECONDS: tuple[tuple[str, int], ...] = (
     ("/api/v1/reports/district/", 180),
     ("/api/v1/analytics/explain/", 120),
     ("/api/v1/spatial/layers/", 120),
+    ("/api/v1/admin-units/", 180),
 )
 
 

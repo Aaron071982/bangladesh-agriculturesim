@@ -30,6 +30,7 @@ x-api-env: &api-env
 services:
   db:
     image: ${POSTGIS_IMAGE:-imresamu/postgis:16-3.5}
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?}
       POSTGRES_USER: ${POSTGRES_USER:?}
@@ -51,7 +52,8 @@ services:
 
   redis:
     image: redis:7.4-alpine
-    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    restart: unless-stopped
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
       - "127.0.0.1:${REDIS_PORT:-6379}:6379"
     healthcheck:
@@ -62,6 +64,7 @@ services:
 
   minio:
     image: ${MINIO_IMAGE:?}
+    restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
@@ -107,13 +110,14 @@ services:
 
   api:
     image: bdtwin-api:dev
+    restart: unless-stopped
     command:
       - uvicorn
       - app.main:create_app
       - --factory
       - --host=0.0.0.0
       - --port=8000
-      - --workers=2
+      - --workers=${API_WORKERS:-1}
     environment:
       <<: *api-env
       # Least-privilege runtime connection: SELECT-only role (SEC-06).
@@ -149,16 +153,17 @@ services:
       timeout: 5s
       retries: 12
 
-  # Horizontal API replica #2 (2 additional workers -> 4 concurrent workers behind Nginx LB)
+  # Horizontal API replica #2 behind Nginx least_conn load balancer
   api-2:
     image: bdtwin-api:dev
+    restart: unless-stopped
     command:
       - uvicorn
       - app.main:create_app
       - --factory
       - --host=0.0.0.0
       - --port=8000
-      - --workers=2
+      - --workers=${API_WORKERS:-1}
     environment:
       <<: *api-env
       DATABASE_URL: postgresql+psycopg://${POSTGRES_API_USER:-bdtwin_api_user}:${POSTGRES_API_PASSWORD:?Run 'make env' or set POSTGRES_API_PASSWORD in .env}@db:5432/${POSTGRES_DB:?}
@@ -191,6 +196,7 @@ services:
   # Nginx least_conn load balancer + tile micro-cache + gzip compression on 127.0.0.1:8000
   lb:
     image: nginx:1.27-alpine
+    restart: unless-stopped
     ports:
       - "127.0.0.1:${API_PORT:-8000}:8000"
     volumes:
