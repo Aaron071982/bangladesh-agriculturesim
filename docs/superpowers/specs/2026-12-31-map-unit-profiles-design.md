@@ -1,6 +1,6 @@
 # Milestone I: map-centred unit profiles and district simulations (design)
 
-Status: **awaiting approval**. Date: 31 Dec 2026. Branch: `worktree-milestone-i-map-profiles`.
+Status: **approved by the user, 31 Dec 2026**. Date: 31 Dec 2026. Branch: `worktree-milestone-i-map-profiles`.
 The assistant ("Ask the Twin") is a separate project designed after this one.
 
 ## 1. Intent

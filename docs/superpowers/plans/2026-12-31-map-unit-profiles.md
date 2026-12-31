@@ -1,0 +1,311 @@
+# Milestone I: Map Unit Profiles and District Simulations Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Every district and upazila opens a sourced profile, the map can be coloured by any metric with data, and scenarios can be run and read across all 64 districts.
+
+**Architecture:** A one-shot CLI computes landscape metrics into a long-form table. One server-side metric registry feeds both the profile and the map endpoints. The existing Redis worker fans one batch run out to 64 district runs and aggregates them. The browser joins values to the existing vector tiles with feature state.
+
+**Tech stack:** FastAPI, SQLAlchemy 2, Alembic, PostGIS, rasterio, shapely, pyproj; Next.js 16, React 19, MapLibre 5.24, ECharts 6, Astryx; pytest, Vitest, Playwright.
+
+**Spec:** `docs/superpowers/specs/2026-12-31-map-unit-profiles-design.md` (approved)
+
+## Global Constraints
+
+- No new always-on services. Redis stays queue-only; no Redis eviction policy change; caches are in-process.
+- Unknown stays NULL and shows "No verified data"; nothing invented, interpolated or zero-filled.
+- Every shown value carries source, unit, data nature and period. DEMO data stays badged and unmixed.
+- `supports_causal_claims = false` everywhere. Nothing marked `SCIENTIFICALLY_VALIDATED`, certified or legally approved.
+- `bandarban-2024-1-v2` is read-only. No DEM download or DEM processing.
+- Default tile responses (no `level`) stay byte-identical.
+- New UI strings in EN and বাংলা through `LocaleContext`; new UI uses Astryx where a component exists.
+- `make check` green after each task; `make ci` green at the end. One concern per commit.
+- Never stop or change containers outside the `bdtwin` project. Never commit `.env` or data.
+
+## Review Focus
+
+1. Units with islands, holes or offshore area (Bhola, Sandwip): shares plus unclassified total 100%, no crash. (Task 3)
+2. Fast metric or level switching: a slow earlier response must never paint over a later choice. (Task 14)
+3. Worker killed mid-batch: the batch finishes after restart, with no duplicate or missing district. (Task 9)
+4. A shared link naming an unknown metric, a removed period, or a level the metric lacks: the map opens with a clear message, not blank or miscoloured. (Task 14)
+5. Zero or missing baseline: Δ% is NULL with a reason, never infinite or 0%. (Task 10)
+
+## Commands
+
+- API test: `docker compose exec -T api pytest <path> -q`
+- Web test: `cd apps/web && npx vitest run <path>`
+- All API tests share one database, so never run two API pytest processes at once. Lint, type checks, models tests and web tests may run beside them when free memory allows.
+
+## File structure
+
+| File | Responsibility |
+| --- | --- |
+| `services/api/app/services/tiles.py`, `api/v1/spatial.py` | Optional tile `level` |
+| `services/api/app/db/models/profiles.py` + migration `f1b6d2c80a47` | `admin_unit_metrics` |
+| `services/api/app/etl/zonal.py` | Pure raster, river and terrain statistics for one polygon |
+| `services/api/app/geo/landscape.py` | Landscape thresholds and rule |
+| `services/api/app/etl/unit_profiles.py` | CLI orchestration, provenance, upsert |
+| `services/api/app/services/metric_registry.py` | Metric definitions and value queries |
+| `services/api/app/services/unit_profile.py`, `schemas/profile.py`, `api/v1/profiles.py` | Profile, catalogue and value endpoints |
+| `services/api/app/services/ttl_cache.py` | Small bounded in-process cache |
+| `services/api/app/services/simulation_batch.py` + migration `a83e5f19c6d4` | Fan-out, aggregation, recovery |
+| `apps/web/src/features/map/choropleth.ts` | Pure classification and legend |
+| `apps/web/src/features/map/engines/adminLayers.ts` | Level sources, feature state, hatch |
+| `apps/web/src/features/map/hooks/useMapMetric.ts`, `useMapLevel.ts` | Metric and level state |
+| `apps/web/src/features/map/controls/*.tsx` | Selector, legend, level switch, tooltip, breadcrumb |
+| `apps/web/src/features/map/profile/*.tsx` | Panel, tabs, value row, compare |
+| `apps/web/src/features/scenarios/DistrictResultsMap.tsx` | Batch results map |
+
+---
+
+### Task 0: Baseline
+
+- [ ] Copy `.env` from the main checkout to the worktree root; confirm `git status` does not list it.
+- [ ] Run `make backup` against the running database and note the file and checksum.
+- [ ] `docker compose build api web && docker compose up -d --wait`; confirm the `api` mount points at the worktree.
+- [ ] Run `make check` unchanged. Record counts and any existing failure before touching code.
+- [ ] With Playwright, screenshot every existing route (`/`, `/map`, `/geography`, `/crops`, `/economics`, `/water`, `/food-security`, `/scenarios`, `/analytics`, `/datasets`, one dataset, `/system`, one district report, one scenario report) at 1440×900 and 390×844 into the session scratchpad.
+- [ ] Record `docker stats --no-stream`, naming the other projects' containers that are running.
+
+### Task 1: Tiles by level
+
+**Files:** Modify `services/api/app/services/tiles.py`, `services/api/app/api/v1/spatial.py`. Test `services/api/tests/test_spatial_api.py`.
+
+**Produces:** `TileRef(..., level: AdminLevel | None = None)`; query `level=division|district|upazila` on `GET /spatial/tiles/{layer}/{version}/{z}/{x}/{y}`.
+
+- [ ] Write failing tests:
+
+```python
+def test_level_param_returns_only_that_level_at_low_zoom(...):
+    features = decode(get(f"{tile_z6}?level=district"))["admin"]["features"]
+    assert features and {f["properties"]["level"] for f in features} == {"district"}
+
+def test_default_tile_bytes_unchanged(...):   # expected bytes from the pre-change SQL run in the test
+    assert get(tile_z6).content == legacy_bytes(tile_z6)
+
+def test_level_rejected_for_rivers_and_unknown_level(...):
+    assert get(f"{river_tile}?level=district").status_code == 400
+    assert get(f"{tile_z6}?level=village").status_code == 422
+```
+
+- [ ] Run; expect failures. Implement: with `level`, override `levels_csv`, set `include_country` false, and use tolerance `min(_tolerance_m(z), 300)` so neighbours do not show 1200 m gaps.
+- [ ] Run; expect pass. `make openapi`. Commit `feat(tiles): optional admin level on vector tiles`.
+
+### Task 2: `admin_unit_metrics` table
+
+**Files:** Create `db/models/profiles.py`, migration `20261231_f1b6d2c80a47_admin_unit_metrics.py` (down_revision `e7a1c4b89f23`). Modify `db/models/__init__.py`, `tests/conftest.py` (`TABLES`). Test `tests/test_schema_integrity.py`, `tests/test_db_roles.py`.
+
+**Produces:** `AdminUnitMetric(admin_unit_id, metric_code, value, value_text, unit, period_label, data_nature, dataset_id, ingestion_run_id, null_reason, method_note, is_demo)`; unique `uq_admin_unit_metrics_unit_metric`; check `num_nonnulls(value, value_text, null_reason) = 1`; check `length(trim(unit)) > 0`.
+
+- [ ] Failing tests: a row with both value and null reason is rejected; a row with none is rejected; `bdtwin_api` can SELECT but not INSERT; `bdtwin_ingest` can upsert but not DELETE; downgrade then upgrade succeeds.
+- [ ] Implement, run, commit `feat(db): sourced per-unit metrics table`.
+
+### Task 3: Land-cover shares and landscape type
+
+**Files:** Create `etl/zonal.py`, `geo/landscape.py`. Test `tests/test_unit_profiles.py`.
+
+**Produces:**
+- `land_cover_shares(polygon: BaseGeometry, rasters: Sequence[Path], *, block: int = 1024) -> LandCoverResult` with `shares_pct: dict[int, float]` (all 11 classes), `unclassified_pct: float`, `pixel_count: int`
+- `equal_area_km2(polygon) -> float` (EPSG:6933)
+- `classify_landscape(shares_pct: Mapping[int, float], rules=DEFAULT_RULES) -> LandscapeType`
+
+Rules, first match wins: mangrove (95) ≥ 10; built-up (50) ≥ 25; water (80) + herbaceous wetland (90) ≥ 30; tree cover (10) ≥ 50; cropland (40) ≥ 50; else mixed.
+
+- [ ] Failing tests on synthetic EPSG:4326 rasters:
+
+```python
+def test_known_class_counts():            # 10x10, 60 px class 40, 40 px class 80, at the equator
+    r = land_cover_shares(full_box, [tif])
+    assert r.shares_pct[40] == pytest.approx(60.0, abs=1e-3)
+    assert r.shares_pct[80] == pytest.approx(40.0, abs=1e-3)
+    assert set(r.shares_pct) == WORLDCOVER_CLASSES
+
+def test_latitude_weighting():            # top row at 60N, bottom row at 0: weights 1:2
+    assert r.shares_pct[bottom_class] == pytest.approx(66.67, abs=0.1)
+
+def test_polygon_spanning_two_rasters_counts_each_pixel_once(): ...
+def test_island_hole_and_nodata_total_100():
+    assert sum(r.shares_pct.values()) + r.unclassified_pct == pytest.approx(100.0)
+def test_polygon_outside_rasters_raises(): ...     # ZonalError, never zeros
+def test_rule_order_and_boundaries(): ...          # 9.99 / 10.0 mangrove; mangrove beats cropland
+```
+
+- [ ] Implement with cell-centre `geometry_mask` per window, row weight `cos(lat)`, at most one block in memory. Reject class codes outside the legend. Pixels of the unit covered by no raster count as unclassified.
+- [ ] Run, commit `feat(etl): zonal land-cover shares and descriptive landscape type`.
+
+### Task 4: Rivers and terrain statistics
+
+**Files:** Modify `etl/zonal.py`. Test `tests/test_unit_profiles.py`.
+
+**Produces:**
+- `river_stats(session, admin_unit_id: int, feature_set_id: int) -> RiverStats(length_km, max_stream_order: int | None, reach_count)`: PostGIS intersection, `ST_Length(geography)` in 4326
+- `terrain_stats(polygon, release_dir: Path, geoid_path: Path) -> TerrainStats(min_m, mean_m, max_m, post_count, coverage_pct)`; stats are `None` when `coverage_pct < 100`
+
+- [ ] Failing tests: a known 10 km line half inside gives 5 km ± 0.1%; no river gives length 0.0 and order `None` (a measured zero, noted as "no mapped reach"); ellipsoid 60 m with undulation −50 m gives 110 m; 99.6% covered gives `None`; the release directory's file hashes and mtimes are unchanged afterwards.
+- [ ] Implement using `unpack_heightmap`, `tile_posts` and the EGM2008 grid; zoom-12 posts inside the polygon only; deduplicate shared edge posts.
+- [ ] Sanity check on real data: Bandarban results fall within the source DEM range recorded in `processing.json` (−15.3 to 1684.1 m, 1 m tolerance).
+- [ ] Commit `feat(etl): river and terrain statistics per unit`.
+
+### Task 5: CLI `bdtwin ingest unit-profiles`
+
+**Files:** Create `etl/unit_profiles.py`. Modify `cli.py`. Test `tests/test_unit_profiles.py`.
+
+**Consumes:** Tasks 2 to 4. **Produces:** `ingest_unit_profiles(session, *, data_root, boundary_version_code, actor, codes: Sequence[str] | None = None) -> dict[str, Any]`.
+
+Metric codes: `area_km2`, `lc_10`…`lc_100`, `lc_unclassified`, `river_length_km`, `drainage_density_km_km2`, `max_stream_order`, `elevation_min_m`, `elevation_mean_m`, `elevation_max_m`, `landscape_type`.
+
+- [ ] Failing tests: two runs give identical rows with no duplicates; one `IngestionRun` per source dataset, with input checksum, code version and `pipeline="unit_profiles"`; terrain NULLs carry a reason with the coverage percentage; an error marks the runs failed and leaves earlier rows intact; demo units are refused.
+- [ ] Implement: verify the data volume, checksum inputs, load one polygon at a time, commit every 25 units, print JSON with wall time and `ru_maxrss`. Add `--codes` for partial runs.
+- [ ] Run for BD2003 and BD6090, inspect, then all 571 units as a background job while sampling `docker stats`. Expected: 571 units, all totals 100% ± 0.01, area within 1% of `source_area_sqkm` or listed as an exception.
+- [ ] Review the landscape distribution. If thresholds change, document why in `geo/landscape.py`.
+- [ ] Commit `feat(cli): one-shot unit profile ingestion`.
+
+### Task 6: Metric registry and map values
+
+**Files:** Create `services/metric_registry.py`, `services/ttl_cache.py`, `schemas/profile.py`, `api/v1/profiles.py`. Modify `api/v1/router.py`. Test `tests/test_unit_profile_api.py`.
+
+**Produces:**
+- `MetricDef(id, label_en, label_bn, unit, levels, group, data_nature, dataset_slug, note_en, note_bn)`
+- `metric_values(session, bv, metric_id, level, period) -> MetricValues`
+- `GET /map/metrics`; `GET /map/metrics/{metric_id}?level=&period=` returning `values: {code: float | null}`, `null_reasons: {code: str}`, unit, period, data nature, slug, citation, `available_periods`
+- `SourcedValueOut`: a validator requires unit, period, nature and slug whenever a value is present, and `null_reason` whenever it is not
+
+| Metric id | Levels | Period rule |
+| --- | --- | --- |
+| `boro_yield`, `boro_production`, `boro_area` | district | latest crop year; any year selectable |
+| `spei3` | district | latest month |
+| `heat_stress_months` | district | latest calendar year with all 12 months |
+| `flooded_cropland` | district | latest 10-day period |
+| `rice_price_yoy` | district | latest month with at least one same-month pair a year earlier |
+| `cropland_share`, `tree_cover_share`, `water_share`, `drainage_density` | district, upazila | 2021 / static |
+
+- [ ] Failing tests: every unit of the level appears, with a value or a reason; YoY with a gap in the series uses the same calendar month and is NULL if that month is missing; an incomplete year gives NULL heat-stress months; district-only metric at upazila level returns 400 naming the valid levels; unknown metric 404, unknown period 400; audience and token checks match existing routes; new ingestion data is visible at once despite the cache.
+- [ ] Implement. `TtlCache(maxsize=256, ttl_s=300)`, thread-safe. Keys include audience, boundary version, and the latest ingestion-run and succeeded simulation-run ids.
+- [ ] Run, `make openapi`, commit `feat(api): metric registry and map values`.
+
+### Task 7: Profile endpoint and price-alert correction
+
+**Files:** Create `services/unit_profile.py`. Modify `api/v1/profiles.py`, `services/analytics.py` (`_price_alerts`). Test `tests/test_unit_profile_api.py`, `tests/test_advanced_analytics.py`.
+
+**Produces:** `GET /admin-units/{code}/profile` returning `identity`, `hierarchy`, `landscape`, `crops`, `climate`, `drought_heat`, `flood`, `soil`, `prices`, `alerts`, `simulations`, `sources`, and for upazilas `parent_district {code, name_en, name_bn, sections}`.
+
+- [ ] Commit A, failing test first: `_price_alerts` compares with the same calendar month one year earlier and raises no alert without that pair (today it uses the 12th earlier observation). `fix(alerts): true year-on-year rice price comparison`.
+- [ ] Commit B, failing tests: an upazila's own sections contain no district dataset; its district values appear only under `parent_district`; soil salinity is NULL with the SRDI reason; every value passes `SourcedValueOut`; a profile value equals the map value for the same metric and period; a division code returns 400; an unknown code returns 404.
+- [ ] Implement from the registry and existing services. Run, `make openapi`, commit `feat(api): sourced unit profiles`.
+- [ ] Against real data, request all 571 profiles once: all 200, no value without source, unit and period. Record warm and cold timings.
+
+### Task 8: No invented simulation baselines
+
+**Files:** Modify `services/phase6.py` (`_resolve_baseline`). Test `tests/test_phase6_scenarios.py`.
+
+**Produces:** `class BaselineUnavailableError(AppError)`; `_resolve_baseline(db, scenario, admin_unit_id: int | None) -> SimBaseline`.
+
+- [ ] Failing tests: missing crop area, production, water balance or food balance each fails the run with a message naming what is missing; no output rows are written.
+- [ ] Remove every numeric fallback (120,000 ha, 4.35, 4.20, 705, 230, 195, 0.60, 2023 food balance). Give `_seed_phase6` real fixture rows. Check `services/analytics.py` callers.
+- [ ] Verify a run on real data gives the same outputs as before for BD5064 and NATIONAL with the same seed. Commit `fix(sim): fail instead of substituting baselines`.
+
+### Task 9: Batch execution
+
+**Files:** Create `services/simulation_batch.py`, migration `20261231_a83e5f19c6d4_simulation_batches.py`. Modify `db/models/phase6.py`, `services/simulation_engine.py`, `services/phase6.py`, `worker/scenarios.py`. Test `tests/test_simulation_batch.py`.
+
+**Produces:**
+- Columns `simulation_runs.run_kind` (`single` | `batch` | `district`, default `single`), `parent_run_id`, `admin_unit_id`; unique (`parent_run_id`, `admin_unit_id`); partial unique index allowing one `batch` in `queued` or `running`
+- `process_run(session, run_id) -> list[int]`: executes and returns run ids to enqueue
+- `finalize_batch(session, parent_id) -> bool`; `recover_batches(session) -> list[int]`
+- `execute_simulation(..., include_draws: bool = False)`; default output unchanged
+
+- [ ] Failing tests:
+
+```python
+def test_child_equals_standalone_run_with_same_seed(): ...
+def test_batch_is_reproducible(): ...                    # two batches, identical outputs
+def test_national_totals():                              # sums, and yield = production / area
+    assert nat["production_mt"] == pytest.approx(sum(child_production))
+def test_national_interval_adds_draws_index_by_index(): ...
+def test_kill_after_10_children_then_recover(): ...      # 64 distinct children, one aggregate
+def test_redelivered_child_is_skipped(): ...
+def test_failed_district_makes_national_null_with_count(): ...
+def test_default_engine_output_unchanged(): ...          # golden result from before the change
+```
+
+- [ ] Implement. The batch job inserts children in one transaction, then enqueues them. A child commits, then calls `finalize_batch`, which locks the parent row, returns `False` if any child is unfinished, and otherwise aggregates once. Children store their baseline in `summary_json["baseline"]`; aggregation re-derives draws from that baseline and seed. National yield is production ÷ area, irrigation depth is volume ÷ area, margin is weighted by scenario area, and the food balance uses summed production draws.
+- [ ] The worker calls `recover_batches` at start. A batch with no progress for 30 minutes is marked failed so it cannot block new ones. Without Redis, process the returned ids inline.
+- [ ] Audit events: batch requested, completed or failed, and any failed child. Not one per successful child.
+- [ ] Run, commit `feat(sim): 64-district batch runs on the existing worker`.
+
+### Task 10: Batch API
+
+**Files:** Modify `schemas/phase6.py`, `api/v1/scenarios.py`, `services/phase6.py`. Test `tests/test_simulation_batch.py`.
+
+**Produces:** `ScenarioCreateIn.scope: Literal["single", "all_districts"] = "single"`; run output gains `run_kind`, `districts_total`, `districts_done`, `districts_failed`; `GET /scenarios/runs/{id}/districts` returning, per district and metric, baseline, scenario, delta, delta %, intervals, `spans_zero: bool | None` and `null_reason`.
+
+- [ ] Failing tests: `all_districts` with an `admin_code` returns 422; a second active batch returns 409; `spans_zero` is true exactly when `lower_95 <= baseline <= upper_95`, and `None` without an interval; zero baseline gives NULL Δ% with a reason; `national_*` metrics are absent; scenario lists and `latest_run_id` ignore child runs; roles are enforced; a `single` or `district` run id returns 400.
+- [ ] Implement, `make openapi`. Run one real batch; record wall time and peak memory of worker, API and database. Commit `feat(api): all-district scenarios and results`.
+
+### Task 11: Astryx foundation
+
+**Files:** Modify `apps/web/package.json`, lockfile, `src/app/globals.css`, `src/app/layout.tsx`; files written by `astryx init`.
+
+- [ ] Install `@astryxdesign/core`, `@stylexjs/stylex`, `@astryxdesign/theme-neutral`, `@astryxdesign/cli` at one matching release; run `npx astryx init`. Keep the Next.js block in `apps/web/AGENTS.md`.
+- [ ] Put `@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;` above `@import "tailwindcss"`, then the Astryx imports. Leave out `tailwind-theme.css`. Rename any app token Astryx also defines.
+- [ ] Rebuild the web image. Retake Task 0's screenshots and compare: no visible change on any existing route. If one changes, fix the layer or token cause before continuing.
+- [ ] `npm audit --omit=dev`, web tests, build. Commit `build(web): add Astryx without changing existing pages`.
+
+### Task 12: Classification
+
+**Files:** Create `apps/web/src/features/map/choropleth.ts`. Test `tests/unit/choropleth.test.ts`.
+
+**Produces:** `classify(values: Record<string, number | null>, method: "quantile" | "equal", opts: {diverging: boolean}) -> Classification { classes: {min, max, color}[]; classByCode: Record<string, number | null> }`.
+
+- [ ] Failing tests: five classes for spread data; all-equal values give one class; ties never produce empty or overlapping classes; NULL and non-finite values give `null`, never class 0; signed metrics centre on zero with separate colours each side; negative-only and positive-only data work.
+- [ ] Implement. Ramps pass a colour-vision check, and adjacent classes stay distinguishable. Commit `feat(map): metric classification`.
+
+### Task 13: Engine layers
+
+**Files:** Create `engines/adminLayers.ts`. Modify `engines/MapLibreEngine.tsx`, `types.ts`. Test `tests/unit/admin-layers.test.ts`.
+
+**Produces:** `MapEngineProps` gains `level: "division" | "district" | "upazila"` and `thematic: {colorByCode, noDataCodes, uncertainCodes, key} | null`; functions `ensureLevelSource(map, level, template)`, `applyThematic(map, level, thematic)`.
+
+- [ ] Failing tests with a fake map: the tile URL has `?level=`; each unit gets feature state; codes absent from new data are reset; no-data and uncertain hatches use two patterns, and opacity reads feature state; `setTiles` is not called on a metric change; state is reapplied after a source is added.
+- [ ] Implement: one source per level, loaded on first use; fill colour `["coalesce", ["feature-state", "color"], neutral]`; parent outlines above. Keep selection, hover, overlays, error reporting and reduced motion as today.
+- [ ] Run existing map unit tests unchanged. Commit `feat(map): level sources and feature-state colouring`.
+
+### Task 14: Map controls
+
+**Files:** Create `hooks/useMapMetric.ts`, `hooks/useMapLevel.ts`, `controls/{MetricSelector,ChoroplethLegend,LevelSwitch,MapTooltip,MapBreadcrumb}.tsx`. Modify `NationalMap.tsx`, `map-state.ts`, `LocaleContext.tsx`, `lib/api/schemas.ts`. Test `tests/unit/{map-state,map-metric,national-map}.test.*`.
+
+**Produces:** URL keys `metric`, `period`, `level`, `cls`, `pin`; `useMapMetric(metricId, level, period) -> {values, meta, status, error}`.
+
+- [ ] Failing tests: a slow first response arriving after a second choice is discarded; an unknown metric or period in the URL falls back with a visible message; district-only metric at upazila level shows "No verified data" for all and offers "Show districts"; automatic level change skips levels without data, and a manual choice holds until reset; divisions are uncoloured with a note; the tooltip shows name, code, value, unit and period; the legend always lists "No verified data"; all strings exist in both locales.
+- [ ] Implement. `/map` opens on Boro yield by district; the overview map stays uncoloured. 3D disables the selector with an explanation. Loaded values are kept in memory for the session.
+- [ ] Measure warm metric switch from selection to rendered frame, 20 switches; median and maximum under 300 ms. Commit `feat(map): colour by metric, levels, legend and breadcrumb`.
+
+### Task 15: Profile panel
+
+**Files:** Create `profile/{ProfilePanel,ProfileTabs,SourcedValue,LandCoverBar,CropTrend}.tsx`. Modify `NationalMap.tsx`; remove `DistrictDrawer.tsx` once nothing uses it. Test `tests/unit/profile-panel.test.tsx`.
+
+- [ ] Failing tests: seven tabs with keyboard navigation; every value shows unit, period and source; NULL shows "No verified data" with its reason; upazila district values sit in a block headed "District-level value (Bandarban)"; the landscape label shows the WorldCover disclaimer; elevation shows its datum note; missing Bangla name shows the English name; existing links, demo badge, focus return and `district-drawer` test id still work; axe clean.
+- [ ] Implement: docked on desktop, sheet on mobile. ECharts for the land-cover bar and the 12-year crop trend, each with a text table alternative; gaps in the trend stay gaps.
+- [ ] Impeccable critique on desktop and mobile; fix material findings. Commit `feat(map): sourced profile panel`.
+
+### Task 16: Compare
+
+**Files:** Create `profile/ComparePanel.tsx`. Modify `NationalMap.tsx`. Test `tests/unit/compare-panel.test.tsx`.
+
+- [ ] Failing tests: at most three pins, and the fourth explains the limit; pins restore from the URL; a district beside an upazila shows district-only rows as "No verified data" for the upazila; units and periods appear once per row and match.
+- [ ] Implement, commit `feat(map): compare up to three units`.
+
+### Task 17: Scenario Lab and results map
+
+**Files:** Create `features/scenarios/DistrictResultsMap.tsx`. Modify `ScenarioLabWorkspace.tsx`, `reports/scenario/[runId]/page.tsx`. Test `tests/unit/district-results-map.test.tsx`.
+
+- [ ] Failing tests: "All 64 districts" scope posts `scope: "all_districts"`; progress shows districts done; 409 shows a clear message; the map opens on production change in tonnes; Δ% toggle works; `spans_zero` districts are hatched with "change not distinguishable from zero"; metrics without intervals say so and are not hatched; the coefficient note is always visible, in both languages, with the design's exact wording; the correlated-error note appears by the national interval; clicking a district shows baseline and scenario with 80% and 95% intervals.
+- [ ] Implement by reusing Tasks 12 and 13. Batch reports print the same notes. Commit `feat(scenarios): all-district runs and results map`.
+
+### Task 18: Documentation and proof
+
+- [ ] `REQUIREMENTS_MATRIX.md`: update affected rows and counts; add **SIM-10** `NOT_STARTED` as in design section 9. Update `CHANGELOG.md`, `API.md`, `LAYER_SYSTEM.md`, `MODEL_CARDS.md` (batch aggregation, uniform coefficients), `ARCHITECTURE.md`, `DATA_CATALOG.md`; add an ADR for the metrics table and level tiles.
+- [ ] Playwright `e2e/profiles.spec.ts`: 3 districts, 2 upazilas, 3 metrics, one all-district scenario, one district result; desktop and mobile; axe on each new screen; screenshots.
+- [ ] Security review of the new and changed endpoints; `code-review` on the branch; fix findings.
+- [ ] `make ci`. Fresh Codex inspection against the pre-build commit; resolve findings and rerun affected checks.
+- [ ] Report: changes, test results, screenshots, memory and timings with what else was running, and anything not done.
