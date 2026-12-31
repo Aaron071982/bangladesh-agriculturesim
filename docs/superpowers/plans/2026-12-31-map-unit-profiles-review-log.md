@@ -299,3 +299,90 @@ All 6 findings were checked against the code and accepted. None rejected.
 | I-16 | Accepted | Sensitivity caller and its fixtures updated in Task 8 |
 | I-17 | Accepted | Months need a temperature to count; upstream zero-fill fixed. No live row has the fault |
 | I-18 | Accepted | Scope and boundary version in the scenario summary and the web label |
+
+## Round 3
+
+Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/r3/claudex-e34qrgif/result.json`
+
+```json
+{
+  "status": "completed",
+  "mode": "review",
+  "provider": "codex",
+  "roles": {
+    "host": "claude",
+    "planner": "claude",
+    "reviewer": "codex",
+    "builder": "claude",
+    "inspector": "codex"
+  },
+  "repo": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles",
+  "plan": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles/docs/superpowers/plans/2026-12-31-map-unit-profiles.md",
+  "plan_sha256": "db90516f9b8cad18a31125f82000200187fddb7a5ec384a0904bfe0671e39e56",
+  "requested_model": null,
+  "requested_effort": null,
+  "base": null,
+  "snapshot": null,
+  "previous": "/private/tmp/claude-501/s/906163114432/scratchpad/r2/claudex-ch5z79dq/result.json",
+  "started_at": 1798756172.682302,
+  "artifacts": "/private/tmp/claude-501/s/906163114432/scratchpad/r3/claudex-e34qrgif",
+  "cli_version": "codex-cli 0.180.0",
+  "executable": [
+    "/Users/aaron/.nvm/versions/node/v22.23.3/bin/codex"
+  ],
+  "disabled_mcp_servers": [
+    "playwright"
+  ],
+  "exit_code": 0,
+  "session_id": "01a2ce36-e2b9-7283-be11-c36bd40f36ed",
+  "response": {
+    "verdict": "REVISE",
+    "summary": "The revised plan matches the supplied hash and incorporates all six round 2 dispositions. Two material issues remain in the sequencing and boundary-version handling of simulation baselines.",
+    "findings": [
+      {
+        "id": "I-19",
+        "severity": "high",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md:217-228 — Tasks 8 and 9",
+        "evidence": "Task 8 requires the baseline resolver to use the scenario's boundary version and the sensitivity caller to populate that version. Scenario currently has no boundary_version_id field (services/api/app/db/models/phase6.py:78-111). The model change, migration and backfill are scheduled for Task 9. Consequently Task 8 cannot implement its stated contract for persisted national scenarios or construct the proposed versioned transient scenario while independently satisfying the requirement that make check remain green after every task.",
+        "fix": "Move the scenario boundary-version column, migration, backfill and creation-path assignment into Task 8 or a preceding prerequisite task. Keep the batch-specific schema changes in Task 9. Verify the version-aware resolver and sensitivity fixtures before proceeding to fan-out."
+      },
+      {
+        "id": "I-20",
+        "severity": "high",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md:228-229 and services/api/app/api/v1/scenarios.py:156-180 — Tasks 9 and 10",
+        "evidence": "The migration leaves legacy national scenarios without a boundary version when multiple versions share their demo flag and says they resolve as today. The existing national resolver has no boundary-version resolution at all. The rerun endpoint explicitly discards audience and loads the scenario directly by ID. The proposed request_run signature also receives no audience. With two published versions, a legacy national rerun therefore has no defined way to select an authorized version without mixing geography or silently choosing a different baseline. Stored versions can also become withdrawn after scenario creation, whereas geography.resolve_boundary_version explicitly hides withdrawn and other-audience versions.",
+        "fix": "Define an explicit legacy-version resolution policy and enforce it before admission. Resolve against the requesting audience, persist the resolved version before enqueueing, and return a clear client error when the intended version cannot be determined safely. Validate stored versions against publication visibility on deferred and repeated runs. Test ambiguous legacy national scenarios, withdrawn versions and versions published only to another audience."
+      }
+    ],
+    "coverage": [
+      "Verified SHA-256 db90516f9b8cad18a31125f82000200187fddb7a5ec384a0904bfe0671e39e56 and reviewed the revised plan against the approved design and prior findings.",
+      "Confirmed the revised effective tile-level list, separate advisory-lock transaction, multi-season water rule, sensitivity caller and fixture changes, missing-temperature handling, and scenario-summary scope requirements address I-13 through I-18 at the plan level.",
+      "Traced scenario persistence, creation and rerun paths, boundary publication resolution, database session handling, sensitivity consumers, seasonal water writers and simulation draw generation."
+    ],
+    "limitations": [
+      "Static review of a prospective implementation. No files were edited, tests run or work delegated.",
+      "Live database contents, advisory-lock behavior under process failure, numerical equivalence, raster coverage and browser behavior were not independently exercised."
+    ]
+  },
+  "usage": {
+    "input_tokens": 647467,
+    "cached_input_tokens": 587807,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3723,
+    "reasoning_output_tokens": 72
+  },
+  "observed_models": [],
+  "effective_model": "gpt-6.3-astra",
+  "effective_sandbox": "read-only",
+  "elapsed_seconds": 37.63
+}
+```
+
+### Round 3 dispositions (host)
+
+Both findings were checked against the code and accepted.
+
+| Id | Decision | Change |
+| --- | --- | --- |
+| I-19 | Accepted | Version column, migration, backfill and creation-path assignment moved to the start of Task 8; Task 9 keeps only batch columns |
+| I-20 | Accepted | `scenario_version` checks the stored version for the requesting audience before admission on every path; an unknown version is refused with 409, never guessed |
