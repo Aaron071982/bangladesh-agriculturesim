@@ -4,3 +4,156 @@
 - Scope: `2026-12-31-map-unit-profiles.md`. Mode: review. Limit: 5 rounds.
 - Model: the Codex CLI default (none requested).
 - Authorization: the user approved the design and asked for the plan, its Codex review, then the build.
+
+## Round 1 (dispositions pending)
+
+Runner result: `/private/tmp/claude-501/s/996731047609/scratchpad/codex-review-r1/claudex-y3a55q7l/result.json`
+
+```json
+{
+  "status": "completed",
+  "mode": "review",
+  "provider": "codex",
+  "roles": {
+    "host": "claude",
+    "planner": "claude",
+    "reviewer": "codex",
+    "builder": "claude",
+    "inspector": "codex"
+  },
+  "repo": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles",
+  "plan": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles/docs/superpowers/plans/2026-12-31-map-unit-profiles.md",
+  "plan_sha256": "f3b060d9faf9438f0fdad255d58211955ab252c13d8a9e1ad433f2cddbf5a04c",
+  "requested_model": null,
+  "requested_effort": null,
+  "base": null,
+  "snapshot": null,
+  "previous": null,
+  "started_at": 1798746775.71171,
+  "artifacts": "/private/tmp/claude-501/s/996731047609/scratchpad/codex-review-r1/claudex-y3a55q7l",
+  "cli_version": "codex-cli 0.180.0",
+  "executable": [
+    "/Users/aaron/.nvm/versions/node/v22.23.3/bin/codex"
+  ],
+  "disabled_mcp_servers": [
+    "playwright"
+  ],
+  "exit_code": 0,
+  "session_id": "01a2cda9-a4e3-7bf3-958c-46b2ee188bd8",
+  "response": {
+    "verdict": "REVISE",
+    "summary": "The plan matches much of the approved design, but leaves material defects in ingestion atomicity, cache invalidation, simulation scope, recovery, baseline integrity and result presentation. These should be resolved before implementation.",
+    "findings": [
+      {
+        "id": "I-01",
+        "severity": "high",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md — Task 5",
+        "evidence": "The CLI must preserve earlier rows on failure while committing every 25 units. A failure on unit 26 leaves the first 25 units overwritten and potentially referencing ingestion runs subsequently marked failed. The API can also read a mixture of old and new values during ingestion.",
+        "fix": "Stage results separately and publish them in one transaction after validation, or defer all metric upserts and successful run transitions to a single atomic commit. Test failure after multiple checkpoints against existing published rows."
+      },
+      {
+        "id": "I-02",
+        "severity": "high",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md — Tasks 5, 6 and 14",
+        "evidence": "Latest run IDs do not reliably identify changes to published data. An ingestion run can already exist when a cache entry is populated and subsequently publish rows without changing its ID. An older concurrent run can also finish after a newer run. The browser additionally retains values for the entire session without a specified invalidation mechanism, bypassing server-side freshness altogether.",
+        "fix": "Use a publication revision advanced atomically with each successful data change, including relevant simulation completions. Include it in cache keys and expose it for browser revalidation. Test warming caches during ingestion and completing runs out of ID order."
+      },
+      {
+        "id": "I-03",
+        "severity": "high",
+        "path": "services/api/app/services/phase6.py:223-329 — Task 8",
+        "evidence": "Removing numeric fallback constants does not enforce complete, unmixed baselines. The existing resolver selects crop variables by code across datasets, chooses the latest period globally, sums nullable observations, averages water records and selects the latest rice food balance without filtering demo records. Observation, WaterBalanceRecord and FoodBalanceRecord all have dataset and demo fields. A missing production observation in one district can disappear inside a national SUM, while a newer demo series can change the selected baseline.",
+        "fix": "Select the intended published datasets, boundary version, geography and non-demo records explicitly. Validate paired area and production observations and required water and food fields before aggregation. Require complete district coverage for national inputs and test partial, duplicate-source and demo records."
+      },
+      {
+        "id": "I-04",
+        "severity": "high",
+        "path": "services/api/app/db/models/phase6.py:78-110 and services/api/app/api/v1/scenarios.py:100-180 — Tasks 9 and 10",
+        "evidence": "The plan adds scope to ScenarioCreateIn and run_kind to simulation_runs, but does not persist the requested scope on Scenario. Both an ordinary national scenario and an all-district scenario have a null admin_unit_id. With run_immediately=false there is no run from which to recover the distinction. The existing trigger_scenario_run endpoint subsequently loads only the scenario and accepts a seed, so it cannot determine whether to fan out. The selected boundary version is also lost for a scenario with no unit.",
+        "fix": "Persist the scenario scope and resolved boundary version, backfill existing scenarios as single, and route immediate, deferred and repeated runs through the same batch admission and execution logic. Test both national and all-district scenarios created without immediate execution."
+      },
+      {
+        "id": "I-05",
+        "severity": "high",
+        "path": "services/api/app/services/phase6.py:480-500,541-580 and services/api/app/api/v1/scenarios.py:184 onward — Tasks 9 and 10",
+        "evidence": "Existing output persistence writes scenario.admin_unit_id, and _build_run_out joins geography through Scenario.admin_unit_id and defaults to NATIONAL. All district children share a scenario with no administrative unit. Merely passing a district override to _resolve_baseline leaves child outputs unassigned and direct run reads or generated briefs labelled national. Filtering the scenario list alone does not address these readers.",
+        "fix": "Use the effective run-level district when persisting and serializing child outputs. Either reject direct child access consistently across run and brief endpoints or return correctly labelled district results with national-only metrics excluded. Test direct child reads and persisted geography."
+      },
+      {
+        "id": "I-06",
+        "severity": "high",
+        "path": "services/api/app/worker/scenarios.py:49-98 and docs/superpowers/plans/2026-12-31-map-unit-profiles.md — Task 9",
+        "evidence": "The proposed child commit precedes finalize_batch. If the worker dies after committing child 64 but before finalization, all children are terminal and there are no unfinished IDs to requeue. Startup recovery described in terms of requeuing unfinished children cannot finish that parent. The existing worker also consumes jobs destructively with BLPOP and rolls back exceptions without requeuing them, so a live worker can lose work without triggering startup recovery.",
+        "fix": "Make recovery reconcile every active parent, including parents with no children and parents with all children terminal. Finalize terminal sets idempotently, reclaim unfinished work safely, and perform periodic reconciliation or durable retry after worker errors. Test termination after the last child commit and an exception after BLPOP without a restart."
+      },
+      {
+        "id": "I-07",
+        "severity": "high",
+        "path": "services/api/app/services/phase6.py:223-329,435-480 and docs/superpowers/plans/2026-12-31-map-unit-profiles.md — Task 9",
+        "evidence": "Saving each child's baseline after execution permits a batch to mix input vintages. The existing resolver queries the latest crop period and food balance at execution time. If ingestion completes between children, or while a killed worker is offline, later children can use different crop years or food-balance inputs. Replaying saved draws reproduces that mixture and leaves no single defensible national food-balance baseline.",
+        "fix": "Freeze the input snapshot for the whole batch before publishing child work. Persist all resolved district baselines and one common national food-balance snapshot, or pin immutable dataset versions and periods. Verify recovery during an intervening ingestion and check that recorded checksums describe the inputs actually used."
+      },
+      {
+        "id": "I-08",
+        "severity": "medium",
+        "path": "apps/web/src/features/scenarios/ScenarioLabWorkspace.tsx:145-170 — Task 17",
+        "evidence": "The existing poller stops after 25 attempts at 500 ms, approximately 12.5 seconds, even if the run is still queued or running. The plan adds progress display without changing this lifecycle. A 64-district batch that takes longer leaves the user with stale progress and no automatic transition to the results map.",
+        "fix": "Poll active batches until terminal status with bounded backoff, cancellation on run changes and unmount, and an explicit recoverable timeout or resume action. Test a batch that remains active beyond the current attempt limit."
+      },
+      {
+        "id": "I-09",
+        "severity": "medium",
+        "path": "apps/web/src/features/scenarios/ScenarioLabWorkspace.tsx:263-292 and services/api/app/services/simulation_engine.py:106-126 — Tasks 10 and 17",
+        "evidence": "The existing scenario chart converts null delta_pct to numeric zero and colours it as nonnegative. A zero irrigation-volume baseline can therefore display a 0% bar despite an undefined percentage. The engine also computes delta_pct before rounding the serialized baseline, allowing a sufficiently small nonzero input to serialize as baseline 0 with a non-null percentage. Task 10 tests only the zero case and does not explicitly cover missing baselines across consumers.",
+        "fix": "Define one consistent percentage and null-reason contract for zero, missing and rounded-to-zero baselines. Preserve nulls in charts, tooltips, reports and maps, and test each presentation with an undefined percentage and a genuine 0% change."
+      },
+      {
+        "id": "I-10",
+        "severity": "medium",
+        "path": "apps/web/src/features/map/map-state.ts:17,53,75 and apps/web/src/features/map/NationalMap.tsx:166-175 — Tasks 6, 7 and 14",
+        "evidence": "The existing map supports a boundary version in shared URLs and passes it to administrative-unit requests. The proposed useMapMetric signature contains only metric, level and period, and the profile and value endpoint contracts do not specify how the selected version reaches them. Switching boundary versions with the same metric can reuse values for another geography or join default-version values to different tiles by code.",
+        "fix": "Propagate the resolved boundary version through catalogue, value and profile requests, client cache keys, request cancellation identities and thematic feature-state keys. Test switching versions while an earlier response is pending and restoring a versioned shared link."
+      },
+      {
+        "id": "I-11",
+        "severity": "medium",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md — Tasks 3, 5 and 7",
+        "evidence": "Task 3 counts uncovered cells as unclassified but provides no rule for a polygon intersecting raster bounds whose in-unit cells are entirely nodata. With eleven zero shares, the proposed first-match classifier returns Mixed. That presents an unsupported landscape classification despite the global requirement that unknown values remain NULL. The existing island test checks only that percentages total 100%, which would also pass this case.",
+        "fix": "Track valid classified coverage separately from total in-polygon weight. Return a null landscape type with a reason when there is no classified evidence, and distinguish nodata from invalid legend codes. Add all-nodata, uncovered-area and hole fixtures with explicit expected class and unclassified shares."
+      },
+      {
+        "id": "I-12",
+        "severity": "medium",
+        "path": "services/api/app/services/object_storage.py:234-259 — Task 9",
+        "evidence": "The existing artifact publisher selects the latest 20 SimulationRun rows without distinguishing run kinds. A single batch inserts 64 children after its parent, so the next publication can contain only child manifests and omit the aggregate run entirely. The manifest payload records neither the parent relationship nor the district, making those child artifacts ambiguous.",
+        "fix": "Select user-visible runs before applying the publication limit. Publish an aggregate manifest with its child relationships and district identifiers, or publish separately identified child manifests under the parent. Test artifact selection after a complete batch."
+      }
+    ],
+    "coverage": [
+      "Verified the on-disk plan SHA256 against the supplied digest and compared the plan with the approved design, including the five requested review-focus areas.",
+      "Inspected tile SQL, administrative level definitions, stored simplification tiers and MapLibre source configuration.",
+      "Traced simulation baseline queries, observation and balance models, engine draw and percentage calculations, scenario creation and rerun endpoints, output persistence, run serialization, Markdown briefs, Redis consumption and object-storage manifest publication.",
+      "Inspected map URL and boundary-version handling, scenario polling, chart null handling, web response schemas and scenario report rendering.",
+      "Reviewed proposed ingestion transaction boundaries, cache invalidation, provenance requirements, classification edge cases and batch recovery against the visible repository contracts."
+    ],
+    "limitations": [
+      "Static review only. No files were changed, no tests were run and no work was delegated.",
+      "The proposed implementation and migrations do not yet exist in the inspected baseline. Findings concern contradictions or omitted integration requirements in the plan and existing code paths.",
+      "Real raster coverage, database contents, execution timings, memory use, browser behaviour and deployed authorization configuration were not independently verified.",
+      "Security coverage was limited to static inspection of relevant endpoint and shared-state flows. This was not a comprehensive security audit."
+    ]
+  },
+  "usage": {
+    "input_tokens": 207075,
+    "cached_input_tokens": 170121,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3101,
+    "reasoning_output_tokens": 7
+  },
+  "observed_models": [],
+  "effective_model": "gpt-6.3-astra",
+  "effective_sandbox": "read-only",
+  "elapsed_seconds": 81.75
+}
+
+```
