@@ -178,3 +178,124 @@ All 12 findings were checked against the code and accepted. None rejected.
 | I-12 | Accepted | Only parentless runs count toward the 20; batch manifests list their children |
 
 The round 1 `result.json` was in a temporary folder that has since been cleared, so its Codex session cannot be resumed through the runner. Round 2 is a fresh Codex session given the round 1 findings and these dispositions.
+
+## Round 2
+
+Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/r2/claudex-ch5z79dq/result.json`
+
+```json
+{
+  "status": "completed",
+  "mode": "review",
+  "provider": "codex",
+  "roles": {
+    "host": "claude",
+    "planner": "claude",
+    "reviewer": "codex",
+    "builder": "claude",
+    "inspector": "codex"
+  },
+  "repo": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles",
+  "plan": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles/docs/superpowers/plans/2026-12-31-map-unit-profiles.md",
+  "plan_sha256": "2765eebc67b7d823b8e284f2e91651f79db0d40071036cae4691328128d83820",
+  "requested_model": null,
+  "requested_effort": null,
+  "base": null,
+  "snapshot": null,
+  "previous": null,
+  "started_at": 1798756032.001455,
+  "artifacts": "/private/tmp/claude-501/s/906163114432/scratchpad/r2/claudex-ch5z79dq",
+  "cli_version": "codex-cli 0.180.0",
+  "executable": [
+    "/Users/aaron/.nvm/versions/node/v22.23.3/bin/codex"
+  ],
+  "disabled_mcp_servers": [
+    "playwright"
+  ],
+  "exit_code": 0,
+  "session_id": "01a2ce36-e2b9-7283-be11-c36bd40f36ed",
+  "response": {
+    "verdict": "REVISE",
+    "summary": "The plan hash matches. Most round 1 changes are incorporated, but the revised plan still has material defects in tile selection, batch concurrency, baseline compatibility and missing-data handling.",
+    "findings": [
+      {
+        "id": "I-13",
+        "severity": "high",
+        "path": "services/api/app/services/tiles.py:50-51,118-127,177-180 — Task 1",
+        "evidence": "The SQL requires both has_levels and membership in levels_csv. At zooms 0–4, _levels(z) returns an empty list. Task 1 overrides levels_csv and disables include_country but leaves has_levels false. An explicit district or upazila request at those zooms consequently returns an empty tile. The proposed zoom-6 test misses this branch.",
+        "fix": "Derive has_levels and levels_csv from the same effective level list. Test explicit levels at zooms 4 and 6, and preserve the legacy no-level path."
+      },
+      {
+        "id": "I-14",
+        "severity": "high",
+        "path": "docs/superpowers/plans/2026-12-31-map-unit-profiles.md:253-255 — Task 9",
+        "evidence": "The child claim uses FOR UPDATE SKIP LOCKED but commits attempts before execution. That commit releases the row lock. A second worker receiving the same ID can then claim the still-nonterminal child while the first is executing. Reconciliation can also enqueue an executing child when the Redis queue is empty. Duplicate execution or premature exhaustion of the three attempts remains possible.",
+        "fix": "Maintain exclusive ownership across the attempt commit and execution, for example with a session advisory lock on a pinned connection, or use a durable ownership token with safe reclamation and fenced output writes. Test concurrent deliveries with the first worker paused after committing its attempt, including reconciliation during that pause."
+      },
+      {
+        "id": "I-15",
+        "severity": "high",
+        "path": "services/api/app/services/phase6.py:278-299 and docs/superpowers/plans/2026-12-31-map-unit-profiles.md:213-215 — Task 8",
+        "evidence": "Task 8 specifies the latest period within each dataset while also requiring unchanged real-data outputs. The existing water baseline averages seasonal irrigation records across multiple years. models/bdtwin_models/water.py:290-355 emits separate records for each complete season. Selecting only the latest season changes rainfall, evapotranspiration and potentially irrigation and production outcomes even when all inputs are complete.",
+        "fix": "Specify separate period rules for crop, water and food inputs. Preserve the existing multi-year water average over an explicitly defined, validated set of seasons if unchanged outputs are required. Add a fixture with materially different seasonal values and verify both district and national results."
+      },
+      {
+        "id": "I-16",
+        "severity": "high",
+        "path": "services/api/app/services/analytics.py:814-828 and services/api/tests/test_advanced_analytics.py:50-137,244-246 — Task 8",
+        "evidence": "The sensitivity caller constructs an unpersisted Scenario without is_demo or boundary_version_id and passes only two arguments to the proposed three-argument resolver. Its national path does not resolve the requested boundary version. The existing sensitivity test seeds observations and water under adv-test-ds and supplies no food balance, so it cannot satisfy the revised pinned-source resolver even after updating the call signature. Task 8 only explicitly replaces _seed_phase6 fixtures.",
+        "fix": "Resolve the audience-authorized boundary version for both sensitivity scopes, explicitly populate the transient scenario's demo flag and version, and pass the effective unit ID. Update the advanced analytics fixtures with the required source slugs and food balance. Cover district and national sensitivity under alternate versions and missing inputs."
+      },
+      {
+        "id": "I-17",
+        "severity": "medium",
+        "path": "models/bdtwin_models/water.py:245-273 and services/api/app/etl/water_environment.py:316-353 — Tasks 6 and 7",
+        "evidence": "The monthly writer sets heat_stress_months to 0 when tmax is missing while storing max_temp_c as NULL. The ingestion upsert preserves that combination. Twelve monthly rows can therefore include an unobserved month and still produce a seemingly complete annual heat-stress count. The plan's twelve-month completeness rule alone does not prevent this zero-fill.",
+        "fix": "Require twelve distinct months with verified temperature and heat flags before returning an annual count. Return NULL with a coverage reason for an incomplete year. Correct the upstream missing-temperature representation where supported and test existing rows with a zero flag and NULL temperature."
+      },
+      {
+        "id": "I-18",
+        "severity": "medium",
+        "path": "services/api/app/services/phase6.py:635-695, services/api/app/api/v1/scenarios.py:123-145 and apps/web/src/features/scenarios/ScenarioLabWorkspace.tsx:581 — Tasks 9, 10 and 17",
+        "evidence": "The revision persists scenario scope but only specifies run_kind on run responses. Both the ordinary scenario summary and creation fallback derive geography from admin_code and default to NATIONAL. The Scenario Lab renders scope_name_en from that summary. A deferred all-district scenario has no run from which the client can infer its scope and remains indistinguishable from a deferred national scenario.",
+        "fix": "Expose persisted scope and resolved boundary version in ScenarioSummaryOut, populate them in both summary construction paths, update the browser schema and display an explicit all-district label. Test listing and reopening deferred national and all-district scenarios before either has a run."
+      }
+    ],
+    "coverage": [
+      "Verified the supplied plan against SHA-256 2765eebc67b7d823b8e284f2e91651f79db0d40071036cae4691328128d83820 and read the approved design.",
+      "Reviewed all plan tasks and the twelve round 1 dispositions. The revised text addresses atomic publication, cache revalidation, source filtering, persisted scope, child geography, recovery states, frozen inputs, polling, percentage nulls, boundary propagation, landscape coverage and artifact selection. The findings identify remaining integration and concurrency gaps.",
+      "Inspected tile SQL and endpoint construction, map source promotion, scenario creation and summaries, simulation baseline and engine calculations, output persistence, Markdown briefs, worker queue handling, artifact selection, analytics consumers, browser schemas and scenario presentation.",
+      "Traced monthly and seasonal water records from the model writer through ingestion and database uniqueness constraints, and inspected existing analytics fixtures."
+    ],
+    "limitations": [
+      "Static review only. No files were edited, tests executed or work delegated.",
+      "The implementation is prospective. Live data completeness, numerical equivalence, concurrency behavior, raster coverage, browser rendering, accessibility and performance were not independently measured.",
+      "The prior review session was unavailable. Round 1 reconciliation used the supplied findings and host dispositions."
+    ]
+  },
+  "usage": {
+    "input_tokens": 360442,
+    "cached_input_tokens": 315751,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 2478,
+    "reasoning_output_tokens": 37
+  },
+  "observed_models": [],
+  "effective_model": "gpt-6.3-astra",
+  "effective_sandbox": "read-only",
+  "elapsed_seconds": 73.57
+}
+```
+
+### Round 2 dispositions (host)
+
+All 6 findings were checked against the code and accepted. None rejected.
+
+| Id | Decision | Change |
+| --- | --- | --- |
+| I-13 | Accepted | One effective level list drives both SQL switches; zoom 4 test added |
+| I-14 | Accepted | Advisory lock on a pinned connection, held through the attempt commit and execution; result write is fenced |
+| I-15 | Accepted | Separate period rules; water keeps its multi-season average with a checked season set |
+| I-16 | Accepted | Sensitivity caller and its fixtures updated in Task 8 |
+| I-17 | Accepted | Months need a temperature to count; upstream zero-fill fixed. No live row has the fault |
+| I-18 | Accepted | Scope and boundary version in the scenario summary and the web label |
