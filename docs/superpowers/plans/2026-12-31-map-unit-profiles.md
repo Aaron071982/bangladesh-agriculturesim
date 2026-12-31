@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- No new always-on services. Redis stays queue-only; no Redis eviction policy change; caches are in-process.
+- No new always-on services. Redis stays queue-only; no Redis eviction policy change; no server-side value cache (see Deviations).
 - Unknown stays NULL and shows "No verified data"; nothing invented, interpolated or zero-filled.
 - Every shown value carries source, unit, data nature and period. DEMO data stays badged and unmixed.
 - `supports_causal_claims = false` everywhere. Nothing marked `SCIENTIFICALLY_VALIDATED`, certified or legally approved.
@@ -29,6 +29,11 @@
 3. Worker killed mid-batch: the batch finishes after restart, with no duplicate or missing district. (Task 9)
 4. A shared link naming an unknown metric, a removed period, or a level the metric lacks: the map opens with a clear message, not blank or miscoloured. (Task 14)
 5. Zero or missing baseline: Δ% is NULL with a reason, never infinite or 0%. (Task 10)
+
+## Deviations from the design
+
+- **No in-process server cache** (design 4.4). Latest run ids cannot prove data is unchanged, because a run row exists before its data is published. The queries return at most 507 rows, so they run on each request; the browser revalidates with an ETag. If Task 7 measures a cold profile above 500 ms, fix the query first.
+- **Batch inputs are frozen up front** (design 6 left this open): all district baselines and one food balance are read in a single snapshot before any district runs.
 
 ## Commands
 
@@ -47,7 +52,6 @@
 | `services/api/app/etl/unit_profiles.py` | CLI orchestration, provenance, upsert |
 | `services/api/app/services/metric_registry.py` | Metric definitions and value queries |
 | `services/api/app/services/unit_profile.py`, `schemas/profile.py`, `api/v1/profiles.py` | Profile, catalogue and value endpoints |
-| `services/api/app/services/ttl_cache.py` | Small bounded in-process cache |
 | `services/api/app/services/simulation_batch.py` + migration `a83e5f19c6d4` | Fan-out, aggregation, recovery |
 | `apps/web/src/features/map/choropleth.ts` | Pure classification and legend |
 | `apps/web/src/features/map/engines/adminLayers.ts` | Level sources, feature state, hatch |
@@ -105,11 +109,11 @@ def test_level_rejected_for_rivers_and_unknown_level(...):
 **Files:** Create `etl/zonal.py`, `geo/landscape.py`. Test `tests/test_unit_profiles.py`.
 
 **Produces:**
-- `land_cover_shares(polygon: BaseGeometry, rasters: Sequence[Path], *, block: int = 1024) -> LandCoverResult` with `shares_pct: dict[int, float]` (all 11 classes), `unclassified_pct: float`, `pixel_count: int`
+- `land_cover_shares(polygon: BaseGeometry, rasters: Sequence[Path], *, block: int = 1024) -> LandCoverResult` with `shares_pct: dict[int, float] | None` (all 11 classes; `None` when no cell is classified), `unclassified_pct: float`, `pixel_count: int`
 - `equal_area_km2(polygon) -> float` (EPSG:6933)
-- `classify_landscape(shares_pct: Mapping[int, float], rules=DEFAULT_RULES) -> LandscapeType`
+- `classify_landscape(result: LandCoverResult, rules=DEFAULT_RULES) -> tuple[LandscapeType | None, str | None]` (type or reason)
 
-Rules, first match wins: mangrove (95) ≥ 10; built-up (50) ≥ 25; water (80) + herbaceous wetland (90) ≥ 30; tree cover (10) ≥ 50; cropland (40) ≥ 50; else mixed.
+Rules, first match wins: mangrove (95) ≥ 10; built-up (50) ≥ 25; water (80) + herbaceous wetland (90) ≥ 30; tree cover (10) ≥ 50; cropland (40) ≥ 50; else mixed. Rules apply only when classified cells make up at least 90% of the unit (`MIN_CLASSIFIED_PCT`); below that the type is NULL and the reason states the coverage.
 
 - [ ] Failing tests on synthetic EPSG:4326 rasters:
 
@@ -126,11 +130,16 @@ def test_latitude_weighting():            # top row at 60N, bottom row at 0: wei
 def test_polygon_spanning_two_rasters_counts_each_pixel_once(): ...
 def test_island_hole_and_nodata_total_100():
     assert sum(r.shares_pct.values()) + r.unclassified_pct == pytest.approx(100.0)
-def test_polygon_outside_rasters_raises(): ...     # ZonalError, never zeros
+def test_no_classified_cells():           # all nodata, and separately outside every raster
+    assert r.shares_pct is None and r.unclassified_pct == 100.0      # never zeros
+    assert classify_landscape(r)[0] is None                          # never "mixed"
+def test_low_coverage_has_shares_but_no_type(): ...  # 89.9% NULL with reason, 90.0% classified
+def test_hole_cells_are_not_counted(): ...           # exact expected shares and unclassified
+def test_nodata_and_illegal_code_differ(): ...       # 0 is nodata; code 37 raises ZonalError
 def test_rule_order_and_boundaries(): ...          # 9.99 / 10.0 mangrove; mangrove beats cropland
 ```
 
-- [ ] Implement with cell-centre `geometry_mask` per window, row weight `cos(lat)`, at most one block in memory. Reject class codes outside the legend. Pixels of the unit covered by no raster count as unclassified.
+- [ ] Implement with cell-centre `geometry_mask` per window, row weight `cos(lat)`, at most one block in memory. Code 0 is nodata; any other code outside the legend raises. Nodata cells and parts of the unit covered by no raster count as unclassified.
 - [ ] Run, commit `feat(etl): zonal land-cover shares and descriptive landscape type`.
 
 ### Task 4: Rivers and terrain statistics
@@ -154,20 +163,20 @@ def test_rule_order_and_boundaries(): ...          # 9.99 / 10.0 mangrove; mangr
 
 Metric codes: `area_km2`, `lc_10`…`lc_100`, `lc_unclassified`, `river_length_km`, `drainage_density_km_km2`, `max_stream_order`, `elevation_min_m`, `elevation_mean_m`, `elevation_max_m`, `landscape_type`.
 
-- [ ] Failing tests: two runs give identical rows with no duplicates; one `IngestionRun` per source dataset, with input checksum, code version and `pipeline="unit_profiles"`; terrain NULLs carry a reason with the coverage percentage; an error marks the runs failed and leaves earlier rows intact; demo units are refused.
-- [ ] Implement: verify the data volume, checksum inputs, load one polygon at a time, commit every 25 units, print JSON with wall time and `ru_maxrss`. Add `--codes` for partial runs.
+- [ ] Failing tests: two runs give identical rows with no duplicates; one `IngestionRun` per source dataset, with input checksum, code version and `pipeline="unit_profiles"`; terrain NULLs carry a reason with the coverage percentage; an error at unit 26 of 30, with older published rows present, marks the runs failed and leaves every older row and its run reference unchanged; a reader during the run sees only old rows; demo units are refused.
+- [ ] Implement: verify the data volume, checksum inputs, load one polygon at a time and hold only its small result rows in memory (about 11,000 in all). Validate the full set, then upsert every row and mark the runs succeeded in one transaction. Run rows are first committed as `running`; a failure marks them `failed` in a separate transaction. Print JSON with wall time and `ru_maxrss`. Add `--codes` for partial runs.
 - [ ] Run for BD2003 and BD6090, inspect, then all 571 units as a background job while sampling `docker stats`. Expected: 571 units, all totals 100% ± 0.01, area within 1% of `source_area_sqkm` or listed as an exception.
 - [ ] Review the landscape distribution. If thresholds change, document why in `geo/landscape.py`.
 - [ ] Commit `feat(cli): one-shot unit profile ingestion`.
 
 ### Task 6: Metric registry and map values
 
-**Files:** Create `services/metric_registry.py`, `services/ttl_cache.py`, `schemas/profile.py`, `api/v1/profiles.py`. Modify `api/v1/router.py`. Test `tests/test_unit_profile_api.py`.
+**Files:** Create `services/metric_registry.py`, `schemas/profile.py`, `api/v1/profiles.py`. Modify `api/v1/router.py`. Test `tests/test_unit_profile_api.py`.
 
 **Produces:**
 - `MetricDef(id, label_en, label_bn, unit, levels, group, data_nature, dataset_slug, note_en, note_bn)`
 - `metric_values(session, bv, metric_id, level, period) -> MetricValues`
-- `GET /map/metrics`; `GET /map/metrics/{metric_id}?level=&period=` returning `values: {code: float | null}`, `null_reasons: {code: str}`, unit, period, data nature, slug, citation, `available_periods`
+- `GET /map/metrics?boundary_version=`; `GET /map/metrics/{metric_id}?level=&period=&boundary_version=` returning the resolved `boundary_version`, `values: {code: float | null}`, `null_reasons: {code: str}`, unit, period, data nature, slug, citation, `available_periods`
 - `SourcedValueOut`: a validator requires unit, period, nature and slug whenever a value is present, and `null_reason` whenever it is not
 
 | Metric id | Levels | Period rule |
@@ -179,39 +188,42 @@ Metric codes: `area_km2`, `lc_10`…`lc_100`, `lc_unclassified`, `river_length_k
 | `rice_price_yoy` | district | latest month with at least one same-month pair a year earlier |
 | `cropland_share`, `tree_cover_share`, `water_share`, `drainage_density` | district, upazila | 2021 / static |
 
-- [ ] Failing tests: every unit of the level appears, with a value or a reason; YoY with a gap in the series uses the same calendar month and is NULL if that month is missing; an incomplete year gives NULL heat-stress months; district-only metric at upazila level returns 400 naming the valid levels; unknown metric 404, unknown period 400; audience and token checks match existing routes; new ingestion data is visible at once despite the cache.
-- [ ] Implement. `TtlCache(maxsize=256, ttl_s=300)`, thread-safe. Keys include audience, boundary version, and the latest ingestion-run and succeeded simulation-run ids.
+- [ ] Failing tests: every unit of the level appears, with a value or a reason; YoY with a gap in the series uses the same calendar month and is NULL if that month is missing; an incomplete year gives NULL heat-stress months; district-only metric at upazila level returns 400 naming the valid levels; unknown metric 404, unknown period 400; audience and token checks match existing routes; another boundary version returns only its own units; rows published after a first read appear in the next read, including when an older run finishes after a newer one; an unchanged body returns 304 for its ETag, a changed one 200.
+- [ ] Implement without a server cache. The ETag is a hash of the response body; responses send `Cache-Control: private, no-cache` so the browser always revalidates.
 - [ ] Run, `make openapi`, commit `feat(api): metric registry and map values`.
 
 ### Task 7: Profile endpoint and price-alert correction
 
 **Files:** Create `services/unit_profile.py`. Modify `api/v1/profiles.py`, `services/analytics.py` (`_price_alerts`). Test `tests/test_unit_profile_api.py`, `tests/test_advanced_analytics.py`.
 
-**Produces:** `GET /admin-units/{code}/profile` returning `identity`, `hierarchy`, `landscape`, `crops`, `climate`, `drought_heat`, `flood`, `soil`, `prices`, `alerts`, `simulations`, `sources`, and for upazilas `parent_district {code, name_en, name_bn, sections}`.
+**Produces:** `GET /admin-units/{code}/profile?boundary_version=` (same ETag rule as Task 6) returning the resolved `boundary_version`, `identity`, `hierarchy`, `landscape`, `crops`, `climate`, `drought_heat`, `flood`, `soil`, `prices`, `alerts`, `simulations`, `sources`, and for upazilas `parent_district {code, name_en, name_bn, sections}`.
 
 - [ ] Commit A, failing test first: `_price_alerts` compares with the same calendar month one year earlier and raises no alert without that pair (today it uses the 12th earlier observation). `fix(alerts): true year-on-year rice price comparison`.
 - [ ] Commit B, failing tests: an upazila's own sections contain no district dataset; its district values appear only under `parent_district`; soil salinity is NULL with the SRDI reason; every value passes `SourcedValueOut`; a profile value equals the map value for the same metric and period; a division code returns 400; an unknown code returns 404.
 - [ ] Implement from the registry and existing services. Run, `make openapi`, commit `feat(api): sourced unit profiles`.
-- [ ] Against real data, request all 571 profiles once: all 200, no value without source, unit and period. Record warm and cold timings.
+- [ ] Against real data, request all 571 profiles once: all 200, no value without source, unit and period. Record median and maximum timings.
 
 ### Task 8: No invented simulation baselines
 
 **Files:** Modify `services/phase6.py` (`_resolve_baseline`). Test `tests/test_phase6_scenarios.py`.
 
-**Produces:** `class BaselineUnavailableError(AppError)`; `_resolve_baseline(db, scenario, admin_unit_id: int | None) -> SimBaseline`.
+**Produces:** `class BaselineUnavailableError(AppError)`; `_resolve_baseline(db, scenario, admin_unit_id: int | None) -> SimBaseline`; `_resolve_food_balance(db, is_demo) -> FoodBalanceBaseline`.
 
-- [ ] Failing tests: missing crop area, production, water balance or food balance each fails the run with a message naming what is missing; no output rows are written.
+- [ ] Failing tests: missing crop area, production, water balance or food balance each fails the run with a message naming what is missing; no output rows are written. Also: a newer demo series or a second dataset with the same variable code changes nothing; area without its paired production fails; national scope with 63 of 64 districts fails and names the missing one; a null required water or food field fails instead of being skipped by an average.
+- [ ] Select inputs explicitly: the three slugs in `_collect_dataset_checksums`, `is_demo` equal to the scenario's, units of the scenario's boundary version, and the latest period within that dataset. Check paired, non-null, unduplicated rows before aggregating. National scope needs every district of the version. (The live data already passes: 64 of 64 districts, one source per input, no nulls, checked 31 Dec 2026.)
 - [ ] Remove every numeric fallback (120,000 ha, 4.35, 4.20, 705, 230, 195, 0.60, 2023 food balance). Give `_seed_phase6` real fixture rows. Check `services/analytics.py` callers.
 - [ ] Verify a run on real data gives the same outputs as before for BD5064 and NATIONAL with the same seed. Commit `fix(sim): fail instead of substituting baselines`.
 
 ### Task 9: Batch execution
 
-**Files:** Create `services/simulation_batch.py`, migration `20261231_a83e5f19c6d4_simulation_batches.py`. Modify `db/models/phase6.py`, `services/simulation_engine.py`, `services/phase6.py`, `worker/scenarios.py`. Test `tests/test_simulation_batch.py`.
+**Files:** Create `services/simulation_batch.py`, migration `20261231_a83e5f19c6d4_simulation_batches.py`. Modify `db/models/phase6.py`, `services/simulation_engine.py`, `services/phase6.py`, `worker/scenarios.py`, `services/object_storage.py`, `api/v1/scenarios.py` (run creation only). Test `tests/test_simulation_batch.py`.
 
 **Produces:**
-- Columns `simulation_runs.run_kind` (`single` | `batch` | `district`, default `single`), `parent_run_id`, `admin_unit_id`; unique (`parent_run_id`, `admin_unit_id`); partial unique index allowing one `batch` in `queued` or `running`
+- Columns `simulation_runs.run_kind` (`single` | `batch` | `district`, default `single`), `parent_run_id`, `admin_unit_id`; `attempts` (default 0), `baseline_json`, `baseline_sha256`; unique (`parent_run_id`, `admin_unit_id`); partial unique index allowing one `batch` in `queued` or `running`
+- Columns `scenarios.scope` (`single` | `all_districts`, default `single`, existing rows backfilled `single`) and nullable `scenarios.boundary_version_id`, backfilled from the unit's version, or for national scenarios from the only version with the same `is_demo`; if there is not exactly one, it stays NULL and resolves as today. A check forbids `all_districts` with an `admin_unit_id`
+- `request_run(session, scenario, seed, actor) -> SimulationRun`: the single entry point for immediate, deferred and repeated runs; reads `scenario.scope`
 - `process_run(session, run_id) -> list[int]`: executes and returns run ids to enqueue
-- `finalize_batch(session, parent_id) -> bool`; `recover_batches(session) -> list[int]`
+- `finalize_batch(session, parent_id) -> bool`; `reconcile_batches(session) -> list[int]`
 - `execute_simulation(..., include_draws: bool = False)`; default output unchanged
 
 - [ ] Failing tests:
@@ -223,13 +235,26 @@ def test_national_totals():                              # sums, and yield = pro
     assert nat["production_mt"] == pytest.approx(sum(child_production))
 def test_national_interval_adds_draws_index_by_index(): ...
 def test_kill_after_10_children_then_recover(): ...      # 64 distinct children, one aggregate
+def test_kill_before_children_are_created(): ...         # parent claimed, no children: batch still completes
+def test_kill_after_last_child_before_finalize(): ...    # all children terminal: reconcile finalizes once
+def test_job_lost_after_blpop_recovers_without_restart(): ...
+def test_child_that_always_crashes_fails_after_3_attempts(): ...   # and the batch ends
+def test_ingestion_between_children_does_not_change_inputs(): ...  # new crop year mid-batch: all use the frozen one
+def test_baseline_checksums_match_inputs_used(): ...
+def test_child_outputs_and_reads_name_their_district(): ...        # outputs, run read and brief; never NATIONAL
+def test_deferred_and_repeated_runs_keep_scope(): ...    # national and all-district, run_immediately=False, then rerun
+def test_artifact_sync_keeps_batches_visible(): ...      # 64 children do not push the parent out of the latest 20
 def test_redelivered_child_is_skipped(): ...
 def test_failed_district_makes_national_null_with_count(): ...
 def test_default_engine_output_unchanged(): ...          # golden result from before the change
 ```
 
-- [ ] Implement. The batch job inserts children in one transaction, then enqueues them. A child commits, then calls `finalize_batch`, which locks the parent row, returns `False` if any child is unfinished, and otherwise aggregates once. Children store their baseline in `summary_json["baseline"]`; aggregation re-derives draws from that baseline and seed. National yield is production ÷ area, irrigation depth is volume ÷ area, margin is weighted by scenario area, and the food balance uses summed production draws.
-- [ ] The worker calls `recover_batches` at start. A batch with no progress for 30 minutes is marked failed so it cannot block new ones. Without Redis, process the returned ids inline.
+- [ ] Implement fan-out. In one `REPEATABLE READ` transaction the batch job reads all district baselines and the food balance, stores each on its child (`baseline_json`, `baseline_sha256`) and the food balance and dataset checksums on the parent, and inserts the 64 children. A district without a valid baseline is inserted as failed with its reason; a missing food balance fails the batch. Only then are children enqueued.
+- [ ] Implement children. A child runs only from its stored baseline. It claims its row with `FOR UPDATE SKIP LOCKED` and skips if the row is locked or terminal, so redelivery is harmless. `attempts` is committed before execution; after 3 the child is failed. A child commits, then calls `finalize_batch`, which locks the parent, returns `False` if any child is unfinished or the parent is terminal, and otherwise aggregates once.
+- [ ] Aggregate by re-deriving draws from the stored baselines and seed. National yield is production ÷ area, irrigation depth is volume ÷ area, margin is weighted by scenario area, and the food balance uses summed production draws.
+- [ ] Use the run's district, falling back to the scenario's, when writing outputs and in `_build_run_out`, so run reads and briefs name the right place. Children store and return no `national_*` metrics or food-security block.
+- [ ] `reconcile_batches` looks at every active parent: no children, fan out; all terminal, finalize; otherwise return the unfinished ids. The worker calls it at start and then at most every 30 seconds, re-enqueuing only when the queue is empty. No wall-clock failure rule: a batch interrupted by a long shutdown resumes. Without Redis, returned ids are processed inline, and a new batch request first reconciles any active one.
+- [ ] `object_storage.py`: choose the latest 20 runs with no parent; a batch manifest lists its children's run id, district code, status and `baseline_sha256`.
 - [ ] Audit events: batch requested, completed or failed, and any failed child. Not one per successful child.
 - [ ] Run, commit `feat(sim): 64-district batch runs on the existing worker`.
 
@@ -237,9 +262,11 @@ def test_default_engine_output_unchanged(): ...          # golden result from be
 
 **Files:** Modify `schemas/phase6.py`, `api/v1/scenarios.py`, `services/phase6.py`. Test `tests/test_simulation_batch.py`.
 
-**Produces:** `ScenarioCreateIn.scope: Literal["single", "all_districts"] = "single"`; run output gains `run_kind`, `districts_total`, `districts_done`, `districts_failed`; `GET /scenarios/runs/{id}/districts` returning, per district and metric, baseline, scenario, delta, delta %, intervals, `spans_zero: bool | None` and `null_reason`.
+**Produces:** `ScenarioCreateIn.scope: Literal["single", "all_districts"] = "single"`; run output gains `run_kind`, `districts_total`, `districts_done`, `districts_failed`; `GET /scenarios/runs/{id}/districts` returning, per district and metric, baseline, scenario, delta, delta %, intervals, `spans_zero: bool | None` and `null_reason`. The response names the scenario's boundary version.
 
-- [ ] Failing tests: `all_districts` with an `admin_code` returns 422; a second active batch returns 409; `spans_zero` is true exactly when `lower_95 <= baseline <= upper_95`, and `None` without an interval; zero baseline gives NULL Δ% with a reason; `national_*` metrics are absent; scenario lists and `latest_run_id` ignore child runs; roles are enforced; a `single` or `district` run id returns 400.
+**Percentage contract, used everywhere:** Δ% is computed only when the baseline, rounded as it is served (4 decimals), is not zero. Otherwise `delta_pct` is NULL and `delta_pct_null_reason` is `baseline_zero`. A missing baseline fails the run or district, so it has no Δ% row. `_metric_row` applies this, and run output, district results and briefs all carry the reason.
+
+- [ ] Failing tests: `all_districts` with an `admin_code` returns 422; a second active batch returns 409; `spans_zero` is true exactly when `lower_95 <= baseline <= upper_95`, and `None` without an interval; zero and rounds-to-zero baselines give NULL Δ% with a reason in run output, district results and brief, while a true 0% change stays 0; `national_*` metrics are absent; scenario lists and `latest_run_id` ignore child runs; roles are enforced; a `single` or `district` run id returns 400 on `/districts`.
 - [ ] Implement, `make openapi`. Run one real batch; record wall time and peak memory of worker, API and database. Commit `feat(api): all-district scenarios and results`.
 
 ### Task 11: Astryx foundation
@@ -274,17 +301,17 @@ def test_default_engine_output_unchanged(): ...          # golden result from be
 
 **Files:** Create `hooks/useMapMetric.ts`, `hooks/useMapLevel.ts`, `controls/{MetricSelector,ChoroplethLegend,LevelSwitch,MapTooltip,MapBreadcrumb}.tsx`. Modify `NationalMap.tsx`, `map-state.ts`, `LocaleContext.tsx`, `lib/api/schemas.ts`. Test `tests/unit/{map-state,map-metric,national-map}.test.*`.
 
-**Produces:** URL keys `metric`, `period`, `level`, `cls`, `pin`; `useMapMetric(metricId, level, period) -> {values, meta, status, error}`.
+**Produces:** URL keys `metric`, `period`, `level`, `cls`, `pin` beside the existing `bv`; `useMapMetric(metricId, level, period, boundaryVersion) -> {values, meta, status, error}`.
 
-- [ ] Failing tests: a slow first response arriving after a second choice is discarded; an unknown metric or period in the URL falls back with a visible message; district-only metric at upazila level shows "No verified data" for all and offers "Show districts"; automatic level change skips levels without data, and a manual choice holds until reset; divisions are uncoloured with a note; the tooltip shows name, code, value, unit and period; the legend always lists "No verified data"; all strings exist in both locales.
-- [ ] Implement. `/map` opens on Boro yield by district; the overview map stays uncoloured. 3D disables the selector with an explanation. Loaded values are kept in memory for the session.
+- [ ] Failing tests: a slow first response arriving after a second choice is discarded, including when only the boundary version changed; a shared link with `bv` restores that version's tiles and values; an unknown metric or period in the URL falls back with a visible message; district-only metric at upazila level shows "No verified data" for all and offers "Show districts"; automatic level change skips levels without data, and a manual choice holds until reset; divisions are uncoloured with a note; the tooltip shows name, code, value, unit and period; the legend always lists "No verified data"; all strings exist in both locales.
+- [ ] Implement. `/map` opens on Boro yield by district; the overview map stays uncoloured. 3D disables the selector with an explanation. Loaded values are kept in memory, keyed by boundary version, metric, level and period (the same key as `thematic.key`). A kept value paints at once and is always revalidated by ETag; changed data repaints. The catalogue, values and profile all use the version resolved for the tiles.
 - [ ] Measure warm metric switch from selection to rendered frame, 20 switches; median and maximum under 300 ms. Commit `feat(map): colour by metric, levels, legend and breadcrumb`.
 
 ### Task 15: Profile panel
 
 **Files:** Create `profile/{ProfilePanel,ProfileTabs,SourcedValue,LandCoverBar,CropTrend}.tsx`. Modify `NationalMap.tsx`; remove `DistrictDrawer.tsx` once nothing uses it. Test `tests/unit/profile-panel.test.tsx`.
 
-- [ ] Failing tests: seven tabs with keyboard navigation; every value shows unit, period and source; NULL shows "No verified data" with its reason; upazila district values sit in a block headed "District-level value (Bandarban)"; the landscape label shows the WorldCover disclaimer; elevation shows its datum note; missing Bangla name shows the English name; existing links, demo badge, focus return and `district-drawer` test id still work; axe clean.
+- [ ] Failing tests: seven tabs with keyboard navigation; every value shows unit, period and source; NULL shows "No verified data" with its reason; upazila district values sit in a block headed "District-level value (Bandarban)"; the landscape label shows the WorldCover disclaimer; elevation shows its datum note; missing Bangla name shows the English name; the profile request carries the selected boundary version; existing links, demo badge, focus return and `district-drawer` test id still work; axe clean.
 - [ ] Implement: docked on desktop, sheet on mobile. ECharts for the land-cover bar and the 12-year crop trend, each with a text table alternative; gaps in the trend stay gaps.
 - [ ] Impeccable critique on desktop and mobile; fix material findings. Commit `feat(map): sourced profile panel`.
 
@@ -299,7 +326,8 @@ def test_default_engine_output_unchanged(): ...          # golden result from be
 
 **Files:** Create `features/scenarios/DistrictResultsMap.tsx`. Modify `ScenarioLabWorkspace.tsx`, `reports/scenario/[runId]/page.tsx`. Test `tests/unit/district-results-map.test.tsx`.
 
-- [ ] Failing tests: "All 64 districts" scope posts `scope: "all_districts"`; progress shows districts done; 409 shows a clear message; the map opens on production change in tonnes; Δ% toggle works; `spans_zero` districts are hatched with "change not distinguishable from zero"; metrics without intervals say so and are not hatched; the coefficient note is always visible, in both languages, with the design's exact wording; the correlated-error note appears by the national interval; clicking a district shows baseline and scenario with 80% and 95% intervals.
+- [ ] Failing tests: a run still active after 25 polls keeps updating and reaches the results map; polling stops on unmount and when another run is opened; after 10 minutes the page says the run is still going and offers "Check again"; an undefined Δ% shows no bar and reads "Not defined: baseline is zero" in the chart, tooltip, table, map and report, while a true 0% shows 0%; "All 64 districts" scope posts `scope: "all_districts"`; progress shows districts done; 409 shows a clear message; the map opens on production change in tonnes; Δ% toggle works; `spans_zero` districts are hatched with "change not distinguishable from zero"; metrics without intervals say so and are not hatched; the coefficient note is always visible, in both languages, with the design's exact wording; the correlated-error note appears by the national interval; clicking a district shows baseline and scenario with 80% and 95% intervals.
+- [ ] Replace the fixed 25-poll timer with one poller for all runs: 0.5 s rising to 5 s, one request at a time, aborted on change or unmount. Remove `delta_pct ?? 0` and the `?? 0` defaults in both charts.
 - [ ] Implement by reusing Tasks 12 and 13. Batch reports print the same notes. Commit `feat(scenarios): all-district runs and results map`.
 
 ### Task 18: Documentation and proof

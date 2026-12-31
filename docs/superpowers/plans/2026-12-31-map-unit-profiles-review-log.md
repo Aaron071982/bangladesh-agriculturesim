@@ -5,7 +5,7 @@
 - Model: the Codex CLI default (none requested).
 - Authorization: the user approved the design and asked for the plan, its Codex review, then the build.
 
-## Round 1 (dispositions pending)
+## Round 1
 
 Runner result: `/private/tmp/claude-501/s/996731047609/scratchpad/codex-review-r1/claudex-y3a55q7l/result.json`
 
@@ -157,3 +157,24 @@ Runner result: `/private/tmp/claude-501/s/996731047609/scratchpad/codex-review-r
 }
 
 ```
+
+### Round 1 dispositions (host)
+
+All 12 findings were checked against the code and accepted. None rejected.
+
+| Id | Decision | Change |
+| --- | --- | --- |
+| I-01 | Accepted | Task 5 holds results and publishes them in one transaction |
+| I-02 | Accepted, different fix | No server cache at all, so there is no key to go stale. ETag revalidation; the browser paints a kept value, then always revalidates |
+| I-03 | Accepted | Task 8 pins datasets, demo flag, version and period, and checks completeness. Live data already passes (64/64 districts, single source, no nulls) |
+| I-04 | Accepted | `scenarios.scope` and `boundary_version_id` with backfill; one `request_run` entry point |
+| I-05 | Accepted | Run-level district used for outputs, reads and briefs; no national metrics on children |
+| I-06 | Accepted | `reconcile_batches` at start and every 30 s covers all parent states; row claims; 3 attempts. The 30-minute failure rule is removed because it would kill a batch after a long shutdown |
+| I-07 | Accepted | All baselines and one food balance frozen in a single snapshot at fan-out |
+| I-08 | Accepted | Poll to terminal status with backoff, cancellation and "Check again" |
+| I-09 | Accepted | One percentage contract, based on the served baseline |
+| I-10 | Accepted | Boundary version in requests, browser keys, cancellation and feature state |
+| I-11 | Accepted | Shares NULL with no classified cells; type NULL below 90% classified |
+| I-12 | Accepted | Only parentless runs count toward the 20; batch manifests list their children |
+
+The round 1 `result.json` was in a temporary folder that has since been cleared, so its Codex session cannot be resumed through the runner. Round 2 is a fresh Codex session given the round 1 findings and these dispositions.
