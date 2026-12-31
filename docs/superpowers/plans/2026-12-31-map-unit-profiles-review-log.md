@@ -386,3 +386,81 @@ Both findings were checked against the code and accepted.
 | --- | --- | --- |
 | I-19 | Accepted | Version column, migration, backfill and creation-path assignment moved to the start of Task 8; Task 9 keeps only batch columns |
 | I-20 | Accepted | `scenario_version` checks the stored version for the requesting audience before admission on every path; an unknown version is refused with 409, never guessed |
+
+## Round 4
+
+Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/r4/claudex-g8xbrgi0/result.json`
+
+```json
+{
+  "status": "completed",
+  "mode": "review",
+  "provider": "codex",
+  "roles": {
+    "host": "claude",
+    "planner": "claude",
+    "reviewer": "codex",
+    "builder": "claude",
+    "inspector": "codex"
+  },
+  "repo": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles",
+  "plan": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles/docs/superpowers/plans/2026-12-31-map-unit-profiles.md",
+  "plan_sha256": "076b3bcd933260daf73817ce8dca73cb9ce0fe586d3f5c88d6e2e3266718437f",
+  "requested_model": null,
+  "requested_effort": null,
+  "base": null,
+  "snapshot": null,
+  "previous": "/private/tmp/claude-501/s/906163114432/scratchpad/r3/claudex-e34qrgif/result.json",
+  "started_at": 1798756239.976057,
+  "artifacts": "/private/tmp/claude-501/s/906163114432/scratchpad/r4/claudex-g8xbrgi0",
+  "cli_version": "codex-cli 0.180.0",
+  "executable": [
+    "/Users/aaron/.nvm/versions/node/v22.23.3/bin/codex"
+  ],
+  "disabled_mcp_servers": [
+    "playwright"
+  ],
+  "exit_code": 0,
+  "session_id": "01a2ce36-e2b9-7283-be11-c36bd40f36ed",
+  "response": {
+    "verdict": "REVISE",
+    "summary": "I-19 and I-20 are resolved for migration sequencing and run admission. One material audience-isolation defect remains on scenario read paths.",
+    "findings": [
+      {
+        "id": "I-21",
+        "severity": "high",
+        "path": "services/api/app/api/v1/scenarios.py:78-87,187-209 and services/api/app/services/phase6.py:625-665 — Tasks 8 and 10",
+        "evidence": "The revised scenario_version check applies before run creation only. Existing scenario list, run-detail and brief handlers use audience for cache headers but omit it from their service queries. The list counts every scenario and get_simulation_run loads any run by ID. Consequently a scenario created against an internal-only boundary version can still expose its metadata, district results and brief through a public deployment sharing the database. Task 10 also adds district results without specifying boundary-publication visibility checks. Role checks alone do not enforce the deployment's publication audience.",
+        "fix": "Apply audience-aware boundary visibility to scenario list queries and counts, run details, briefs and the new district-results endpoint. Check visibility through the owning scenario for child runs. Define safe handling for unresolved legacy versions. Test that internal-only and withdrawn versions are excluded from public listings and return 404 on direct reads, including child runs and briefs."
+      }
+    ],
+    "coverage": [
+      "Verified the plan SHA-256 matches 076b3bcd933260daf73817ce8dca73cb9ce0fe586d3f5c88d6e2e3266718437f.",
+      "Confirmed the boundary-version migration and creation-path assignment precede baseline resolution in Task 8, with Task 9 correctly chained to that migration.",
+      "Confirmed immediate, deferred and repeated run admission now receives the requesting audience and rejects ambiguous, withdrawn and other-audience versions.",
+      "Traced scenario creation, reruns, listing, direct run reads, Markdown briefs, geography publication resolution and deployment audience configuration. No superseded admission behavior remains in the revised plan."
+    ],
+    "limitations": [
+      "Static plan and repository review only. No files were edited, tests run or work delegated.",
+      "Live database contents, runtime authorization behavior and prospective implementation details were not independently exercised."
+    ]
+  },
+  "usage": {
+    "input_tokens": 863229,
+    "cached_input_tokens": 789545,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 4438,
+    "reasoning_output_tokens": 80
+  },
+  "observed_models": [],
+  "effective_model": "gpt-6.3-astra",
+  "effective_sandbox": "read-only",
+  "elapsed_seconds": 21.86
+}
+```
+
+### Round 4 dispositions (host)
+
+| Id | Decision | Change |
+| --- | --- | --- |
+| I-21 | Accepted | Existing defect, confirmed: scenario reads ignore the audience. Task 8 adds one `visible_scenarios` rule for list, total, latest run, run detail and brief; Task 10 applies it to district results and child runs; the profile's simulations section uses it too. NULL versions are internal only |
