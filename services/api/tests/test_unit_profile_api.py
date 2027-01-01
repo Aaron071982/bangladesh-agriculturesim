@@ -448,7 +448,13 @@ def test_real_rows_never_mix_into_demo_units(client: TestClient, data: MetricDat
     known = {m: set(db.scalars(select(m.id))) for m in tables}
 
     def served() -> list[Any]:
-        return [_profile(client, "DEMO-A1"), *(_values(client, metric) for metric in reg.METRICS)]
+        report = client.get("/api/v1/reports/district/DEMO-A1").json()["data"]
+        assert report.pop("generated_at")
+        assert report["is_demo"] is True
+        brief = client.get("/api/v1/reports/district/DEMO-A1/markdown").text
+        assert "SYNTHETIC DEMO DATA" in brief
+        values = [_values(client, metric) for metric in reg.METRICS]
+        return [_profile(client, "DEMO-A1"), report, *values]
 
     before = served()
     for variable in ("yield_t_ha", "area_ha", "production_mt"):

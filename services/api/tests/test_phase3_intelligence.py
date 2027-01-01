@@ -150,7 +150,7 @@ def _seed_phase3_fixture(session: Session) -> tuple[AdminUnit, Crop, ModelVersio
                 value=val,
                 data_nature=DataNature.OBSERVED,
                 quality_flag=ObservationQualityFlag.OK,
-                is_demo=False,
+                is_demo=True,
             )
         )
     # Missing value must remain NULL, never zero-filled.
@@ -167,7 +167,7 @@ def _seed_phase3_fixture(session: Session) -> tuple[AdminUnit, Crop, ModelVersio
             data_nature=DataNature.OBSERVED,
             quality_flag=ObservationQualityFlag.MISSING,
             quality_notes="Missing value kept NULL",
-            is_demo=False,
+            is_demo=True,
         )
     )
     session.add_all(
@@ -183,7 +183,7 @@ def _seed_phase3_fixture(session: Session) -> tuple[AdminUnit, Crop, ModelVersio
                 value=45.2,
                 data_nature=DataNature.ESTIMATED,
                 quality_flag=ObservationQualityFlag.OK,
-                is_demo=False,
+                is_demo=True,
             ),
             Observation(
                 dataset=nasa_ds,
@@ -196,7 +196,7 @@ def _seed_phase3_fixture(session: Session) -> tuple[AdminUnit, Crop, ModelVersio
                 value=25.4,
                 data_nature=DataNature.ESTIMATED,
                 quality_flag=ObservationQualityFlag.OK,
-                is_demo=False,
+                is_demo=True,
             ),
         ]
     )
@@ -249,7 +249,7 @@ def _seed_phase3_fixture(session: Session) -> tuple[AdminUnit, Crop, ModelVersio
             actual_value=None,
             is_backtest=False,
             is_pilot_district=True,
-            is_demo=False,
+            is_demo=True,
         )
     )
     session.commit()

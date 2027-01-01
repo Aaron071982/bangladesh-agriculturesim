@@ -138,6 +138,15 @@ describe("comparison", () => {
     expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["4", "No verified data", "Title of rice"]);
   });
 
+  it("marks a synthetic area", async () => {
+    const real = PROFILES.D2 as { identity: object };
+    PROFILES.D9 = { ...real, identity: { ...real.identity, code: "D9", name_en: "Made up", is_demo: true } };
+    show(["D1", "D9"]);
+    const head = await screen.findByRole("columnheader", { name: /Made up/ });
+    expect(head).toHaveTextContent(/Demo · synthetic/);
+    expect(screen.getByRole("columnheader", { name: /Alpha/ })).not.toHaveTextContent(/Demo/);
+  });
+
   it("warns when kept figures could not be checked", async () => {
     show(["D1", "D2"]).unmount();
     const first = show(["D1", "D2"]);

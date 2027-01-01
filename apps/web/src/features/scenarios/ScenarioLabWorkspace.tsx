@@ -140,11 +140,9 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
   /** The saved scenario in the builder. A copy keeps its boundaries and the costs not shown here. */
   const [origin, setOrigin] = useState<ScenarioSummary | null>(null);
 
-  /** The reopened scenario is about a district that the current boundaries do not have. */
-  const hasOldDistrict =
-    origin !== null &&
-    ![NATIONAL, ALL_DISTRICTS].includes(areaOf(origin)) &&
-    !districts.some((d) => d.code === origin.scope_code);
+  /** The districts offered here are those of the current boundaries, so they do not fit others. */
+  const standsOnOthers =
+    origin !== null && origin.boundary_version !== null && origin.boundary_version !== districts[0]?.boundary_version;
 
   const applyPreset = (p: PresetSpec) => {
     setOrigin(null);
@@ -389,6 +387,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
 
           {origin && (
             <div role="status" className="space-y-1.5 rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800">
+              {origin.is_demo && <DemoBadge />}
               <p>
                 {origin.boundary_version
                   ? t("simReopened", { name: origin.name, version: origin.boundary_version })
@@ -398,7 +397,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                 <button
                   type="button"
                   onClick={() => {
-                    if (hasOldDistrict) setAdminCode(NATIONAL);
+                    if (adminCode !== ALL_DISTRICTS && !districts.some((d) => d.code === adminCode)) setAdminCode(NATIONAL);
                     setOrigin(null);
                   }}
                   className="font-semibold text-brand-800 underline"
@@ -427,26 +426,28 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
               <span className="font-semibold text-slate-700">Geography</span>
               <select
                 value={adminCode}
+                disabled={standsOnOthers}
                 onChange={(e) => setAdminCode(e.target.value)}
                 className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
               >
-                <option value={NATIONAL}>National (one combined baseline)</option>
-                <option value={ALL_DISTRICTS}>
-                  {t("simAllDistricts", { count: formatValue(districts.length, locale) })}
-                </option>
-                {origin && hasOldDistrict && (
-                  <option value={origin.scope_code}>
-                    {formatPlaceName(origin.scope_name_en, origin.scope_name_bn).label} ({origin.scope_code})
-                  </option>
-                )}
-                {districts.map((d) => {
-                  const fmt = formatPlaceName(d.name_en, d.name_bn);
-                  return (
-                    <option key={d.code} value={d.code}>
-                      {fmt.label} ({d.code})
+                {standsOnOthers ? (
+                  <option value={adminCode}>{formatPlaceName(origin.scope_name_en, origin.scope_name_bn).label}</option>
+                ) : (
+                  <>
+                    <option value={NATIONAL}>National (one combined baseline)</option>
+                    <option value={ALL_DISTRICTS}>
+                      {t("simAllDistricts", { count: formatValue(districts.length, locale) })}
                     </option>
-                  );
-                })}
+                    {districts.map((d) => {
+                      const fmt = formatPlaceName(d.name_en, d.name_bn);
+                      return (
+                        <option key={d.code} value={d.code}>
+                          {fmt.label} ({d.code})
+                        </option>
+                      );
+                    })}
+                  </>
+                )}
               </select>
             </label>
 
@@ -641,6 +642,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-semibold text-slate-900">{s.name}</span>
+                        {s.is_demo && <DemoBadge />}
                         <span className="shrink-0 font-mono text-[10px] uppercase text-slate-600">
                           {s.latest_run_id === null
                             ? t("simNotRunYet")

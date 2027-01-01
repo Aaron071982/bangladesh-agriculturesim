@@ -351,6 +351,93 @@ describe("map colouring controls", () => {
     link.remove();
   });
 
+  describe("selecting areas", () => {
+    /** Answers for single units wait until they are released by code. */
+    const slowUnits = () => {
+      const waiting = new Map<string, () => void>();
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL) => {
+          const code = /\/admin-units\/(\w+)(\?|$)/.exec(String(input))?.[1];
+          if (!code) return Promise.resolve(answer(input));
+          return new Promise<Response>((resolve) => waiting.set(code, () => resolve(answer(input))));
+        }),
+      );
+      return async (code: string) => {
+        await waitFor(() => expect(waiting.has(code)).toBe(true));
+        await act(async () => waiting.get(code)!());
+      };
+    };
+    const choose = (code: string) =>
+      act(() => engine.props.onFeatureSelect!({ code, name: code, level: "district" }));
+
+    it("keeps the newest choice when an older one answers last", async () => {
+      const release = slowUnits();
+      show();
+      await painted();
+      choose("D1");
+      choose("D2");
+      await release("D2");
+      expect(await screen.findByTestId("district-drawer")).toHaveTextContent("Beta");
+      await release("D1");
+      expect(screen.getByTestId("district-drawer")).toHaveTextContent("Beta");
+      expect(lastUrl().get("unit")).toBe("D2");
+    });
+
+    it("stays closed when the map was reset before the answer came", async () => {
+      const release = slowUnits();
+      show();
+      await painted();
+      choose("D1");
+      await userEvent.setup().click(screen.getByTestId("reset-map"));
+      await release("D1");
+      expect(screen.queryByTestId("district-drawer")).not.toBeInTheDocument();
+    });
+
+    it("loads the same district again for other boundaries", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL) =>
+          /admin-units\/D1\?boundary_version=old-v0/.test(String(input))
+            ? json({ data: { ...UNITS[0], name_en: "Alpha of old", boundary_version: "old-v0" }, meta })
+            : answer(input),
+        ),
+      );
+      const view = show("unit=D1");
+      expect(await screen.findByTestId("district-drawer")).toHaveTextContent("Alpha");
+      search.current = new URLSearchParams("unit=D1&bv=old-v0");
+      view.rerender(
+        <LocaleProvider>
+          <NationalMap />
+        </LocaleProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId("district-drawer")).toHaveTextContent("Alpha of old"));
+      expect(screen.getByRole("link", { name: /Export PDF/ })).toHaveAttribute(
+        "href",
+        "/reports/district/D1?bv=old-v0",
+      );
+    });
+  });
+
+  it("marks a map of synthetic boundaries, though the published ones are real", async () => {
+    const view = show();
+    await painted();
+    expect(within(screen.getByTestId("map-legend")).queryByText(/Demo · synthetic/)).not.toBeInTheDocument();
+    view.unmount();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const res = answer(input);
+        if (!String(input).includes("/admin-units?")) return res;
+        const body = (await res.json()) as { data: object[] };
+        return json({ ...body, data: body.data.map((u) => ({ ...u, is_demo: true })) });
+      }),
+    );
+    show("bv=demo-v0");
+    await waitFor(() => expect(screen.getByTestId("map-legend")).toHaveTextContent(/Demo · synthetic/));
+    expect(engine.props.layers.find((l) => l.id === "admin-boundaries")).toMatchObject({ isDemo: true });
+  });
+
   it("does not colour divisions, and says why", async () => {
     show("level=division");
     await waitFor(() => expect(engine.props.level).toBe("division"));

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { DataNatureBadge, StatusBadge } from "@/components/ui/Badges";
+import { DataNatureBadge, DemoBadge, StatusBadge } from "@/components/ui/Badges";
 import { ErrorNotice, PageHeader } from "@/components/ui/Panel";
 import { ReportActions } from "@/features/reports/ReportActions";
 import { getDistrictReport } from "@/lib/api/endpoints";
@@ -43,6 +43,7 @@ export default async function DistrictReportPage({
       <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
         <div className="mb-1 flex items-center gap-2">
           <StatusBadge tone="warn">Internal Analytical Brief</StatusBadge>
+          {r.is_demo && <DemoBadge />}
           {r.is_pilot_district && <StatusBadge tone="ok">CROP-02 Pilot District</StatusBadge>}
         </div>
         {r.pilot_agro_regime && (

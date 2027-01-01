@@ -3,6 +3,8 @@
 from datetime import date, datetime
 from typing import Any
 
+from pydantic import Field
+
 from app.domain import CropSeason, DataNature, ForecastHorizonType, ObservationQualityFlag
 from app.schemas.base import ApiModel
 
@@ -197,6 +199,7 @@ class DistrictReportOut(ApiModel):
     division_name_en: str | None = None
     division_name_bn: str | None = None
     boundary_version: str
+    is_demo: bool = Field(description="True for a synthetic demo district")
     source_area_sqkm: float | None = None
     is_pilot_district: bool
     pilot_agro_regime: str | None = None

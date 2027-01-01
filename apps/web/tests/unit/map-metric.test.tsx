@@ -108,6 +108,31 @@ describe("useMapMetric", () => {
     expect(result.current).toMatchObject({ values: null });
   });
 
+  it("clears every open view when access ends, and no late answer brings one back", async () => {
+    const open = mount(first);
+    calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));
+    await waitFor(() => expect(open.result.current.status).toBe("ready"));
+    const late = mount({ ...first, metric: "spei3" });
+    const denied = mount({ ...first, metric: "flood" });
+    calls[2]!.respond(new Response("{}", { status: 403 }));
+    await waitFor(() => expect(denied.result.current.status).toBe("error"));
+    expect(open.result.current).toMatchObject({ status: "error", values: null });
+    calls[1]!.respond(ok(body("spei3", 9), '"b"'));
+    await waitFor(() => expect(late.result.current.status).toBe("error"));
+    expect(late.result.current.values).toBeNull();
+    expect(calls).toHaveLength(3);
+  });
+
+  it("does not clear other views because one thing is missing", async () => {
+    const open = mount(first);
+    calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));
+    await waitFor(() => expect(open.result.current.status).toBe("ready"));
+    const missing = mount({ ...first, metric: "nope" });
+    calls[1]!.respond(new Response("{}", { status: 404 }));
+    await waitFor(() => expect(missing.result.current.status).toBe("error"));
+    expect(open.result.current).toMatchObject({ status: "ready", values: { A: 4 } });
+  });
+
   it("keeps values, with the error, when the API is down", async () => {
     const { result, rerender } = mount(first);
     calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));

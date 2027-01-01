@@ -560,6 +560,7 @@ export const districtReportSchema = z.object({
   division_name_en: z.string().nullable(),
   division_name_bn: z.string().nullable(),
   boundary_version: z.string(),
+  is_demo: z.boolean(),
   source_area_sqkm: z.number().nullable(),
   is_pilot_district: z.boolean(),
   pilot_agro_regime: z.string().nullable(),

@@ -685,3 +685,23 @@ Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/i1/claudex-q76
 ```
 
 Dispositions: all ten accepted. I-01 to I-09 fixed in code or tests. I-10: the code stands and the plan was changed to match it. The fixes have not been inspected by Codex; one inspection round is left.
+
+## Inspection 2 (final, fresh Codex session, gpt-6.3-astra, 79 s)
+
+Base `2bbe6c0` (the snapshot of inspection 1), head `b829dc0`. A first try against the pre-build
+commit did not start: 1,058,854 characters of input, 1,048,576 allowed. So this inspection read the
+changes made since inspection 1, not the whole build again. Static review only.
+
+Verdict: **REVISE**, 6 findings, all accepted.
+
+| ID | Finding | Disposition |
+|---|---|---|
+| R2-01 | District reports mix demo and real rows, and do not say that a district is synthetic | Fixed: observations, climate and forecasts of the unit's own kind only; `is_demo` in the report, badge on the page, line in the Markdown |
+| R2-02 | The same code under other boundaries keeps the old unit | Fixed: selection is keyed by code and boundary version |
+| R2-03 | A late answer for an earlier choice wins | Fixed: answers for anything but the newest choice are dropped |
+| R2-04 | A refusal clears the cache, not the views that are open | Fixed for 401 and 403. Other 4xx answers clear the cache and their own view only, as they concern one resource |
+| R2-05 | A demo publication colours the map without a badge | Fixed: badge in the legend and in the comparison |
+| R2-06 | A reopened scenario offers the areas of the current boundaries | Fixed: the area is fixed until the current boundaries are chosen; demo badges |
+
+Both inspection rounds are used. **The fixes for R2-01 to R2-06 were tested, but no second model has
+inspected them.** The plan itself was never approved by Codex; the user chose to build it anyway.

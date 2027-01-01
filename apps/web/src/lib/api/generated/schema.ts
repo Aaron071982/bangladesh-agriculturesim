@@ -1762,6 +1762,11 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
+            /**
+             * Is Demo
+             * @description True for a synthetic demo district
+             */
+            is_demo: boolean;
             /** Is Pilot District */
             is_pilot_district: boolean;
             /** Latest Crop Year */

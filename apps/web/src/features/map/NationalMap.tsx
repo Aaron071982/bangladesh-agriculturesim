@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@astryxdesign/core/Button";
 
 import { AstryxTheme } from "@/components/ui/AstryxTheme";
+import { DemoBadge } from "@/components/ui/Badges";
 import { EmptyNotice, ErrorNotice } from "@/components/ui/Panel";
 import { browserGet } from "@/lib/api/browser";
 import {
@@ -121,7 +122,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const [metadata, setMetadata] = useState<SpatialLayerMetadata | null>(null);
   const [districts, setDistricts] = useState<AdminUnit[]>([]);
   const [divisions, setDivisions] = useState<AdminUnit[]>([]);
-  const [selected, setSelected] = useState<AdminUnit | null>(null);
+  const [loadedUnit, setSelected] = useState<AdminUnit | null>(null);
   const [childUnits, setChildUnits] = useState<AdminUnit[]>([]);
   const [searchResult, setSearchResult] = useState<{ q: string; hits: SearchHit[] }>({ q: "", hits: [] });
   const [query, setQuery] = useState("");
@@ -175,6 +176,9 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     };
   }, []);
   const selectedCodeRef = useRef<string | null>(null);
+  const selectedVersionRef = useRef<string | null>(null);
+  /** Counts choices of an area, so that an answer for an earlier choice is dropped. */
+  const choiceRef = useRef(0);
   const viewModeRef = useRef<ViewMode>(urlState.viewMode);
   const pitchRef = useRef(urlState.pitch);
   useEffect(() => {
@@ -196,6 +200,11 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const admin = layers?.find((l) => l.slug === "admin-boundaries");
   const available = Boolean(admin?.available && admin.publication?.tile_template);
   const boundaryVersion = urlState.boundaryVersion ?? admin?.publication?.boundary_version ?? null;
+  // A unit of other boundaries is not shown, even under the same code.
+  const selected =
+    loadedUnit && (!boundaryVersion || loadedUnit.boundary_version === boundaryVersion) ? loadedUnit : null;
+  // The layer list only describes the boundaries published by default.
+  const isDemo = districts[0]?.is_demo ?? admin?.is_demo ?? false;
 
   const writeUrl = useCallback(
     (next: Partial<typeof urlState> & { center?: MapViewState["center"]; zoom?: number }) => {
@@ -304,6 +313,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
 
   const selectNational = useCallback(
     (opts?: { fit?: boolean }) => {
+      choiceRef.current += 1;
       if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
       selectedCodeRef.current = null;
       setSelected(null);
@@ -330,12 +340,15 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         selectNational({ fit: opts?.fit });
         return;
       }
+      const choice = ++choiceRef.current;
       const result = await fetchAdminUnit(code, boundaryVersion);
+      if (choice !== choiceRef.current) return;
       if ("error" in result) {
         setLoadError(result.error);
         return;
       }
       selectedCodeRef.current = result.unit.code;
+      selectedVersionRef.current = result.unit.boundary_version;
       setSelected(result.unit);
       setChildUnits(result.childUnits);
       setLoadError(null);
@@ -371,15 +384,18 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
       selectedCodeRef.current = null;
       return;
     }
-    if (selectedCodeRef.current === code) return;
+    const isSameVersion = !boundaryVersion || selectedVersionRef.current === boundaryVersion;
+    if (selectedCodeRef.current === code && isSameVersion) return;
+    const choice = ++choiceRef.current;
     let cancelled = false;
     void fetchAdminUnit(code, boundaryVersion).then((result) => {
-      if (cancelled) return;
+      if (cancelled || choice !== choiceRef.current) return;
       if ("error" in result) {
         setLoadError(result.error);
         return;
       }
       selectedCodeRef.current = result.unit.code;
+      selectedVersionRef.current = result.unit.boundary_version;
       setSelected(result.unit);
       setChildUnits(result.childUnits);
       setLoadError(null);
@@ -445,7 +461,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
                 : template,
             datasetSlug: layer.dataset_slug ?? layer.slug,
             dataNature: "reference",
-            isDemo: layer.is_demo,
+            isDemo: kind === "admin-boundaries" ? isDemo : layer.is_demo,
             visible: urlState.visibleLayers.includes(layer.slug),
             opacity: opacity[layer.slug] ?? layer.opacity_default,
             attribution: layer.attribution,
@@ -460,7 +476,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
           } satisfies MapLayerDescriptor,
         ];
       });
-  }, [layers, opacity, urlState.boundaryVersion, urlState.visibleLayers]);
+  }, [layers, isDemo, opacity, urlState.boundaryVersion, urlState.visibleLayers]);
 
   const onViewStateChange = useCallback(
     (next: MapViewState) => {
@@ -506,6 +522,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   );
 
   const resetMap = useCallback(() => {
+    choiceRef.current += 1;
     if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
     setFitBounds(null);
     setTileError(null);
@@ -762,6 +779,11 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
                   method={settings.classMethod}
                   onMethod={(classMethod) => changeSettings({ classMethod })}
                 >
+                  {isDemo && (
+                    <p className="mt-2">
+                      <DemoBadge />
+                    </p>
+                  )}
                   <p className="mt-2 text-xs">{locale === "bn" ? coloured.note_bn : coloured.note_en}</p>
                   <p className="mt-1 line-clamp-2 text-xs" title={coloured.citation ?? undefined}>
                     {t("mapSource", { source: coloured.citation ?? coloured.dataset_slug })}

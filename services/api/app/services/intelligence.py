@@ -156,6 +156,7 @@ def list_crop_observations(
         .join(Crop, Observation.crop_id == Crop.id)
         .where(
             AdminUnit.boundary_version_id == bv.id,
+            Observation.is_demo == AdminUnit.is_demo,
             Observation.crop_id.is_not(None),
         )
     )
@@ -242,6 +243,7 @@ def crop_summary(
         .join(Crop, Observation.crop_id == Crop.id)
         .where(
             AdminUnit.boundary_version_id == bv.id,
+            Observation.is_demo == AdminUnit.is_demo,
             Observation.crop_id.is_not(None),
             DatasetVariable.code.in_(["area_ha", "production_mt", "yield_t_ha"]),
         )
@@ -389,6 +391,7 @@ def list_climate_months(
         .options(joinedload(Observation.variable), joinedload(Observation.dataset))
         .where(
             Observation.admin_unit_id == unit.id,
+            Observation.is_demo == unit.is_demo,
             Dataset.slug == NASA_DATASET_SLUG,
         )
     )
@@ -563,7 +566,7 @@ def list_forecasts(
         .join(ModelVersion, Forecast.model_version_id == ModelVersion.id)
         .join(AdminUnit, Forecast.admin_unit_id == AdminUnit.id)
         .join(Crop, Forecast.crop_id == Crop.id)
-        .where(AdminUnit.boundary_version_id == bv.id)
+        .where(AdminUnit.boundary_version_id == bv.id, Forecast.is_demo == AdminUnit.is_demo)
     )
     if model_slug is not None:
         stmt = stmt.where(ModelVersion.slug == model_slug)
@@ -766,6 +769,7 @@ def build_district_report(
         division_name_en=parent.name_en if parent else None,
         division_name_bn=parent.name_bn if parent else None,
         boundary_version=bv.code,
+        is_demo=unit.is_demo,
         source_area_sqkm=unit.source_area_sqkm,
         is_pilot_district=unit.code in PILOT_REGIMES,
         pilot_agro_regime=PILOT_REGIMES.get(unit.code),
@@ -792,6 +796,7 @@ def render_district_report_markdown(report: DistrictReportOut) -> str:
         f"# District Agricultural Profile: {report.admin_name_en}"
         + (f" ({report.admin_name_bn})" if report.admin_name_bn else ""),
         "",
+        *(["> **SYNTHETIC DEMO DATA** - not a real district.", ""] if report.is_demo else []),
         f"- **P-Code:** `{report.admin_code}`",
         f"- **Division:** {report.division_name_en or 'Unknown'}"
         + (f" ({report.division_name_bn})" if report.division_name_bn else ""),

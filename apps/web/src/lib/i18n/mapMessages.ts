@@ -74,7 +74,7 @@ export const MAP_MESSAGES = {
     profileOriginal: "Original source",
     simAllDistricts: "All {count} districts (run separately)",
     simReopened:
-      "Opened from “{name}”, made for boundaries {version}. A changed copy keeps those boundaries and its cost assumptions.",
+      "Opened from “{name}”, made for boundaries {version}. A changed copy keeps those boundaries, its area and its cost assumptions.",
     simReopenedNoVersion: "Opened from “{name}”, which records no boundaries. It will run on the current ones.",
     simReopenedClear: "Use the current boundaries and default costs",
     simNotRunYet: "Not run yet",
@@ -214,7 +214,7 @@ export const MAP_MESSAGES = {
     profileOriginal: "মূল উৎস",
     simAllDistricts: "সকল {count} জেলা (আলাদাভাবে চালানো)",
     simReopened:
-      "“{name}” থেকে খোলা, যা {version} সীমানার জন্য তৈরি। বদলানো কপিতেও সেই সীমানা ও খরচের অনুমান থাকবে।",
+      "“{name}” থেকে খোলা, যা {version} সীমানার জন্য তৈরি। বদলানো কপিতেও সেই সীমানা, এলাকা ও খরচের অনুমান থাকবে।",
     simReopenedNoVersion: "“{name}” থেকে খোলা, যাতে কোনো সীমানা নথিভুক্ত নেই। এটি বর্তমান সীমানায় চলবে।",
     simReopenedClear: "বর্তমান সীমানা ও ডিফল্ট খরচ ব্যবহার করুন",
     simNotRunYet: "এখনও চালানো হয়নি",

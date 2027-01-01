@@ -122,7 +122,7 @@ const show = (initialRun: SimulationRun | null = null, scenarios: ScenarioSummar
     <LocaleProvider>
       <ScenarioLabWorkspace
         crops={[{ code: "rice_boro", name_en: "Boro rice", season: "rabi" } as Crop]}
-        districts={[{ code: "BD5064", name_en: "Naogaon", name_bn: null } as AdminUnit]}
+        districts={[{ code: "BD5064", name_en: "Naogaon", name_bn: null, boundary_version: "v1" } as AdminUnit]}
         initialScenarios={scenarios}
         initialRun={initialRun}
       />
@@ -292,6 +292,22 @@ describe("Scenario Lab runs", () => {
       await submit();
       expect(postUrls).toEqual(["/api/v1/scenarios"]);
       expect(posts[0]!.parameters).not.toHaveProperty("baseline_farm_gate_price_bdt_kg");
+    });
+
+    it("keeps the area fixed while it stands on other boundaries", () => {
+      reopen(scenario({ boundary_version: "v0", scope_name_en: "All demo districts (run separately)", is_demo: true }));
+      const area = screen.getByLabelText("Geography");
+      expect(area).toBeDisabled();
+      expect(area).toHaveDisplayValue("All demo districts (run separately)");
+      expect(screen.getAllByText(/Demo · synthetic/)).toHaveLength(2); // in the list and in the builder
+      fireEvent.click(screen.getByRole("button", { name: /Use the current boundaries/ }));
+      expect(area).toBeEnabled();
+      expect(area).toHaveDisplayValue(/All 1 districts/);
+    });
+
+    it("lets the area be changed on the current boundaries", () => {
+      reopen(scenario());
+      expect(screen.getByLabelText("Geography")).toBeEnabled();
     });
 
     it("names a district that the current boundaries do not have", () => {

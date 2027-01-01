@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Button } from "@astryxdesign/core/Button";
 
 import { AstryxTheme } from "@/components/ui/AstryxTheme";
+import { DemoBadge } from "@/components/ui/Badges";
 import type { ProfileItem, UnitProfile } from "@/lib/api/schemas";
 import { useLocale, type MessageKey } from "@/lib/i18n/LocaleContext";
 
@@ -70,6 +71,7 @@ export function ComparePanel({
                       className="sticky top-0 z-10 min-w-32 border-b border-slate-300 bg-white px-3 py-2 text-right align-bottom"
                     >
                       <span className="block font-semibold text-slate-900">{name}</span>
+                      {unit?.is_demo && <DemoBadge />}
                       {c.error && (
                         <span className="block text-xs font-normal text-red-800">
                           {t(c.data ? "mapRefreshFailed" : "profileFailed", { message: c.error })}
