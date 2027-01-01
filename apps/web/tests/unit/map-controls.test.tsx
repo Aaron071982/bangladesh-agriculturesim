@@ -310,6 +310,47 @@ describe("map colouring controls", () => {
     expect(await screen.findByText(/no data for “2023\/24”/)).toBeInTheDocument();
   });
 
+  it("writes the address once for a view, however often the map reports it", async () => {
+    show("unit=D1");
+    await painted();
+    await new Promise((resolve) => setTimeout(resolve, 450)); // let earlier writes pass
+    const report = async (zoom: number) => {
+      act(() => engine.props.onViewStateChange!({ center: [90, 24], zoom, bearing: 0, pitch: 0 }));
+      await act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+    };
+    replace.mockClear();
+    await report(8);
+    expect(replace).toHaveBeenCalledTimes(1);
+    await report(8); // drawing and resizing report a view that did not change
+    expect(replace).toHaveBeenCalledTimes(1);
+    await report(9);
+    expect(replace).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not write the camera over a link that is being followed", async () => {
+    show("unit=D1");
+    await painted();
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    const link = document.createElement("a");
+    link.href = "/reports/district/D1";
+    link.addEventListener("click", (e) => e.preventDefault()); // as the router does
+    document.body.append(link);
+    const move = (zoom: number) =>
+      act(() => engine.props.onViewStateChange!({ center: [90, 24], zoom, bearing: 0, pitch: 0 }));
+    const wait = () => act(() => new Promise((resolve) => setTimeout(resolve, 450)));
+    replace.mockClear();
+    move(8); // still waiting to be written
+    link.click();
+    move(8.5); // the map is still gliding
+    await wait();
+    expect(replace).not.toHaveBeenCalled();
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); // stayed after all
+    move(9);
+    await wait();
+    expect(replace).toHaveBeenCalledTimes(1);
+    link.remove();
+  });
+
   it("does not colour divisions, and says why", async () => {
     show("level=division");
     await waitFor(() => expect(engine.props.level).toBe("division"));

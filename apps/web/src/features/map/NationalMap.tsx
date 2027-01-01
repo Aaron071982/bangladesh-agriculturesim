@@ -140,6 +140,8 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const settingsRef = useRef(settings);
   /** Settings sent to the address bar that have not come back yet. */
   const writtenSettings = useRef(new Set<string>());
+  /** The newest query string written here or arrived from elsewhere. */
+  const addressRef = useRef<string | null>(null);
   const adoptSettings = useCallback((next: MapSettings) => {
     writtenSettings.current.clear();
     settingsRef.current = next;
@@ -152,6 +154,26 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const { t, locale, formatPlaceName } = useLocale();
   const viewRef = useRef<MapViewState>(viewStateFromUrl(urlState));
   const replaceTimer = useRef<number | null>(null);
+  /** A link to another page was clicked. Writing the camera now would cancel it while it loads. */
+  const isLeaving = useRef(false);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const link = e.target instanceof Element ? e.target.closest("a") : null;
+      if (!link || link.target || link.hasAttribute("download") || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      if (link.origin !== window.location.origin || link.pathname === window.location.pathname) return;
+      isLeaving.current = true;
+      if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
+    };
+    const onPointerDown = () => {
+      isLeaving.current = false;
+    };
+    document.addEventListener("click", onClick, true);
+    document.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointerdown", onPointerDown, true);
+    };
+  }, []);
   const selectedCodeRef = useRef<string | null>(null);
   const viewModeRef = useRef<ViewMode>(urlState.viewMode);
   const pitchRef = useRef(urlState.pitch);
@@ -188,8 +210,12 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         visibleLayers: next.visibleLayers ?? urlState.visibleLayers,
         ...settingsRef.current,
       };
-      writtenSettings.current.add(JSON.stringify(settingsRef.current));
       const params = serializeMapSearchParams(merged);
+      // Drawing makes the map report its view again. Writing the same address for that would draw
+      // once more, without end, and each write cancels a link that was just clicked.
+      if (params.toString() === addressRef.current) return;
+      addressRef.current = params.toString();
+      writtenSettings.current.add(JSON.stringify(settingsRef.current));
       const href = params.toString() ? `${pathname}?${params}` : pathname;
       router.replace(href, { scroll: false });
     },
@@ -231,6 +257,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   useEffect(() => {
     const arrived = parseMapSettings(searchParams ?? new URLSearchParams());
     const key = JSON.stringify(arrived);
+    addressRef.current = new URLSearchParams(searchParams ?? undefined).toString();
     if (key === JSON.stringify(settingsRef.current)) writtenSettings.current.clear();
     else if (!writtenSettings.current.has(key)) adoptSettings(arrived);
   }, [searchParams, adoptSettings]);
@@ -440,6 +467,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
       viewRef.current = next;
       setZoom(next.zoom);
       if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
+      if (isLeaving.current) return;
       replaceTimer.current = window.setTimeout(() => {
         writeUrl({
           selectedCode: selectedCodeRef.current ?? urlState.selectedCode,
