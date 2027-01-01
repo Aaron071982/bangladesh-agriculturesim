@@ -33,6 +33,7 @@ from app.db.models.phase45 import (
     SoilProfile,
     WaterBalanceRecord,
 )
+from app.db.models.profiles import AdminUnitMetric
 from app.db.models.spatial import (
     LayerPublication,
     SpatialAsset,
@@ -48,6 +49,7 @@ __all__ = [
     "AdminGeometryRepair",
     "AdminNameAlias",
     "AdminUnit",
+    "AdminUnitMetric",
     "AdminUnitSimplified",
     "AuditEvent",
     "BoundaryVersion",

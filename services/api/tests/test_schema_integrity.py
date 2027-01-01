@@ -1,6 +1,7 @@
 """Database-level guarantees from the migration (constraints, trigger, model/migration parity)."""
 
-from datetime import date
+import os
+from datetime import UTC, date, datetime
 
 import pytest
 from alembic.autogenerate import compare_metadata
@@ -10,9 +11,25 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.db.base import Base
-from app.db.models import AdminUnit, BoundaryVersion, Dataset, DatasetVariable, Source
-from app.domain import AdminLevel, DataNature, LicenseStatus, VariableValueType
+from app.db.models import (
+    AdminUnit,
+    AdminUnitMetric,
+    BoundaryVersion,
+    Dataset,
+    DatasetVariable,
+    IngestionRun,
+    Source,
+)
+from app.domain import (
+    AdminLevel,
+    DataNature,
+    IngestionRunStatus,
+    LicenseStatus,
+    VariableValueType,
+)
+from tests.conftest import alembic_config
 
 pytestmark = pytest.mark.integration
 
@@ -148,3 +165,98 @@ def test_only_one_default_boundary_version(db: Session) -> None:
     )
     with pytest.raises(IntegrityError, match="single_default"):
         db.flush()
+
+
+def _metric(db: Session, **kw: object) -> AdminUnitMetric:
+    bv = _version(db)
+    unit = _unit(bv, AdminLevel.DIVISION, "M1")
+    run = IngestionRun(
+        dataset=bv.dataset,
+        status=IngestionRunStatus.SUCCEEDED,
+        started_at=datetime(2026, 1, 1, tzinfo=UTC),
+    )
+    db.add_all([unit, run])
+    db.flush()
+    fields: dict[str, object] = {
+        "admin_unit_id": unit.id,
+        "metric_code": "area_km2",
+        "value": 12.5,
+        "unit": "km2",
+        "period_label": "static",
+        "data_nature": DataNature.ESTIMATED,
+        "dataset_id": bv.dataset_id,
+        "ingestion_run_id": run.id,
+        "is_demo": True,
+    }
+    metric = AdminUnitMetric(**(fields | kw))
+    db.add(metric)
+    return metric
+
+
+def test_unit_metric_accepts_a_number_a_text_or_a_reason(db: Session) -> None:
+    first = _metric(db)
+    db.flush()
+    common = {
+        "admin_unit_id": first.admin_unit_id,
+        "period_label": "static",
+        "data_nature": DataNature.ESTIMATED,
+        "dataset_id": first.dataset_id,
+        "ingestion_run_id": first.ingestion_run_id,
+        "is_demo": True,
+    }
+    db.add(AdminUnitMetric(metric_code="type", value_text="mixed", unit="n/a", **common))
+    db.add(AdminUnitMetric(metric_code="dem", null_reason="no DEM", unit="m", **common))
+    db.flush()
+
+
+@pytest.mark.parametrize(
+    "kw",
+    [
+        {"null_reason": "no data"},
+        {"value_text": "also text"},
+        {"value": None},
+    ],
+)
+def test_unit_metric_needs_exactly_one_value_or_reason(db: Session, kw: dict[str, object]) -> None:
+    _metric(db, **kw)
+    with pytest.raises(IntegrityError, match="value_or_reason"):
+        db.flush()
+
+
+def test_unit_metric_requires_a_unit(db: Session) -> None:
+    _metric(db, unit=" ")
+    with pytest.raises(IntegrityError, match="unit_not_blank"):
+        db.flush()
+
+
+def test_unit_metric_is_unique_per_unit_and_code(db: Session) -> None:
+    first = _metric(db)
+    db.flush()
+    db.add(
+        AdminUnitMetric(
+            admin_unit_id=first.admin_unit_id,
+            metric_code="area_km2",
+            value=1.0,
+            unit="km2",
+            period_label="2021",
+            data_nature=DataNature.ESTIMATED,
+            dataset_id=first.dataset_id,
+            ingestion_run_id=first.ingestion_run_id,
+            is_demo=True,
+        )
+    )
+    with pytest.raises(IntegrityError, match="uq_admin_unit_metrics_unit_metric"):
+        db.flush()
+
+
+def test_unit_metrics_migration_goes_down_and_up(db_engine: Engine) -> None:
+    cfg = alembic_config(os.environ["DATABASE_URL"])
+    exists = text("SELECT to_regclass('public.admin_unit_metrics') IS NOT NULL")
+    command.downgrade(cfg, "e7a1c4b89f23")
+    try:
+        with db_engine.connect() as conn:
+            assert conn.execute(exists).scalar_one() is False
+    finally:
+        command.upgrade(cfg, "head")
+    with db_engine.connect() as conn:
+        assert conn.execute(exists).scalar_one() is True

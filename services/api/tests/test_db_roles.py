@@ -154,6 +154,44 @@ def test_bdtwin_ingest_role_allows_dml_but_blocks_delete_and_ddl(
             trans.rollback()
 
 
+_INSERT_METRIC = text(
+    "INSERT INTO admin_unit_metrics (admin_unit_id, metric_code, value, unit, period_label, "
+    "data_nature, dataset_id, ingestion_run_id, is_demo) "
+    "SELECT u.id, 'area_km2', :v, 'km2', 'static', 'estimated', b.dataset_id, r.id, true "
+    "FROM admin_units u JOIN boundary_versions b ON b.id = u.boundary_version_id "
+    "JOIN ingestion_runs r ON r.dataset_id = b.dataset_id WHERE u.code = 'DEMO-A1' "
+    "ORDER BY r.id LIMIT 1 "
+    "ON CONFLICT (admin_unit_id, metric_code) DO UPDATE SET value = EXCLUDED.value"
+)
+
+
+@pytest.mark.integration
+def test_unit_metrics_are_read_only_for_api_and_upsert_only_for_ingest(
+    db_engine: Engine, demo_loaded: Session
+) -> None:
+    with db_engine.connect() as conn:
+        trans = conn.begin()
+        try:
+            conn.execute(text("SET LOCAL ROLE bdtwin_ingest"))
+            conn.execute(_INSERT_METRIC, {"v": 1.0})
+            conn.execute(_INSERT_METRIC, {"v": 2.0})
+            assert conn.execute(text("SELECT value FROM admin_unit_metrics")).scalar_one() == 2.0
+            with conn.begin_nested() as sp:
+                with pytest.raises(ProgrammingError) as exc_del:
+                    conn.execute(text("DELETE FROM admin_unit_metrics"))
+                _assert_insufficient_privilege(exc_del)
+                sp.rollback()
+            conn.execute(text("SET LOCAL ROLE bdtwin_api"))
+            assert conn.execute(text("SELECT value FROM admin_unit_metrics")).scalar_one() == 2.0
+            with conn.begin_nested() as sp:
+                with pytest.raises(ProgrammingError) as exc_ins:
+                    conn.execute(_INSERT_METRIC, {"v": 3.0})
+                _assert_insufficient_privilege(exc_ins)
+                sp.rollback()
+        finally:
+            trans.rollback()
+
+
 @pytest.mark.integration
 def test_default_privileges_apply_to_future_tables(db_engine: Engine) -> None:
     with db_engine.connect() as conn:

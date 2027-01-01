@@ -49,6 +49,7 @@ API_ROOT = Path(__file__).resolve().parents[1]
 DEMO_MANIFEST = API_ROOT / "app" / "etl" / "fixtures" / "demo" / "manifest.json"
 
 TABLES = [
+    "admin_unit_metrics",
     "audit_events",
     "simulation_outputs",
     "simulation_runs",
