@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
@@ -113,14 +113,9 @@ export function MapLibreEngine({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const handlersRef = useRef({ onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError });
   const initialView = useRef(viewState);
-  const readyRef = useRef(false);
-
-  // After the first load, sources can be changed at any time. `isStyleLoaded()` cannot decide
-  // this: it turns false again whenever tiles are loading.
-  const whenReady = (map: maplibregl.Map, change: () => void) => {
-    if (readyRef.current || map.isStyleLoaded()) change();
-    else map.once("load", change);
-  };
+  // The map once its `load` event has fired. Everything drawn waits for this, so the effects below
+  // always run in order with current props. Queued `load` callbacks would run with old ones.
+  const [loadedMap, setLoadedMap] = useState<maplibregl.Map | null>(null);
 
   useLayoutEffect(() => {
     handlersRef.current = { onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError };
@@ -173,7 +168,7 @@ export function MapLibreEngine({
     map.on("moveend", emitView);
 
     map.on("load", () => {
-      readyRef.current = true;
+      setLoadedMap(map);
       resizeMap(map);
       // Layout can settle one frame after mount (grid / Suspense / engine swap).
       requestAnimationFrame(() => {
@@ -217,12 +212,12 @@ export function MapLibreEngine({
       map.off("error", onErrorEvent);
       map.remove();
       mapRef.current = null;
-      readyRef.current = false;
+      setLoadedMap(null);
     };
   }, []);
 
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map) return;
 
     const apply = () => {
@@ -321,39 +316,37 @@ export function MapLibreEngine({
       resizeMap(map);
     };
 
-    whenReady(map, apply);
-  }, [adminLayer, level]);
+    apply();
+  }, [loadedMap, adminLayer, level]);
 
   const template = adminLayer?.sourcePath ?? null;
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map) return;
-    whenReady(map, () => {
-      if (!template || !level) {
-        removeLevelSources(map);
-        return;
-      }
-      const needed = new Set<AdminMapLevel | null>([level, PARENT_LEVEL[level], selectedLevel]);
-      for (const each of needed) if (each) ensureLevelSource(map, each, template);
-      showLevel(map, level);
-      syncLayerOrder(map);
-    });
-  }, [template, level, selectedLevel]);
+    if (!template || !level) {
+      removeLevelSources(map);
+      return;
+    }
+    const needed = new Set<AdminMapLevel | null>([level, PARENT_LEVEL[level], selectedLevel]);
+    for (const each of needed) if (each) ensureLevelSource(map, each, template);
+    showLevel(map, level);
+    syncLayerOrder(map);
+  }, [loadedMap, template, level, selectedLevel]);
 
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map || !level) return;
-    whenReady(map, () => applyThematic(map, level, thematic));
-  }, [template, level, thematic]);
+    applyThematic(map, level, thematic);
+  }, [loadedMap, template, level, thematic]);
 
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map || !level) return;
-    whenReady(map, () => markUnits(map, selectedCode, hoveredCode));
-  }, [template, level, selectedLevel, selectedCode, hoveredCode]);
+    markUnits(map, selectedCode, hoveredCode);
+  }, [loadedMap, template, level, selectedLevel, selectedCode, hoveredCode]);
 
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map) return;
 
     const applyOverlays = () => {
@@ -504,15 +497,15 @@ export function MapLibreEngine({
       resizeMap(map);
     };
 
-    whenReady(map, applyOverlays);
-  }, [overlayKey, overlayLayers]);
+    applyOverlays();
+  }, [loadedMap, overlayKey, overlayLayers]);
 
   useEffect(() => {
-    const map = mapRef.current;
+    const map = loadedMap;
     if (!map?.getLayer(HOVER_LAYER) || !map.getLayer(SELECTED_LAYER)) return;
     map.setFilter(HOVER_LAYER, ["==", ["get", "code"], hoveredCode ?? ""]);
     map.setFilter(SELECTED_LAYER, ["==", ["get", "code"], selectedCode ?? ""]);
-  }, [hoveredCode, selectedCode]);
+  }, [loadedMap, hoveredCode, selectedCode]);
 
   useEffect(() => {
     const map = mapRef.current;
