@@ -2658,6 +2658,11 @@ export interface components {
             data_nature: components["schemas"]["DataNature"];
             /** Dataset Slug */
             dataset_slug: string;
+            /**
+             * Diverging
+             * @description Signed values, to be read against zero
+             */
+            diverging: boolean;
             /** Group */
             group: string;
             /** Id */

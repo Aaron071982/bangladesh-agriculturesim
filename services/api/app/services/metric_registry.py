@@ -87,6 +87,7 @@ class MetricDef:
     note_en: str
     note_bn: str
     source: Source
+    diverging: bool = False  # signed values, read against zero
 
 
 @dataclass(frozen=True)
@@ -358,6 +359,7 @@ METRICS: dict[str, MetricDef] = {
                 WATER_SLUG,
                 WaterBalanceRecord.record_kind == "monthly_drought",
             ),
+            diverging=True,
         ),
         MetricDef(
             "heat_stress_months",
@@ -402,6 +404,7 @@ METRICS: dict[str, MetricDef] = {
             "Coarse rice retail price against the same month a year earlier. Not farm-gate.",
             "আগের বছরের একই মাসের তুলনায় মোটা চালের খুচরা দাম। এটি কৃষকের বিক্রয়মূল্য নয়।",
             _price_source(),
+            diverging=True,
         ),
         MetricDef(
             "cropland_share",

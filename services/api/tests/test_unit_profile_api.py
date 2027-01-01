@@ -175,6 +175,7 @@ def test_catalogue_lists_levels_periods_and_both_languages(
     assert metrics["boro_yield"]["levels"] == ["district"]
     assert metrics["boro_yield"]["available_periods"] == ["2023-24"]
     assert metrics["cropland_share"]["levels"] == ["district", "upazila"]
+    assert {i for i, m in metrics.items() if m["diverging"]} == {"spei3", "rice_price_yoy"}
     for metric in metrics.values():
         for key in ("label_en", "label_bn", "note_en", "note_bn", "unit", "dataset_slug"):
             assert metric[key], (metric["id"], key)

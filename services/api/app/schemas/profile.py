@@ -40,6 +40,7 @@ class MapMetricOut(ApiModel):
     label_en: str
     label_bn: str
     unit: str
+    diverging: bool = Field(description="Signed values, to be read against zero")
     levels: list[AdminLevel]
     group: str
     data_nature: DataNature

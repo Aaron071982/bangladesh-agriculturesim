@@ -65,6 +65,7 @@ def list_map_metrics(
                 label_en=m.label_en,
                 label_bn=m.label_bn,
                 unit=m.unit,
+                diverging=m.diverging,
                 levels=list(m.levels),
                 group=m.group,
                 data_nature=m.data_nature,

@@ -4841,6 +4841,11 @@
             "title": "Dataset Slug",
             "type": "string"
           },
+          "diverging": {
+            "description": "Signed values, to be read against zero",
+            "title": "Diverging",
+            "type": "boolean"
+          },
           "group": {
             "title": "Group",
             "type": "string"
@@ -4882,6 +4887,7 @@
           "label_en",
           "label_bn",
           "unit",
+          "diverging",
           "levels",
           "group",
           "data_nature",
