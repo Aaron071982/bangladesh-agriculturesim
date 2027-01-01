@@ -10,10 +10,11 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import AdminNameAlias, AdminUnit
-from app.domain import AliasType, PublicationAudience
+from app.db.models import AdminNameAlias, AdminUnit, BoundaryVersion
+from app.domain import AdminLevel, AliasType, PublicationAudience
 from app.geo.demo import load_demo
 from app.main import create_app
+from app.services import tiles
 
 
 def _lonlat_to_tile(lng: float, lat: float, z: int) -> tuple[int, int]:
@@ -191,3 +192,75 @@ def test_adm3_tiles_include_upazila_not_national_dump(
     assert "upazila" in levels
     assert "country" not in levels
     assert "division" not in levels
+
+
+def _tile_url(z: int, lng: float = 89.5, lat: float = 23.5) -> str:
+    x, y = _lonlat_to_tile(lng, lat, z)
+    return f"/api/v1/spatial/tiles/admin-boundaries/demo-grid-v1/{z}/{x}/{y}"
+
+
+def _tile_levels(client: TestClient, url: str) -> set[str]:
+    r = client.get(url)
+    assert r.status_code == 200, r.text
+    return {
+        f["properties"]["level"] for f in mapbox_vector_tile.decode(r.content)["admin"]["features"]
+    }
+
+
+@pytest.mark.parametrize("z", [4, 6, 8, 11])
+@pytest.mark.parametrize("level", ["division", "district", "upazila"])
+def test_level_param_returns_only_that_level_at_every_zoom(
+    client: TestClient, demo_loaded: Session, z: int, level: str
+) -> None:
+    assert _tile_levels(client, f"{_tile_url(z)}?level={level}") == {level}
+
+
+@pytest.mark.parametrize("z", [4, 6, 8, 10, 11])
+def test_default_tile_bytes_are_unchanged(client: TestClient, demo_loaded: Session, z: int) -> None:
+    """Golden parameters of the zoom bands as they were before `level` existed."""
+    bands: dict[int, tuple[float, list[str], bool]] = {
+        4: (1200.0, [], True),
+        6: (1200.0, ["division"], True),
+        8: (300.0, ["division", "district"], False),
+        10: (75.0, ["district", "upazila"], False),
+        11: (0.0, ["upazila"], False),
+    }
+    tol, levels, country = bands[z]
+    x, y = _lonlat_to_tile(89.5, 23.5, z)
+    bv = demo_loaded.scalars(
+        select(BoundaryVersion).where(BoundaryVersion.code == "demo-grid-v1")
+    ).one()
+    expected = demo_loaded.execute(
+        tiles._MVT_SQL,
+        {
+            "z": z,
+            "x": x,
+            "y": y,
+            "bv_id": bv.id,
+            "bv_code": bv.code,
+            "tol": tol,
+            "has_levels": bool(levels),
+            "levels_csv": ",".join(levels),
+            "include_country": country,
+            "is_demo": True,
+            "extent": 4096,
+            "buffer": 64,
+        },
+    ).scalar()
+    assert expected is not None
+    assert client.get(_tile_url(z)).content == bytes(expected)
+
+
+def test_level_is_rejected_for_rivers_and_unknown_levels(
+    client: TestClient, demo_loaded: Session
+) -> None:
+    river = client.get("/api/v1/spatial/tiles/rivers/any/6/47/27?level=district")
+    assert river.status_code == 400
+    assert client.get(f"{_tile_url(6)}?level=village").status_code == 422
+    assert client.get(f"{_tile_url(6)}?level=country").status_code == 422
+
+
+def test_level_tiles_never_use_the_coarsest_geometry() -> None:
+    assert tiles._tolerance_m(5, AdminLevel.DISTRICT) == 300.0
+    assert tiles._tolerance_m(9, AdminLevel.DISTRICT) == 75.0
+    assert tiles._tolerance_m(5) == 1200.0

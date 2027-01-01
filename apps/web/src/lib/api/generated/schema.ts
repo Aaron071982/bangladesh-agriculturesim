@@ -6973,7 +6973,10 @@ export interface operations {
     };
     get_tile_api_v1_spatial_tiles__layer_id___version___z___x___y__get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Return only this administrative level (admin-boundaries tiles only). */
+                level?: components["schemas"]["AdminLevel"] | null;
+            };
             header?: never;
             path: {
                 layer_id: string;

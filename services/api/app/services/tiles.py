@@ -7,7 +7,9 @@ Zoom bands (Web Mercator):
   9-10  districts + ADM3 at 75 m
   11-14 ADM3 at full stored resolution (0 m)
 
-ADM3 is never sent at national zoom. Geometry comes from `admin_unit_simplified`;
+ADM3 is never sent at national zoom unless the caller asks for one `level`. Such a tile holds
+only that level, without the country outline, at 300 m tolerance or finer so that neighbouring
+units do not show gaps. Geometry comes from `admin_unit_simplified`;
 source polygons are not rewritten.
 """
 
@@ -17,7 +19,7 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, joinedload
 
 from app.db.models import BoundaryVersion, LayerPublication, SpatialLayer, VectorFeatureSet
-from app.domain import AccessClassification, PublicationAudience, PublicationStatus
+from app.domain import AccessClassification, AdminLevel, PublicationAudience, PublicationStatus
 from app.errors import InvalidRequestError, NotFoundError
 from app.geo.governance import ADMIN_BOUNDARIES_LAYER
 
@@ -94,6 +96,7 @@ class TileRef:
     z: int
     x: int
     y: int
+    level: AdminLevel | None = None
 
 
 @dataclass(frozen=True)
@@ -105,7 +108,9 @@ class TileResult:
     immutable: bool
 
 
-def _tolerance_m(z: int) -> float:
+def _tolerance_m(z: int, level: AdminLevel | None = None) -> float:
+    if level is not None:
+        return min(_tolerance_m(z), 300.0)
     if z <= 6:
         return 1200.0
     if z <= 8:
@@ -115,7 +120,9 @@ def _tolerance_m(z: int) -> float:
     return 0.0
 
 
-def _levels(z: int) -> list[str]:
+def _levels(z: int, level: AdminLevel | None = None) -> list[str]:
+    if level is not None:
+        return [level.value]
     if z <= 4:
         return []
     if z <= 6:
@@ -166,6 +173,7 @@ def render_admin_tile(session: Session, ref: TileRef, audience: PublicationAudie
         .options(joinedload(BoundaryVersion.dataset))
         .where(BoundaryVersion.id == pub.boundary_version_id)
     ).one()
+    levels = _levels(ref.z, ref.level)
     payload = session.execute(
         _MVT_SQL,
         {
@@ -174,10 +182,10 @@ def render_admin_tile(session: Session, ref: TileRef, audience: PublicationAudie
             "y": ref.y,
             "bv_id": bv.id,
             "bv_code": bv.code,
-            "tol": _tolerance_m(ref.z),
-            "has_levels": bool(_levels(ref.z)),
-            "levels_csv": ",".join(_levels(ref.z)),
-            "include_country": ref.z <= 6,
+            "tol": _tolerance_m(ref.z, ref.level),
+            "has_levels": bool(levels),
+            "levels_csv": ",".join(levels),
+            "include_country": ref.level is None and ref.z <= 6,
             "is_demo": bv.is_demo,
             "extent": MVT_EXTENT,
             "buffer": MVT_BUFFER,
@@ -269,6 +277,8 @@ def render_river_tile(session: Session, ref: TileRef, audience: PublicationAudie
 
 def render_tile(session: Session, ref: TileRef, audience: PublicationAudience) -> TileResult:
     """Serve tiles only for published, open, audience-visible layers."""
+    if ref.level is not None and ref.layer_slug != ADMIN_BOUNDARIES_LAYER:
+        raise InvalidRequestError(f"'level' applies only to '{ADMIN_BOUNDARIES_LAYER}' tiles.")
     layer = session.scalars(
         select(SpatialLayer).where(SpatialLayer.slug == ref.layer_slug)
     ).one_or_none()

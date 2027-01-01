@@ -14449,6 +14449,24 @@
               "title": "Y",
               "type": "integer"
             }
+          },
+          {
+            "description": "Return only this administrative level (admin-boundaries tiles only).",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AdminLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Return only this administrative level (admin-boundaries tiles only).",
+              "title": "Level"
+            }
           }
         ],
         "responses": {

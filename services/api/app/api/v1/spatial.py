@@ -5,6 +5,7 @@ from fastapi import APIRouter, Header, Path, Query, Response
 from app.api.deps import AppSettings, Audience, DbSession, Limit
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
 from app.config import get_settings
+from app.domain import AdminLevel
 from app.etl.terrain_national import national_terrain_coverage
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.spatial import (
@@ -208,9 +209,13 @@ def get_tile(
     z: Annotated[int, Path(ge=0, le=14)],
     x: Annotated[int, Path(ge=0)],
     y: Annotated[int, Path(ge=0)],
+    level: Annotated[
+        AdminLevel | None,
+        Query(description="Return only this administrative level (admin-boundaries tiles only)."),
+    ] = None,
 ) -> Response:
     result = tiles.render_tile(
-        db, TileRef(layer_slug=layer_id, version=version, z=z, x=x, y=y), audience
+        db, TileRef(layer_slug=layer_id, version=version, z=z, x=x, y=y, level=level), audience
     )
     headers = spatial_cache_headers(audience, immutable=result.immutable)
     headers["X-Tile-Layer"] = result.layer_slug
