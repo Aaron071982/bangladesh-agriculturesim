@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 
@@ -39,6 +39,7 @@ from app.worker.scenarios import dispatch_run, finish_active_batches, queue_avai
 router = APIRouter(tags=["scenarios-food-security"])
 
 ItemCodeQ = Annotated[str | None, Query(max_length=64, pattern=r"^[a-z0-9_]+$")]
+RowId = Annotated[int, Path(ge=1, le=2**31 - 1)]
 YearQ = Annotated[int | None, Query(ge=1990, le=2035)]
 
 
@@ -139,7 +140,7 @@ def create_scenario(
     responses=ERRORS,
 )
 def trigger_scenario_run(
-    scenario_id: int,
+    scenario_id: RowId,
     payload: ScenarioRunCreateIn,
     request: Request,
     write_db: WriteDbSession,
@@ -165,7 +166,7 @@ def trigger_scenario_run(
     responses=ERRORS,
 )
 def get_simulation_run(
-    run_id: int,
+    run_id: RowId,
     db: DbSession,
     audience: Audience,
     response: Response,
@@ -180,7 +181,7 @@ def get_simulation_run(
     responses=ERRORS,
 )
 def get_district_results(
-    run_id: int, db: DbSession, audience: Audience, response: Response
+    run_id: RowId, db: DbSession, audience: Audience, response: Response
 ) -> Envelope[DistrictResultsOut]:
     """Results by district for an all-district run; 400 for any other run."""
     response.headers.update(spatial_cache_headers(audience))
@@ -193,7 +194,7 @@ def get_district_results(
     responses=ERRORS,
 )
 def download_scenario_brief_markdown(
-    run_id: int,
+    run_id: RowId,
     db: DbSession,
     audience: Audience,
 ) -> PlainTextResponse:

@@ -883,3 +883,24 @@ def test_district_results_respect_kind_and_audience(data: MetricData, client: Te
     db.commit()
     for path in (f"{parent_id}/districts", str(parent_id), str(child_id), f"{child_id}/brief"):
         assert client.get(f"/api/v1/scenarios/runs/{path}").status_code == 404
+
+
+def test_unexpected_errors_are_logged_but_not_published(
+    data: MetricData, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken(*_a: Any, **_k: Any) -> Any:
+        raise RuntimeError("SELECT secret FROM somewhere")
+
+    monkeypatch.setattr(simulation_batch, "execute_simulation", broken)
+    parent_id = _request(data.db)
+    _drain(data.db, [parent_id])
+    for run in (_run(data.db, parent_id), *_children(data.db, parent_id)):
+        assert run.status is SimulationRunStatus.FAILED
+        assert "secret" not in (run.error_message or "")
+        assert "internal error" in (run.error_message or "")
+
+
+@pytest.mark.parametrize("path", ["runs/{n}", "runs/{n}/districts", "runs/{n}/brief"])
+def test_run_numbers_out_of_range_are_invalid(client: TestClient, path: str) -> None:
+    for n in (0, 2**31, 99999999999):
+        assert client.get(f"/api/v1/scenarios/{path.format(n=n)}").status_code == 422

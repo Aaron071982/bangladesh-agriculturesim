@@ -252,17 +252,23 @@ def _execute(session: Session, run: SimulationRun) -> list[int]:
         )
     except Exception as exc:
         session.rollback()
-        message = exc.message if isinstance(exc, BaselineUnavailableError) else str(exc)
         logger.exception("simulation_run_error", extra={"run_id": run_id, "attempt": attempts})
         if district and attempts < MAX_ATTEMPTS:
             return [run_id]
-        _fail(session, run_id, message)
+        _fail(session, run_id, _reason(exc))
     return []
+
+
+def _reason(exc: Exception) -> str:
+    """What a reader may see. Other errors can quote SQL or paths, so those stay in the log."""
+    if isinstance(exc, BaselineUnavailableError):
+        return exc.message
+    return "The run stopped on an internal error. The server log has the details."
 
 
 def _stored_baseline(run: SimulationRun) -> SimBaseline:
     if run.baseline_json is None or _pack(run.baseline_json) != run.baseline_sha256:
-        raise ValueError("The stored baseline does not match its checksum.")
+        raise BaselineUnavailableError("The stored baseline does not match its checksum.")
     return SimBaseline(**run.baseline_json)
 
 
@@ -410,7 +416,7 @@ def finalize_batch(session: Session, parent_id: int) -> bool:
     except Exception as exc:
         session.rollback()
         logger.exception("simulation_batch_total_error", extra={"run_id": parent_id})
-        _fail(session, parent_id, f"The national total could not be worked out: {exc}")
+        _fail(session, parent_id, f"The national total could not be worked out. {_reason(exc)}")
     return True
 
 

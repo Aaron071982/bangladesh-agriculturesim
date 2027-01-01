@@ -14709,6 +14709,8 @@
             "name": "run_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Run Id",
               "type": "integer"
             }
@@ -14781,6 +14783,8 @@
             "name": "run_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Run Id",
               "type": "integer"
             }
@@ -14854,6 +14858,8 @@
             "name": "run_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Run Id",
               "type": "integer"
             }
@@ -14926,6 +14932,8 @@
             "name": "scenario_id",
             "required": true,
             "schema": {
+              "maximum": 2147483647,
+              "minimum": 1,
               "title": "Scenario Id",
               "type": "integer"
             }
