@@ -67,4 +67,25 @@ describe("map URL state", () => {
     expect(parseMapSearchParams(params).selectedCode).toBe("30");
     expect(parseMapSearchParams(params).boundaryVersion).toBe("cod-ab-bgd-v03");
   });
+
+  it("round-trips the colouring, level and pinned units", () => {
+    const query = "metric=spei3&period=2025-12&level=district&cls=equal&pin=BD5064%2CBD2003";
+    const state = parseMapSearchParams(new URLSearchParams(query));
+    expect(state).toMatchObject({
+      metric: "spei3",
+      period: "2025-12",
+      level: "district",
+      classMethod: "equal",
+      pins: ["BD5064", "BD2003"],
+    });
+    expect(serializeMapSearchParams(state).toString()).toBe(query);
+  });
+
+  it("falls back to defaults for unusable colouring parameters", () => {
+    const state = parseMapSearchParams(
+      new URLSearchParams("metric=../x&period=<b>&level=country&cls=jenks&pin=A,A,b%20d,B,C,D"),
+    );
+    expect(state).toMatchObject({ metric: null, period: null, level: null, classMethod: "quantile" });
+    expect(state.pins).toEqual(["A", "B", "C"]);
+  });
 });

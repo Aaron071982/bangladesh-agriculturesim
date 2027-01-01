@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useSyncExternalStore, type ReactNode } from "react";
 
+import { MAP_MESSAGES } from "./mapMessages";
+
 export type Locale = "en" | "bn";
 
 const STORAGE_KEY = "bdtwin_locale";
@@ -91,6 +93,7 @@ const MESSAGES = {
     nameBnMissing: "Verified Bangla name unavailable — showing English name.",
     menuOpen: "Menu",
     menuClose: "Close menu",
+    ...MAP_MESSAGES.en,
   },
   bn: {
     appTitle: "বাংলাদেশ কৃষি ডিজিটাল টুইন",
@@ -143,22 +146,28 @@ const MESSAGES = {
     nameBnMissing: "যাচাইকৃত বাংলা নাম উপলব্ধ নয় — ইংরেজি নাম প্রদর্শিত হচ্ছে।",
     menuOpen: "মেনু",
     menuClose: "মেনু বন্ধ করুন",
+    ...MAP_MESSAGES.bn,
   },
 } as const;
 
 export type MessageKey = keyof typeof MESSAGES.en;
+type MessageValues = Record<string, string | number>;
+
+function message(locale: Locale, key: MessageKey, values: MessageValues = {}): string {
+  return MESSAGES[locale][key].replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
+}
 
 interface LocaleContextValue {
   locale: Locale;
   setLocale: (next: Locale) => void;
-  t: (key: MessageKey) => string;
+  t: (key: MessageKey, values?: MessageValues) => string;
   formatPlaceName: (nameEn: string, nameBn?: string | null) => { label: string; isFallback: boolean };
 }
 
 const LocaleContext = createContext<LocaleContextValue>({
   locale: "en",
   setLocale: () => {},
-  t: (key) => MESSAGES.en[key],
+  t: (key, values) => message("en", key, values),
   formatPlaceName: (nameEn) => ({ label: nameEn, isFallback: false }),
 });
 
@@ -173,7 +182,10 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     writeLocale(next);
   }, []);
 
-  const t = useCallback((key: MessageKey) => MESSAGES[locale][key], [locale]);
+  const t = useCallback(
+    (key: MessageKey, values?: MessageValues) => message(locale, key, values),
+    [locale],
+  );
 
   const formatPlaceName = useCallback(
     (nameEn: string, nameBn?: string | null) => {

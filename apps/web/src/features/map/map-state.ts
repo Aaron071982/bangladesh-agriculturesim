@@ -3,11 +3,34 @@
  * Pure functions: no engine imports.
  */
 import { isCountryCode } from "./geo-context";
-import { BANGLADESH_VIEW, type LngLat, type MapViewState, type ViewMode } from "./types";
+import type { ClassifyMethod } from "./choropleth";
+import { ADMIN_LEVELS, BANGLADESH_VIEW, type AdminMapLevel, type LngLat, type MapViewState, type ViewMode } from "./types";
 
 export const DEFAULT_LAYER_IDS = ["admin-boundaries"] as const;
 
-export interface MapUrlState {
+/** Value of `metric` for a map without colours. A missing `metric` means the default one. */
+export const NO_METRIC = "none";
+export const MAX_PINS = 3;
+
+/** How the map is coloured and what is compared. Null means the default. */
+export interface MapSettings {
+  metric: string | null;
+  period: string | null;
+  /** null: the level follows the zoom. */
+  level: AdminMapLevel | null;
+  classMethod: ClassifyMethod;
+  pins: string[];
+}
+
+export const DEFAULT_SETTINGS: MapSettings = {
+  metric: null,
+  period: null,
+  level: null,
+  classMethod: "quantile",
+  pins: [],
+};
+
+export interface MapUrlState extends Partial<MapSettings> {
   selectedCode: string | null;
   center: LngLat;
   zoom: number;
@@ -19,6 +42,8 @@ export interface MapUrlState {
 }
 
 const CODE_RE = /^[A-Za-z0-9_.-]{1,32}$/;
+const METRIC_RE = /^[a-z0-9_]{1,64}$/;
+const PERIOD_RE = /^[A-Za-z0-9-]{1,32}$/;
 const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 function parseNumber(raw: string | null, fallback: number, min: number, max: number): number {
@@ -28,7 +53,20 @@ function parseNumber(raw: string | null, fallback: number, min: number, max: num
   return n;
 }
 
-export function parseMapSearchParams(params: URLSearchParams): MapUrlState {
+export function parseMapSettings(params: URLSearchParams): MapSettings {
+  const metric = params.get("metric");
+  const period = params.get("period");
+  const pins = (params.get("pin") ?? "").split(",").filter((code) => CODE_RE.test(code));
+  return {
+    metric: metric && METRIC_RE.test(metric) ? metric : null,
+    period: period && PERIOD_RE.test(period) ? period : null,
+    level: ADMIN_LEVELS.find((level) => level === params.get("level")) ?? null,
+    classMethod: params.get("cls") === "equal" ? "equal" : "quantile",
+    pins: [...new Set(pins)].slice(0, MAX_PINS),
+  };
+}
+
+export function parseMapSearchParams(params: URLSearchParams): MapUrlState & MapSettings {
   const unit = params.get("unit");
   const lng = parseNumber(params.get("lng"), BANGLADESH_VIEW.center[0], -180, 180);
   const lat = parseNumber(params.get("lat"), BANGLADESH_VIEW.center[1], -90, 90);
@@ -44,6 +82,7 @@ export function parseMapSearchParams(params: URLSearchParams): MapUrlState {
   // Country ISO3 (BGD) is national context, not an administrative unit selection.
   const selectedCode = unit && CODE_RE.test(unit) && !isCountryCode(unit) ? unit : null;
   return {
+    ...parseMapSettings(params),
     selectedCode,
     center: [lng, lat],
     zoom,
@@ -77,6 +116,11 @@ export function serializeMapSearchParams(state: MapUrlState, current?: URLSearch
     state.visibleLayers.length === DEFAULT_LAYER_IDS.length &&
     DEFAULT_LAYER_IDS.every((id) => state.visibleLayers.includes(id));
   setOrDelete("layers", defaultLayers ? null : state.visibleLayers.join(","));
+  setOrDelete("metric", state.metric ?? null);
+  setOrDelete("period", state.period ?? null);
+  setOrDelete("level", state.level ?? null);
+  setOrDelete("cls", state.classMethod === "equal" ? "equal" : null);
+  setOrDelete("pin", state.pins?.join(",") || null);
   return next;
 }
 

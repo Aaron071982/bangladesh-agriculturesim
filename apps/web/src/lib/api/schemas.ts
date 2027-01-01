@@ -1302,3 +1302,42 @@ export type ContractAssertions = [
   Expect<Equal<z.infer<typeof resourceOptimizationSchema>, Schemas["ResourceOptimizationOut"]>>,
   Expect<Equal<z.infer<typeof ensembleSensitivitySchema>, Schemas["EnsembleSensitivityOut"]>>,
 ];
+
+// --- Map metrics ---------------------------------------------------------------
+export const mapMetricSchema = z.object({
+  id: z.string(),
+  label_en: z.string(),
+  label_bn: z.string(),
+  unit: z.string(),
+  diverging: z.boolean(),
+  levels: z.array(z.enum(["division", "district", "upazila"])),
+  group: z.string(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+  note_en: z.string(),
+  note_bn: z.string(),
+  available_periods: z.array(z.string()),
+});
+export type MapMetric = Schemas["MapMetricOut"];
+
+export const mapMetricCatalogueSchema = z.object({
+  boundary_version: z.string(),
+  metrics: z.array(mapMetricSchema),
+});
+
+export const mapMetricValuesSchema = z.object({
+  metric_id: z.string(),
+  boundary_version: z.string(),
+  level: z.enum(["division", "district", "upazila"]),
+  period: z.string().nullable(),
+  available_periods: z.array(z.string()),
+  unit: z.string(),
+  data_nature: dataNatureSchema,
+  dataset_slug: z.string(),
+  citation: z.string().nullable(),
+  is_demo: z.boolean(),
+  values: z.record(z.string(), z.number().nullable()),
+  null_reasons: z.record(z.string(), z.string()),
+});
+export type MapMetricValues = Schemas["MapMetricValuesOut"];

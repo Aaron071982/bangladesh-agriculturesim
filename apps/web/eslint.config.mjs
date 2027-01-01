@@ -10,6 +10,8 @@ const config = [
       "test-results/**",
       "src/lib/api/generated/**",
       "public/cesium/**",
+      // Written by `astryx theme build`.
+      "src/themes/bdtwin/bdtwin.*",
     ],
   },
   ...nextCoreWebVitals,

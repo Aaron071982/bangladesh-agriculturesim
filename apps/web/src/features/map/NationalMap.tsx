@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@astryxdesign/core/Button";
 
+import { AstryxTheme } from "@/components/ui/AstryxTheme";
 import { EmptyNotice, ErrorNotice } from "@/components/ui/Panel";
 import { browserGet } from "@/lib/api/browser";
 import {
@@ -19,19 +21,38 @@ import {
   type SpatialLayerMetadata,
   type TerrainStatus,
 } from "@/lib/api/schemas";
+import { useLocale } from "@/lib/i18n/LocaleContext";
 
 import { AdminPicker } from "./AdminPicker";
 import { AdminSearch } from "./AdminSearch";
+import { ChoroplethLegend } from "./controls/ChoroplethLegend";
+import { LevelSwitch } from "./controls/LevelSwitch";
+import { MapBreadcrumb, type TrailStep } from "./controls/MapBreadcrumb";
+import { MapTooltip } from "./controls/MapTooltip";
+import { MetricSelector } from "./controls/MetricSelector";
 import { DistrictDrawer } from "./DistrictDrawer";
+import { formatPeriod, formatUnit, formatValue } from "./format";
 import { isCountryCode, isCountrySelection } from "./geo-context";
+import { resolveLevel } from "./hooks/mapLevel";
+import { useMapMetric, useMetricCatalogue } from "./hooks/useMapMetric";
+import { useThematic } from "./hooks/useThematic";
 import { LayerPanel } from "./LayerPanel";
 import { MapViewport } from "./MapViewport";
-import { parseMapSearchParams, serializeMapSearchParams, viewStateFromUrl } from "./map-state";
+import {
+  DEFAULT_SETTINGS,
+  NO_METRIC,
+  parseMapSearchParams,
+  parseMapSettings,
+  serializeMapSearchParams,
+  viewStateFromUrl,
+  type MapSettings,
+} from "./map-state";
 import { TerrainNotice } from "./TerrainNotice";
 import { ViewModeSwitch } from "./ViewModeSwitch";
 import {
   BANGLADESH_BOUNDS,
   BANGLADESH_VIEW,
+  type AdminMapLevel,
   type LngLatBounds,
   type MapLayerDescriptor,
   type MapSelection,
@@ -64,6 +85,14 @@ async function fetchAdminUnit(
     pageEnvelope(adminUnitSchema),
   );
   return { unit, childUnits: childRes.ok ? childRes.data.data : [] };
+}
+
+const DEFAULT_METRIC = "boro_yield";
+
+/** Tiles of the boundary version in use. A version that is not served answers with an error. */
+function tilesOfVersion(template: string, published: string | null | undefined, wanted: string | null): string {
+  if (!wanted || !published || wanted === published) return template;
+  return template.replace(/[^/]+\/\{z\}/, `${encodeURIComponent(wanted)}/{z}`);
 }
 
 function toTerrainDescriptor(status: TerrainStatus): TerrainDescriptor {
@@ -103,6 +132,12 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const [opacity, setOpacity] = useState<Record<string, number>>({});
   const [terrain, setTerrain] = useState<TerrainDescriptor | null>(null);
   const [urlSelection, setUrlSelection] = useState(urlState.selectedCode);
+  // Colouring reacts at once; the address follows. The router answers too late for a repaint.
+  const [settings, setSettings] = useState<MapSettings>(() => parseMapSettings(searchParams ?? new URLSearchParams()));
+  const settingsRef = useRef(settings);
+  const [zoom, setZoom] = useState(urlState.zoom);
+  const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const { t, locale, formatPlaceName } = useLocale();
   const viewRef = useRef<MapViewState>(viewStateFromUrl(urlState));
   const replaceTimer = useRef<number | null>(null);
   const selectedCodeRef = useRef<string | null>(null);
@@ -139,6 +174,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         viewMode: next.viewMode ?? urlState.viewMode,
         boundaryVersion: next.boundaryVersion !== undefined ? next.boundaryVersion : urlState.boundaryVersion,
         visibleLayers: next.visibleLayers ?? urlState.visibleLayers,
+        ...settingsRef.current,
       };
       const params = serializeMapSearchParams(merged);
       const href = params.toString() ? `${pathname}?${params}` : pathname;
@@ -146,6 +182,33 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     },
     [pathname, router, urlState],
   );
+
+  const changeSettings = useCallback(
+    (change: Partial<MapSettings>) => {
+      if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
+      settingsRef.current = { ...settingsRef.current, ...change };
+      setSettings(settingsRef.current);
+      const { center, zoom: z, bearing, pitch } = viewRef.current;
+      writeUrl({
+        selectedCode: selectedCodeRef.current ?? urlState.selectedCode,
+        viewMode: viewModeRef.current,
+        center,
+        zoom: z,
+        bearing,
+        pitch,
+      });
+    },
+    [urlState.selectedCode, writeUrl],
+  );
+
+  useEffect(() => {
+    const onHistory = () => {
+      settingsRef.current = parseMapSettings(new URLSearchParams(window.location.search));
+      setSettings(settingsRef.current);
+    };
+    window.addEventListener("popstate", onHistory);
+    return () => window.removeEventListener("popstate", onHistory);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -319,7 +382,10 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             id: layer.slug,
             title: layer.name,
             kind,
-            sourcePath: template,
+            sourcePath:
+              kind === "admin-boundaries"
+                ? tilesOfVersion(template, layer.publication?.boundary_version, urlState.boundaryVersion)
+                : template,
             datasetSlug: layer.dataset_slug ?? layer.slug,
             dataNature: "reference",
             isDemo: layer.is_demo,
@@ -337,11 +403,12 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
           } satisfies MapLayerDescriptor,
         ];
       });
-  }, [layers, opacity, urlState.visibleLayers]);
+  }, [layers, opacity, urlState.boundaryVersion, urlState.visibleLayers]);
 
   const onViewStateChange = useCallback(
     (next: MapViewState) => {
       viewRef.current = next;
+      setZoom(next.zoom);
       if (replaceTimer.current) window.clearTimeout(replaceTimer.current);
       replaceTimer.current = window.setTimeout(() => {
         writeUrl({
@@ -387,6 +454,9 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     setLoadError(null);
     setResetSignal((n) => n + 1);
     viewRef.current = BANGLADESH_VIEW;
+    settingsRef.current = DEFAULT_SETTINGS;
+    setSettings(DEFAULT_SETTINGS);
+    setZoom(BANGLADESH_VIEW.zoom);
     viewModeRef.current = "2d";
     selectedCodeRef.current = null;
     setSelected(null);
@@ -402,6 +472,61 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   }, [writeUrl]);
 
   const compact = variant === "overview";
+  const is3d = urlState.viewMode === "3d";
+
+  const catalogue = useMetricCatalogue(compact ? null : boundaryVersion);
+  const metrics = catalogue.data?.metrics ?? [];
+  const wantedMetric = settings.metric ?? DEFAULT_METRIC;
+  const metric =
+    wantedMetric === NO_METRIC
+      ? null
+      : (metrics.find((m) => m.id === wantedMetric) ?? metrics.find((m) => m.id === DEFAULT_METRIC) ?? null);
+  const period = settings.period && metric?.available_periods.includes(settings.period) ? settings.period : null;
+  const level = resolveLevel({ manual: settings.level, zoom, levels: metric?.levels ?? null });
+  const coloured = !is3d && level !== "division" ? metric : null;
+  const mapped = useMapMetric(coloured?.id ?? null, level, period, boundaryVersion);
+
+  const { classification, thematic } = useThematic(
+    mapped.values,
+    mapped.key,
+    settings.classMethod,
+    metric?.diverging ?? false,
+  );
+
+  const metricLabel = metric ? (locale === "bn" ? metric.label_bn : metric.label_en) : "";
+  const shownPeriod = mapped.meta?.period ?? period ?? metric?.available_periods[0] ?? null;
+  const periodLabel = shownPeriod ? formatPeriod(shownPeriod, locale, metric?.group) : "";
+  const valueText = (code: string): string | undefined => {
+    if (!mapped.values || !metric) return undefined;
+    const value = mapped.values[code];
+    return value == null ? t("mapNoData") : `${formatValue(value, locale)} ${formatUnit(metric.unit, locale)}`;
+  };
+
+  const notices: string[] = [];
+  if (!compact && metric) {
+    if (settings.metric && settings.metric !== metric.id) {
+      notices.push(t("mapUnknownMetric", { id: settings.metric, metric: metricLabel }));
+    } else if (settings.period && !period) {
+      notices.push(t("mapUnknownPeriod", { period: settings.period, metric: metricLabel, latest: periodLabel }));
+    }
+  }
+  const metricError = catalogue.error ?? (mapped.status === "error" ? mapped.error : null);
+  if (metricError) notices.push(t("mapMetricsFailed", { message: metricError }));
+  else if (mapped.error) notices.push(t("mapRefreshFailed", { message: mapped.error }));
+  if (!compact && is3d) notices.push(t("map3dUncoloured"));
+  else if (!compact && level === "division") notices.push(t("mapDivisionsUncoloured"));
+  const lacksLevel = Boolean(coloured && !coloured.levels.includes(level as AdminMapLevel));
+
+  const trail: TrailStep[] = [{ code: null, nameEn: t("mapCountry") }];
+  if (selected) {
+    const parent = selected.parent;
+    const grandparent = districts.find((d) => d.code === parent?.code)?.parent;
+    for (const up of [grandparent, parent]) if (up) trail.push({ code: up.code, nameEn: up.name_en });
+    trail.push({ code: selected.code, nameEn: selected.name_en, nameBn: selected.name_bn });
+  }
+  const hoveredName = hovered
+    ? formatPlaceName(hovered.name ?? hovered.code, districts.find((d) => d.code === hovered.code)?.name_bn).label
+    : "";
 
   return (
     <div data-testid="national-map" className={compact ? "grid gap-4" : "grid gap-4 xl:grid-cols-4"}>
@@ -468,6 +593,44 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             </div>
           </div>
         )}
+        {!compact && (
+          <AstryxTheme>
+            <div className="mb-3 space-y-2">
+              <div className="flex flex-wrap items-end gap-3">
+                <MetricSelector
+                  metrics={metrics}
+                  metric={metric}
+                  period={shownPeriod}
+                  isDisabled={is3d || metrics.length === 0}
+                  onMetric={(id) => changeSettings({ metric: id, period: null })}
+                  onPeriod={(next) => changeSettings({ period: next })}
+                />
+                {!is3d && (
+                  <LevelSwitch
+                    level={level}
+                    isManual={settings.level !== null}
+                    onChange={(next) => changeSettings({ level: next })}
+                  />
+                )}
+              </div>
+              <div role="status" className="space-y-1 text-sm text-slate-700">
+                {notices.length > 0 && <p data-testid="map-colour-notice">{notices.join(" ")}</p>}
+                {mapped.status === "loading" && <p>{t("mapLoadingValues")}</p>}
+                {lacksLevel && (
+                  <p className="flex flex-wrap items-center gap-2">
+                    {t("mapLevelWithoutData", { metric: metricLabel })}
+                    <Button
+                      size="sm"
+                      label={t("mapShowDistricts")}
+                      onClick={() => changeSettings({ level: "district" })}
+                    />
+                  </p>
+                )}
+              </div>
+              {selected && <MapBreadcrumb steps={trail} onSelect={(code) => void selectCode(code)} />}
+            </div>
+          </AstryxTheme>
+        )}
         {!available && layers !== null && (
           <EmptyNotice>
             Administrative boundaries are not published for this deployment. Internal display
@@ -476,29 +639,60 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
           </EmptyNotice>
         )}
 
-        <div className={compact ? "h-80" : "h-[60vh] min-h-80"} aria-busy={mapLoading}>
-          {mapLoading && available && (
-            <p className="sr-only" aria-live="polite">
-              Loading map
-            </p>
+        <div className="relative">
+          <div className={`relative ${compact ? "h-80" : "h-[60vh] min-h-80"}`} aria-busy={mapLoading}>
+            {mapLoading && available && (
+              <p className="sr-only" aria-live="polite">
+                Loading map
+              </p>
+            )}
+            <MapViewport
+              engine={urlState.viewMode === "3d" ? "cesium" : "maplibre"}
+              viewState={viewStateFromUrl(urlState)}
+              layers={mapLayers}
+              selectedCode={selected?.code ?? urlState.selectedCode}
+              hoveredCode={hovered?.code ?? null}
+              level={compact ? undefined : level}
+              selectedLevel={(selected?.level as AdminMapLevel | undefined) ?? null}
+              thematic={thematic}
+              fitBounds={fitBounds}
+              resetSignal={resetSignal}
+              verticalExaggeration={verticalExaggeration}
+              terrain={terrain}
+              boundaryVersion={boundaryVersion}
+              onFeatureSelect={onFeatureSelect}
+              onFeatureHover={(next, point) => {
+                setHovered((now) => (now?.code === next?.code ? now : next));
+                setPointer(next && point ? point : null);
+              }}
+              onViewStateChange={onViewStateChange}
+              onLoad={() => setMapLoading(false)}
+              onError={setTileError}
+            />
+            {!compact && !is3d && hovered && pointer && (
+              <MapTooltip
+                point={pointer}
+                name={hoveredName}
+                code={hovered.code}
+                value={valueText(hovered.code)}
+                detail={metric && coloured ? `${metricLabel} · ${periodLabel}` : undefined}
+              />
+            )}
+          </div>
+          {coloured && classification && (
+            <AstryxTheme>
+              <div className="mt-3 md:absolute md:bottom-3 md:left-3 md:mt-0 md:max-h-[calc(100%-1.5rem)] md:overflow-y-auto">
+                <ChoroplethLegend
+                  metric={coloured}
+                  period={mapped.meta?.period ?? null}
+                  classification={classification}
+                  noDataCount={thematic?.noDataCodes.length ?? 0}
+                  method={settings.classMethod}
+                  onMethod={(classMethod) => changeSettings({ classMethod })}
+                />
+              </div>
+            </AstryxTheme>
           )}
-          <MapViewport
-            engine={urlState.viewMode === "3d" ? "cesium" : "maplibre"}
-            viewState={viewStateFromUrl(urlState)}
-            layers={mapLayers}
-            selectedCode={selected?.code ?? urlState.selectedCode}
-            hoveredCode={hovered?.code ?? null}
-            fitBounds={fitBounds}
-            resetSignal={resetSignal}
-            verticalExaggeration={verticalExaggeration}
-            terrain={terrain}
-            boundaryVersion={boundaryVersion}
-            onFeatureSelect={onFeatureSelect}
-            onFeatureHover={setHovered}
-            onViewStateChange={onViewStateChange}
-            onLoad={() => setMapLoading(false)}
-            onError={setTileError}
-          />
         </div>
         {urlState.viewMode === "3d" ? (
           <TerrainNotice
@@ -555,6 +749,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
               selectedCode={selected?.code ?? urlState.selectedCode}
               onSelect={(code) => void selectCode(code)}
               labelledBy="district-list-heading"
+              valueText={mapped.values && level === "district" ? (code) => valueText(code) ?? "" : undefined}
             />
           </section>
           <DistrictDrawer

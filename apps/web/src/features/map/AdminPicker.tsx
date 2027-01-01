@@ -15,11 +15,14 @@ export function AdminPicker({
   selectedCode,
   onSelect,
   labelledBy,
+  valueText,
 }: {
   units: AdminUnit[];
   selectedCode: string | null;
   onSelect: (code: string) => void;
   labelledBy?: string;
+  /** Text of the mapped value, so that it can be read without the colours. */
+  valueText?: (code: string) => string;
 }) {
   if (units.length === 0) {
     return <p className="text-sm text-slate-600">No administrative units are available to list.</p>;
@@ -68,7 +71,10 @@ export function AdminPicker({
                 {unit.name_en}
                 <span className="mt-0.5 block font-mono text-xs font-normal text-slate-600">{unit.code}</span>
               </span>
-              {unit.parent && <span className="text-xs font-normal text-slate-600">{unit.parent.name_en}</span>}
+              <span className="text-right text-xs font-normal text-slate-600">
+                {unit.parent?.name_en}
+                {valueText && <span className="mt-0.5 block tabular-nums text-slate-900">{valueText(unit.code)}</span>}
+              </span>
             </button>
           </li>
         );

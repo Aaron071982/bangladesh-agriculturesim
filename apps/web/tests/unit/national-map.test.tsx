@@ -91,6 +91,12 @@ vi.mock("maplibre-gl", () => {
     removeLayer() {}
     removeSource() {}
     setFilter() {}
+    hasImage() {
+      return true;
+    }
+    addImage() {}
+    setFeatureState() {}
+    removeFeatureState() {}
     setPaintProperty() {}
     setLayoutProperty() {}
     fitBounds() {}
