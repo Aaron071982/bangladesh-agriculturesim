@@ -62,13 +62,16 @@ dropped:
 | M11 Integrated Simulation Laboratory | Policy simulation; simulation pipeline (§8) |
 | M12 Government Decision Support | AI decision support; personas and workflow (§3); report (§9) |
 
-## Summary (Milestone G — Advanced Analytics & Phase 7 Readiness)
+## Summary (Milestone I — Map unit profiles & all-district scenarios)
 
 | | Requirements | Implemented | Tested | Scientifically validated |
 | --- | --- | --- | --- | --- |
 | Cross-cutting | 60 | 49 | 49 | 0 |
-| Modules M01–M12 | 84 | 63 | 68 | 0 |
-| **Total** | **144** | **112** | **117** | **0** |
+| Modules M01–M12 | 85 | 63 | 68 | 0 |
+| **Total** | **145** | **112** | **117** | **0** |
+
+Milestone I added one row, `SIM-10` (`NOT_STARTED`). It widened the scope of existing rows but did
+not change any status.
 
 "Implemented" counts rows whose implementation status is `IMPLEMENTED`. All 6 core analytical
 modules plus Phase 7 engineering readiness (`FCST-08` model drift monitor, `PLAT-12` MinIO
@@ -194,10 +197,10 @@ tracked and open.**
 | GEO-02 | Boundary import adapter: manifest, CRS check, repair, checksum, licence gate | P0 | 1 | — | — | — | IMPLEMENTED | TESTED | N/A | Tested with synthetic fixtures only |
 | GEO-03 | Real boundaries: all divisions and 64 districts; upazilas where reliable | P0 | 2 | D#1, GOV-01 | Licensed boundary release with codes and names | — | IMPLEMENTED | TESTED | BLOCKED | COD-AB v03 imported (8/64/507), 0 repairs, QA warning on missing Bangla names. `approved_internal` only; **not** government-certified |
 | GEO-04 | Administrative geography API (list, detail, children, summary, GeoJSON) | P0 | 1 | GEO-01 | — | — | IMPLEMENTED | TESTED | N/A | 2B adds search, bbox/centroid/codes/aliases, per-unit geometry; tiles are GEO-10. List-64 no longer hydrates toasted geom (see PHASE_2_VALIDATION) |
-| GEO-05 | Interactive 2D map (MapLibre); every district selectable without failures (§9 acceptance) | P0 | 2 | GEO-03, GEO-11 | Boundaries | — | IMPLEMENTED | TESTED | N/A | MapLibre 5.7.3 + list/search selection; overlays on the same instance (GEO-11). Internal audience only |
-| GEO-06 | District drawer / details panel | P0 | 2 | GEO-05 | District attributes | — | IMPLEMENTED | TESTED | N/A | Identity, codes, ADM3 children, provenance, licence. No invented agricultural statistics |
-| GEO-07 | Legend, time slider, layer controls | P0 | 2 | GEO-05 | Time-indexed layers | — | IMPLEMENTED | TESTED | N/A | Layer panel: visibility, opacity, legend, provenance. Time slider **not** shown for static/reference layers. GEO-14 still open |
-| GEO-08 | Upazila drill-down only where data supports it (§1, §4) | P1 | 2 | GEO-03 | Upazila boundaries + statistics | — | IMPLEMENTED | TESTED | N/A | ADM3 geometry and children for all 507 source units; no ADM3 statistics |
+| GEO-05 | Interactive 2D map (MapLibre); every district selectable without failures (§9 acceptance) | P0 | 2 | GEO-03, GEO-11 | Boundaries | — | IMPLEMENTED | TESTED | N/A | MapLibre 5.7.3 + list/search selection; overlays on the same instance (GEO-11). Internal audience only. Milestone I: the map is coloured by any metric that holds data, at district or upazila level; units without data are hatched and counted in the legend |
+| GEO-06 | District drawer / details panel | P0 | 2 | GEO-05 | District attributes | — | IMPLEMENTED | TESTED | N/A | Seven-tab profile for every district and upazila (`GET /admin-units/{code}/profile`): each figure shows its dataset, period, unit and data nature, or the reason there is none. Up to three units side by side |
+| GEO-07 | Legend, time slider, layer controls | P0 | 2 | GEO-05 | Time-indexed layers | — | IMPLEMENTED | TESTED | N/A | Layer panel: visibility, opacity, legend, provenance. Time slider **not** shown for static/reference layers. The map legend states metric, unit, period, classes, source and the count of units without data |
+| GEO-08 | Upazila drill-down only where data supports it (§1, §4) | P1 | 2 | GEO-03 | Upazila boundaries + statistics | — | IMPLEMENTED | TESTED | N/A | ADM3 geometry and children for all 507 source units; landscape and river figures per upazila. Crop, price and climate figures exist by district only and are labelled as the district's |
 | GEO-09 | Basemap with terms permitting government use | P0 | 2 | D#10, GOV-01 | Basemap tiles | — | BLOCKED | TESTED | N/A | Self-hosted internal-only Protomaps OSM PMTiles basemap (`protomaps-osm-bgd-20261227`, ODbL 1.0, Range 206 tested) runs on localhost; public/government basemap remains BLOCKED pending `GOV-01`. |
 | GEO-10 | Vector tile serving for boundaries and overlays | P1 | 2 | GEO-03 | — | — | IMPLEMENTED | TESTED | N/A | Admin MVT + HydroRIVERS MVT (`rivers`). Public river publication blocked (HydroSHEDS v1) |
 | GEO-11 | Spatial overlays (deck.gl) | P1 | 2 | GEO-05 | Overlay datasets | — | IMPLEMENTED | TESTED | N/A | MapLibre overlays (rivers + WorldCover). deck.gl deferred, ADR-023 |
@@ -308,14 +311,15 @@ tracked and open.**
 | ID | Feature | Pri | Phase | Depends on | Data requirements | Model requirements | Implementation | Test | Validation | Limitations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | SIM-01 | `scenarios`, `simulation_runs`, `simulation_outputs` schema (§6) | P0 | 6 | — | — | — | IMPLEMENTED | TESTED | N/A | Migration `e7a1c4b89f23` adds `scenarios`, `simulation_runs`, `simulation_outputs`, `food_balance_records`, and append-only `audit_events` with uncertainty & hypothetical check constraints. |
-| SIM-02 | Scenario lab: select district/crop/year, change rainfall or irrigation (§9) | P0 | 6 | SIM-01, FCST-02, WATER-03 | — | Deterministic FAO-33 & food-balance simulator | IMPLEMENTED | TESTED | NOT_STARTED | Interactive `/scenarios` workbench with 3 policy presets, 64-district/National scope, crop, horizon, rainfall, warming, irrigation efficiency, area, subsidy & price sliders. |
+| SIM-02 | Scenario lab: select district/crop/year, change rainfall or irrigation (§9) | P0 | 6 | SIM-01, FCST-02, WATER-03 | — | Deterministic FAO-33 & food-balance simulator | IMPLEMENTED | TESTED | NOT_STARTED | Interactive `/scenarios` workbench with 3 policy presets, 64-district/National scope, crop, horizon, rainfall, warming, irrigation efficiency, area, subsidy & price sliders. Milestone I: one scenario can run over all 64 districts. |
 | SIM-03 | Simulation pipeline: validate → resolve snapshots → features → forecast → output → economics → food balance → costs → aggregate → uncertainty → persist (§8) | P1 | 6 | PLAT-13 | — | Deterministic 10-stage + 1,000-draw Monte Carlo | IMPLEMENTED | TESTED | NOT_STARTED | Executed asynchronously via Redis worker `bdtwin-worker-1` (`simulation_engine.py`, `bdtwin_models.simulation`); uses documented approximations, not calibrated DSSAT/BWDB models. |
 | SIM-04 | Hypothetical parameters and unvalidated assumptions flagged in UI and outputs | P0 | 6 | SIM-02 | — | — | IMPLEMENTED | TESTED | N/A | Enforced `data_nature = 'scenario'`, `is_hypothetical = true`, explicit assumption lists, and prominent UI/brief banners. |
-| SIM-05 | Baseline vs scenario comparison with uncertainty (Phase 6 exit) | P0 | 6 | SIM-02, SCI-04 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Side-by-side KPI cards, ECharts water & trade-off visuals, and 10-metric table with 80%/95% Monte Carlo intervals live in `/scenarios`. |
+| SIM-05 | Baseline vs scenario comparison with uncertainty (Phase 6 exit) | P0 | 6 | SIM-02, SCI-04 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Side-by-side KPI cards, ECharts water & trade-off visuals, and 10-metric table with 80%/95% Monte Carlo intervals live in `/scenarios`. All-district runs add a results map, a table and per-district intervals; a change from a zero baseline reads "not defined", never 0%. |
 | SIM-06 | API rejects invalid region / crop / period combinations (§9 acceptance) | P0 | 1→6 | CROP-01 | — | — | IMPLEMENTED | TESTED | N/A | Enforced & tested across crop, climate, water, and scenario routes (HTTP 400/404/422 for invalid district, non-ADM2 unit, unknown crop, non-consecutive crop-year, or out-of-bounds levers). |
 | SIM-07 | Outputs labelled observed / estimated / forecast / hypothetical (§9 acceptance) | P0 | 6 | PROV-02 | — | — | IMPLEMENTED | TESTED | N/A | Every dataset, observation, forecast, simulation output, chart (`ProvenanceChart`), and report explicitly badges its `data_nature`. |
 | SIM-08 | Resource allocation optimisation: linear, then mixed-integer (Pyomo / OR-Tools) | P2 | L | SIM-03 | Constraints and costs | LP / MIP | IMPLEMENTED | TESTED | NOT_STARTED | Exact bounded Linear Program (KKT marginal-return solver) in `bdtwin_models.optimization` & `GET /api/v1/analytics/optimize` with district equity floors, water & subsidy budgets; MIP conveyance constraints await BWDB/BADC network data. |
 | SIM-09 | Monte Carlo and ensemble sensitivity | P2 | L | SIM-03 | — | — | IMPLEMENTED | TESTED | NOT_STARTED | Seeded Latin-Hypercube Monte Carlo ensemble + OAT tornado & Spearman rank-correlation variance shares in `bdtwin_models.sensitivity` & `GET /api/v1/analytics/sensitivity`, live in `/analytics`. |
+| SIM-10 | District-specific heat and water sensitivity estimated from 2012-13 to 2023-24 district yields and NASA POWER climate | P2 | L | SIM-03, CROP-04, ENV-01 | Longer or finer yield series would help | Partial pooling across districts, adopted only if it beats the current engine in time-aware backtests | NOT_STARTED | NOT_STARTED | NOT_STARTED | The engine uses mostly uniform national coefficients today. Twelve seasons per district is a short record, and "no improvement" is a valid outcome. `supports_causal_claims` stays `false`. |
 
 ### M12 Government Decision Support (DSS)
 
@@ -326,7 +330,7 @@ tracked and open.**
 | DSS-03 | Persona workflow: region → crop → period → data quality → scenario → run → compare → export (§3) | P1 | 6 | SIM-05, DSS-05 | — | — | IMPLEMENTED | TESTED | N/A | Complete end-to-end interactive workflow live across `/`, `/map`, `/crops`, `/economics`, `/water`, `/food-security`, `/scenarios`, and printable PDF/Markdown reports. |
 | DSS-04 | Explainable insights (e.g. feature attributions with caveats) | P2 | L | FCST-02 | — | Explanation method | IMPLEMENTED | TESTED | NOT_STARTED | Additive non-causal yield driver decomposition (`bdtwin_models.explainability`, `GET /api/v1/analytics/explain/{admin_code}`) live in `/analytics` with explicit `supports_causal_claims = false` caveat banners & residual disclosure. |
 | DSS-05 | Report export (PDF or CSV) with source and model metadata (§9) | P0 | 6 | PROV-06 | — | — | IMPLEMENTED | TESTED | N/A | Print-to-PDF & downloadable Markdown reports live for both District Profiles (`/reports/district/[code]`) and Scenario Policy Briefs (`/reports/scenario/[runId]`) with SHA-256 checksums, seed, intervals, and disclaimers. |
-| DSS-06 | Alerts (thresholds on hazards / prices) | P2 | L | ENV-02, MKT-03 | Timely data feeds | — | IMPLEMENTED | TESTED | NOT_STARTED | Rule-based threshold alerts across SPEI-3 drought, peak `T_max` heat stress, FAO EVE satellite cropland flood exposure, WFP retail rice YoY surges, and model drift (`GET /api/v1/analytics/alerts`) live in `/analytics`; explicitly discloses unmonitored SRDI/BWDB gaps. |
+| DSS-06 | Alerts (thresholds on hazards / prices) | P2 | L | ENV-02, MKT-03 | Timely data feeds | — | IMPLEMENTED | TESTED | NOT_STARTED | Rule-based threshold alerts across SPEI-3 drought, peak `T_max` heat stress, FAO EVE satellite cropland flood exposure, WFP retail rice YoY surges, and model drift (`GET /api/v1/analytics/alerts`) live in `/analytics`; Milestone I compares the same month a year apart for the rice price; explicitly discloses unmonitored SRDI/BWDB gaps. |
 | DSS-07 | Policy and budget trade-off comparison for planners | P1 | 6 | FIN-04, SIM-05 | — | — | IMPLEMENTED | TESTED | N/A | Side-by-side yield, production, irrigation volume, farm gross margin, public subsidy fiscal cost, and rice self-sufficiency trade-offs live in `/scenarios`. |
 | DSS-08 | Model documentation (model cards) visible in the UI | P1 | 3 | SCI-01, FCST-02 | — | — | IMPLEMENTED | TESTED | N/A | Interactive Model Card viewer live in `/crops` showing features, units, pilot RMSE, limitations, non-causal status, and dataset checksums. |
 

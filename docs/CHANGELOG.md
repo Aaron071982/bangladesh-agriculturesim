@@ -1,5 +1,33 @@
 # Changelog
 
+## Milestone I — Map unit profiles & all-district scenarios (2027-01-01)
+
+Every one of the 64 districts and 507 upazilas opens a sourced profile on the map, the map can be
+coloured by any metric that holds data, and one scenario can run over all 64 districts. Totals:
+**112 / 145** implemented, **117** tested, **0** scientifically validated. The one new row, `SIM-10`,
+is not started.
+
+- **Unit metrics:** new table `admin_unit_metrics` and `bdtwin ingest unit-profiles`: WorldCover 2021
+  shares, a rule-based landscape type, HydroRIVERS length, density and largest stream order, area,
+  and elevation inside the existing Bandarban release. A missing value carries its reason.
+- **API:** `GET /admin-units/{code}/profile`, `GET /map/metrics`, `GET /map/metrics/{metric_id}`,
+  `GET /scenarios/runs/{run_id}/districts`, `scope` on `POST /scenarios`, `level` on vector tiles.
+  Profile and metric responses support `ETag` / `If-None-Match`.
+- **Map:** metric, period and level controls, legend, tooltip, breadcrumb, seven-tab profile, and a
+  comparison of up to three units, in English and Bangla.
+- **Scenarios:** all-district runs on the existing worker, with progress, a results map, a table and
+  80% and 95% intervals per district. See [MODEL_CARDS.md](MODEL_CARDS.md) for what the national
+  interval assumes.
+- **Corrections to earlier behaviour:**
+  - The simulator stops with an error when a baseline is missing. It used to substitute a value.
+  - A change from a zero baseline is "not defined". It used to be drawn as 0%.
+  - Rice price alerts compare the same month a year apart.
+  - Unknown heat-stress months stay unknown. They used to count as zero.
+  - Scenario reads follow the deployment's publication audience.
+  - Layers no longer disappear when the map's `load` event arrives late.
+  - The Scenario Lab keeps following a run that takes longer than about 12 seconds.
+- **Not included:** no new terrain or DEM data, no soil salinity, no upazila crop statistics.
+
 ## Milestone G — Advanced Analytics & Decision Support (`DSS-04/06`, `GEO-14`, `SIM-08/09`) (2026-12-30)
 
 Implemented five high-value P2 analytical capabilities across `bdtwin_models`, strictly read-only

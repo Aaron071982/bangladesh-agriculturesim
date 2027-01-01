@@ -43,6 +43,8 @@ client cannot pull the national ADM3 set in one call.
 - Implemented vector layers: `admin-boundaries` (layer name `admin`) and `rivers` (layer name
   `rivers`). Other slugs, including restricted ones, return `404 not_found` with the same wording
   as an unpublished version. HydroRIVERS is not published for `public` deployments.
+- `admin-boundaries` accepts an optional `level=division|district|upazila` and then returns only that
+  level at every zoom. Without it the response is unchanged.
 - Body: `application/vnd.mapbox-vector-tile`, layer name `admin`.
 - Properties: `code`, `name_en`, `name_bn`, `level`, `parent_code`, `boundary_version`,
   `is_demo`, `entity_id`.

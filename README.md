@@ -9,10 +9,10 @@ A modular, spatially explicit decision-support platform for Bangladesh's agricul
 > Observability, Rate Limiting, MinIO Artifact Archiving, Backup/Restore Verification, CI Secret
 > Scanning, and Institutional Readiness Packets), and 5 P2 Advanced Analytics tools (Early-Warning
 > Alerts, Explainable Drivers, 12-Year Timeline, Bounded LP Optimizer, and Latin-Hypercube
-> Ensemble Sensitivity) are built and verified (**112 / 144** implemented, **117** tested,
+> Ensemble Sensitivity) are built and verified (**112 / 145** implemented, **117** tested,
 > **18 / 18** cross-field accuracy checks passed).
 >
-> **Strict scientific & governance boundaries:** **0 / 144** requirements are marked
+> **Strict scientific & governance boundaries:** **0 / 145** requirements are marked
 > `SCIENTIFICALLY_VALIDATED`. Nothing here is government-certified, legally approved
 > (`GOV-01 = BLOCKED`), or publicly deployed. Agency-restricted feeds (SRDI salinity, BWDB
 > gauges/groundwater, DAM district input costs, MoF iBAS++ budgets) remain explicitly `NULL` or
@@ -63,7 +63,7 @@ make restore-verify   # non-destructive restore test into ephemeral DB (PLAT-16)
 
 ## Documentation
 
-- [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) — **authoritative requirement status** (144 requirements across 12 modules + cross-cutting)
+- [docs/REQUIREMENTS_MATRIX.md](docs/REQUIREMENTS_MATRIX.md) — **authoritative requirement status** (145 requirements across 12 modules + cross-cutting)
 - [docs/ROADMAP.md](docs/ROADMAP.md) — milestone progression and dependencies
 - [docs/OPERATIONS_RUNBOOK.md](docs/OPERATIONS_RUNBOOK.md) — backup/restore verification, dataset refresh SLAs, drift & incident response
 - [docs/AGENCY_DATA_AGREEMENTS.md](docs/AGENCY_DATA_AGREEMENTS.md) — institutional intake packets (SRDI, BWDB, BADC, DAM, MoF, BCC/a2i)

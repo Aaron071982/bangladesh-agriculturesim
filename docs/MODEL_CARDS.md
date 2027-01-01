@@ -137,3 +137,21 @@ Every forecasting model persisted in `model_versions` validates against the stri
   are transparent user assumptions; SRDI salinity and BWDB hydraulic/aquifer constraints remain
   excluded pending agency data agreements. Not scientifically peer-reviewed (`SCI-08`) or
   government-certified.
+
+### All-district runs
+
+- **Method:** each of the 64 districts is simulated alone from its own stored baseline, all read
+  from one database snapshot. Every district uses the same seed.
+- **Uniform coefficients:** the current engine uses mostly uniform national coefficients (heat,
+  subsidy, area, price), so differences between districts mainly reflect baseline production and
+  water balance. The map, the page and the brief all say so. `SIM-10` tracks estimating
+  district-specific sensitivity.
+- **National total:** the sum of the districts, draw by draw. District errors are therefore treated
+  as fully correlated, which makes the national interval wide rather than narrow.
+- **Difference from a national run:** "National (one combined baseline)" simulates the country as one
+  unit. Its figures need not equal the sum of the districts.
+- **Failures:** if a district has no usable baseline it fails with the reason, and no national total
+  is given.
+- **Not distinguishable from zero:** a district is marked when the 95% interval of its scenario
+  includes its baseline. This reflects modelled parameter spread only. It is not a significance test
+  and does not validate the engine.

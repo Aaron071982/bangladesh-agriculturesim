@@ -17,6 +17,19 @@ The map workspace `LayerPanel` provides, per primary layer:
 URL state `?layers=` stores visibility. Opacity is session state (does not reload MapLibre).
 Toggling overlays adds/removes MapLibre sources; the map instance is created once.
 
+## Colouring units by a metric
+
+Colouring is not a layer. It fills the units of `admin-boundaries` with values from
+`GET /map/metrics/{metric_id}`:
+
+- One tile source per level (`level=` on the tile route). Colours are set as MapLibre feature
+  states, so changing the metric, period or classes loads no tiles.
+- Five classes by equal count or equal width. Metrics marked `diverging` use two hues around zero.
+- A unit without a value is hatched and counted in the legend. It never takes the lowest colour.
+- The results map of an all-district scenario uses the same parts. Stripes over the colour mark a
+  change that cannot be told from zero.
+- URL state: `metric`, `period`, `level`, `cls`, `pin`.
+
 ## Initial layers
 
 | Slug | Kind | Status in internal Compose |

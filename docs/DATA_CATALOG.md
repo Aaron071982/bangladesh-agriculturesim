@@ -47,6 +47,19 @@ Unknown values stay `NULL` and are shown as "Not recorded" in the UI.
 
 See [SPATIAL_DATASETS.md](SPATIAL_DATASETS.md) for checksums and licence evidence paths.
 
+### Figures derived per unit (`admin_unit_metrics`)
+
+Computed by `bdtwin ingest unit-profiles` for 64 districts and 507 upazilas of COD-AB v03. Each row
+names its source dataset. Area is `reference`; the rest are `estimated`, not field measurements.
+
+| Figure | Source | Coverage |
+| --- | --- | --- |
+| Land-cover shares (11 classes and unclassified) | `esa-worldcover-2021-v200` | all units |
+| Landscape type | rules over those shares (`app/geo/landscape.py`) | all units |
+| River length, density, largest stream order | `hydrorivers-v1-asia` | all units |
+| Area | `cod-ab-bgd` | all units |
+| Lowest, mean and highest elevation | `copernicus-dem-glo30-bandarban-2024-1` | Bandarban and its 7 upazilas; elsewhere `NULL` with the reason |
+
 ## Source / data gap checklist
 
 Updated 27 December 2026 after **Phase 0 Research Intake (Milestone B)**. See

@@ -272,3 +272,24 @@ machine can afford them.
 IDs and the 45 / 42 / 0 matrix totals are unchanged by this decision. GOV-01 stays
 blocked. GEO-12 validation stays not started.
 
+## ADR-028 Per-unit metrics table and level tiles — Accepted (Milestone I)
+
+**Context.** Profiles and map colours need one figure per unit for 571 units. Zonal statistics over
+10 m rasters take far too long for a request, and the boundary tiles switch level with the zoom, so a
+metric could not be shown at a fixed level.
+**Decision.** Compute the figures once with a CLI command into `admin_unit_metrics` (unit, metric,
+period, value or reason, dataset, method). Keep crop, climate, price and hazard figures in their own
+tables and read them through one registry in the API. Add an optional `level` to the boundary tile
+route, and send metric values separately from geometry. The browser joins them as feature states.
+**Consequences.** Changing a metric loads a few kilobytes and no tiles. Default tile responses stay
+byte-identical. The figures must be recomputed when a boundary or raster release changes; the profile
+API serves only figures that match the active boundary version.
+
+## ADR-029 All-district scenarios as parent and child runs — Accepted (Milestone I)
+
+**Context.** Comparing districts needs 64 results from one set of inputs, on the worker already in use.
+**Decision.** One parent run with 64 child runs, baselines frozen from one snapshot, an advisory lock
+per run and a periodic reconcile step. No new queue or service. The national figure is the sum of the
+districts, draw by draw, and is withheld if any district fails.
+**Consequences.** One all-district run at a time. An interrupted run continues by itself. Each run adds
+65 run rows that are kept for audit.

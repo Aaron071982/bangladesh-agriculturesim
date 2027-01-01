@@ -2,7 +2,7 @@
 
 Recorded 30 December 2026 (Milestone F — Phase 7 Pilot & Institutional Readiness).
 
-> **Current Validation Status:** **0 / 144** requirements are marked `SCIENTIFICALLY_VALIDATED`.
+> **Current Validation Status:** **0 / 145** requirements are marked `SCIENTIFICALLY_VALIDATED`.
 > Automated software tests (`TESTED`) verify code correctness, absence of temporal leakage, and
 > mathematical consistency — they do **not** constitute scientific validation.
 

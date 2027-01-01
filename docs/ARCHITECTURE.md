@@ -48,8 +48,12 @@ apps/web/                      Next.js 16 + React 19 + TypeScript (strict) + Tai
   src/components/layout/       AppShell (header, Phase 2 banner, skip link, footer), SideNav
   src/components/ui/           Badges (data nature, DEMO, placeholder, status), Panel/Card/notices
   src/features/dashboard/      live status cards
-  src/features/map/            NationalMap, MapViewport, AdminSearch, AdminPicker, DistrictDrawer,
+  src/features/map/            NationalMap, MapViewport, AdminSearch, AdminPicker,
                                LayerPanel, ViewModeSwitch, TerrainNotice, URL state, camera math
+  src/features/map/controls/   metric, period and level controls, legend, tooltip, breadcrumb
+  src/features/map/profile/    sourced unit profile (tabs) and comparison
+  src/features/scenarios/      Scenario Lab, run polling, district results map
+  src/themes/bdtwin/           Astryx theme built from the app's own colours
   src/features/map/engines/    MapLibreEngine (2D MVT + raster PNG), CesiumEngine (3D heightmap)
   src/lib/api/                 Zod schemas (compile-time asserted against generated OpenAPI types),
                                server apiGet, browser client, typed endpoint helpers
@@ -119,17 +123,34 @@ erDiagram
   datasets ||--o{ vector_feature_sets : "vector overlays"
   vector_feature_sets ||--o{ vector_features : contains
   datasets ||--o{ spatial_quality_assessments : "QA checks"
+  admin_units ||--o{ admin_unit_metrics : "sourced figures"
+  datasets ||--o{ admin_unit_metrics : "cited by"
+  scenarios ||--o{ simulation_runs : "run as"
+  simulation_runs ||--o{ simulation_runs : "all-district run has 64"
 ```
 
 Integrity rules enforced in the database are listed in
 [DECISIONS.md](DECISIONS.md#adr-005-integrity-rules-live-in-the-database-not-only-in-code--accepted).
+
+## All-district runs
+
+The existing worker runs them. A parent run holds one child run per district:
+
+1. Creating the run stores the scenario; the worker reads all district baselines in one
+   `REPEATABLE READ` snapshot and writes the 64 children.
+2. Each run is guarded by a PostgreSQL advisory lock, which the database releases if the worker dies.
+3. Every 30 seconds the worker looks for unfinished all-district runs and continues them, so a lost
+   queue message or a restart does not strand one. A district is tried three times at most.
+4. When all children are finished, the parent gets the national sum.
+
+A unique index allows one active all-district run at a time; a second request gets `409`.
 
 ## Frontend map engines (2D and 3D)
 
 Both map engines are lazy-loaded client-only through `MapViewport` and share `MapEngineProps` and
 URL-persisted `MapViewState` (`unit`, `lat`, `lng`, `z`, `b`, `p`, `mode`, `layers`):
 
-- **2D (`MapLibreEngine` — MapLibre GL JS 5.7.3):** Renders COD-AB v03 administrative boundaries
+- **2D (`MapLibreEngine` — MapLibre GL JS 5.24.2):** Renders COD-AB v03 administrative boundaries
   (MVT), HydroRIVERS v1 river reaches (MVT, internal-only), and ESA WorldCover 2021 land cover
   (PNG raster tiles, internal-only) on a neutral background while `GEO-09` (approved basemap) stays
   open. See [MAP_ENGINE.md](MAP_ENGINE.md) and [LAYER_SYSTEM.md](LAYER_SYSTEM.md).
