@@ -11,12 +11,34 @@ from geoalchemy2.shape import from_shape, to_shape
 from pyproj import Geod
 from rasterio.transform import from_origin
 from shapely.geometry import LineString, MultiPolygon, Polygon, box
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.db.models import AdminUnit, VectorFeature, VectorFeatureSet
+from app.db.models import (
+    AdminUnit,
+    AdminUnitMetric,
+    BoundaryVersion,
+    Dataset,
+    IngestionRun,
+    Source,
+    SpatialAsset,
+    VectorFeature,
+    VectorFeatureSet,
+)
+from app.db.session import get_sessionmaker
+from app.domain import (
+    AdminLevel,
+    AssetKind,
+    AssetRole,
+    DataNature,
+    IngestionRunStatus,
+)
+from app.etl import unit_profiles
+from app.etl.fsutil import sha256_file
 from app.etl.heightmap import write_tileset
 from app.etl.hydrorivers import _to_3857
+from app.etl.overlays import COPERNICUS_SLUG, HYDRORIVERS_SLUG, WORLDCOVER_SLUG
+from app.etl.unit_profiles import METRIC_CODES, UnitProfileError, ingest_unit_profiles
 from app.etl.worldcover import WORLDCOVER_CLASSES
 from app.etl.zonal import (
     LandCoverResult,
@@ -332,3 +354,243 @@ def test_missing_terrain_tile_is_an_error(tmp_path: Path) -> None:
     next((dest / "12").rglob("*.terrain")).unlink()
     with pytest.raises(ZonalError, match="missing"):
         terrain_stats(box(92.001, 21.001, 92.199, 21.199), dest, geoid)
+
+
+# --- ingestion -------------------------------------------------------------------------------
+
+UPAZILAS = 29  # with their district: 30 units
+
+
+@pytest.fixture
+def real_units(db: Session, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Non-demo units inside a tiny synthetic data root; returns the data root."""
+    root = tmp_path / "data"
+    maps = root / "raw/worldcover/v200/2021/map"
+    maps.mkdir(parents=True)
+    codes = _grid(200, 400, 40)
+    codes[:, 200:] = 10
+    _tif(maps / "ESA_WorldCover_10m_2021_v200_T_Map.tif", codes, west=92, north=21.2, res=0.001)
+    release, geoid = _release(tmp_path, lambda lon, lat: np.full(lon.shape, 60.0))
+    (root / "processed/terrain/releases").mkdir(parents=True)
+    release.rename(root / "processed/terrain/releases" / unit_profiles.TERRAIN_RELEASE)
+    (root / "processed/terrain/geoid").mkdir()
+    geoid.rename(root / "processed/terrain/geoid/us_nga_egm08_25.tif")
+    monkeypatch.setattr(
+        unit_profiles,
+        "EGM2008_SHA256",
+        sha256_file(root / "processed/terrain/geoid/us_nga_egm08_25.tif"),
+    )
+
+    source = Source(slug="real", name="Real", publisher="P")
+    datasets = {
+        slug: Dataset(slug=slug, title=slug, source=source, data_nature=DataNature.REFERENCE)
+        for slug in (
+            "bounds",
+            WORLDCOVER_SLUG,
+            HYDRORIVERS_SLUG,
+            COPERNICUS_SLUG,
+        )
+    }
+    bv = BoundaryVersion(code="real-v1", name="Real", dataset=datasets["bounds"])
+    db.add_all([*datasets.values(), bv])
+    db.flush()
+
+    def unit(level: AdminLevel, code: str, shape: Polygon, parent: AdminUnit | None) -> AdminUnit:
+        row = AdminUnit(
+            boundary_version_id=bv.id,
+            level=level,
+            code=code,
+            name_en=code,
+            parent=parent,
+            geom=from_shape(MultiPolygon([shape]), srid=4326),
+            geom_sha256=hashlib.sha256(shape.wkb).hexdigest(),
+            source_area_sqkm=equal_area_km2(shape),
+        )
+        db.add(row)
+        db.flush()
+        return row
+
+    whole = box(92.01, 21.01, 92.39, 21.19)
+    division = unit(AdminLevel.DIVISION, "R", whole, None)
+    district = unit(AdminLevel.DISTRICT, "R01", whole, division)
+    width = 0.38 / UPAZILAS
+    for i in range(UPAZILAS):
+        west = 92.01 + i * width
+        unit(AdminLevel.UPAZILA, f"R01{i:02d}", box(west, 21.01, west + width, 21.19), district)
+    fs = VectorFeatureSet(
+        dataset_id=datasets[HYDRORIVERS_SLUG].id,
+        version="v1-real-v1",
+        geometry_type="LineString",
+        feature_count=1,
+        output_checksum_sha256="b" * 64,
+        clip_boundary_version_id=bv.id,
+    )
+    db.add(fs)
+    db.flush()
+    line = from_shape(_to_3857(LineString([(92.0, 21.1), (92.05, 21.1)])), srid=3857)
+    db.add(
+        VectorFeature(
+            feature_set_id=fs.id,
+            source_feature_id="1",
+            properties={"ORD_STRA": 4},
+            geom_source_3857=line,
+            geom_3857=line,
+        )
+    )
+    layer = root / "processed/terrain/releases" / unit_profiles.TERRAIN_RELEASE / "layer.json"
+    db.add(
+        SpatialAsset(
+            dataset_id=datasets[COPERNICUS_SLUG].id,
+            version=unit_profiles.TERRAIN_RELEASE,
+            kind=AssetKind.TERRAIN_TILESET,
+            role=AssetRole.DEM,
+            storage_key=f"processed/terrain/releases/{unit_profiles.TERRAIN_RELEASE}",
+            media_type="application/json",
+            size_bytes=1,
+            checksum_sha256=sha256_file(layer),
+            crs="EPSG:4326",
+            bbox=from_shape(box(*BOUNDS), srid=4326),
+            vertical_datum="WGS84 ellipsoid",
+        )
+    )
+    db.commit()
+    return root
+
+
+def _run(db: Session, root: Path, **kw: object) -> dict[str, object]:
+    return ingest_unit_profiles(
+        db,
+        data_root=root,
+        boundary_version_code="real-v1",
+        actor="tester",
+        **kw,  # type: ignore[arg-type]
+    )
+
+
+Row = tuple[str, str, float | None, str | None, str | None, int]
+
+
+def _rows(db: Session) -> list[Row]:
+    db.expire_all()
+    return [
+        (code, m.metric_code, m.value, m.value_text, m.null_reason, m.ingestion_run_id)
+        for m, code in db.execute(
+            select(AdminUnitMetric, AdminUnit.code)
+            .join(AdminUnit)
+            .order_by(AdminUnit.code, AdminUnitMetric.metric_code)
+        )
+    ]
+
+
+@pytest.mark.integration
+def test_ingest_writes_every_metric_for_districts_and_upazilas(
+    db: Session, real_units: Path
+) -> None:
+    summary = _run(db, real_units)
+    assert summary["units"] == UPAZILAS + 1
+    rows = _rows(db)
+    assert len(rows) == (UPAZILAS + 1) * len(METRIC_CODES)
+    west = {
+        code: (value, text, reason)
+        for unit, code, value, text, reason, _ in rows
+        if unit == "R0100"
+    }
+    assert west["lc_40"][0] == pytest.approx(100.0)
+    assert west["landscape_type"][1] == "cropland"
+    assert west["max_stream_order"][0] == 4
+    assert west["drainage_density_km_km2"][0] == pytest.approx(
+        west["river_length_km"][0] / west["area_km2"][0]  # type: ignore[operator]
+    )
+    assert west["elevation_mean_m"][0] == pytest.approx(110.0, abs=0.11)
+    runs = db.scalars(select(IngestionRun)).all()
+    assert len(runs) == 4
+    assert len({r.dataset_id for r in runs}) == 4
+    for run in runs:
+        assert run.pipeline == "unit_profiles"
+        assert run.status is IngestionRunStatus.SUCCEEDED
+        assert run.input_checksum_sha256 is not None
+        assert run.code_version
+
+
+@pytest.mark.integration
+def test_units_without_rivers_or_terrain_explain_themselves(db: Session, real_units: Path) -> None:
+    _run(db, real_units)
+    last = {c: (v, reason) for u, c, v, _, reason, _ in _rows(db) if u == f"R01{UPAZILAS - 1:02d}"}
+    assert last["river_length_km"] == (0.0, None)
+    assert last["max_stream_order"][0] is None
+    assert "no mapped" in str(last["max_stream_order"][1]).lower()
+    assert last["elevation_mean_m"][0] is None
+    assert "0.0%" in str(last["elevation_mean_m"][1])
+
+
+@pytest.mark.integration
+def test_second_run_gives_identical_values_without_duplicates(
+    db: Session, real_units: Path
+) -> None:
+    _run(db, real_units)
+    first = _rows(db)
+    _run(db, real_units)
+    second = _rows(db)
+    assert [r[:5] for r in second] == [r[:5] for r in first]
+    assert {r[5] for r in second}.isdisjoint({r[5] for r in first})
+
+
+@pytest.mark.integration
+def test_failure_keeps_older_rows_and_readers_never_see_a_partial_run(
+    db: Session, real_units: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(db, real_units)
+    before = _rows(db)
+    real = land_cover_shares
+    calls = 0
+    seen: list[list[Row]] = []
+
+    def failing(polygon: Polygon, rasters: list[Path]) -> LandCoverResult:
+        nonlocal calls
+        calls += 1
+        if calls == 20:
+            with get_sessionmaker()() as reader:
+                seen.append(_rows(reader))
+        if calls == 26:
+            raise ZonalError("broken raster")
+        return real(polygon, rasters)
+
+    monkeypatch.setattr(unit_profiles, "land_cover_shares", failing)
+    with pytest.raises(ZonalError, match="broken raster"):
+        _run(db, real_units)
+    assert seen == [before]
+    assert _rows(db) == before
+    statuses = db.scalars(select(IngestionRun.status).order_by(IngestionRun.id)).all()
+    assert statuses == [IngestionRunStatus.SUCCEEDED] * 4 + [IngestionRunStatus.FAILED] * 4
+    failed = db.scalars(select(IngestionRun).order_by(IngestionRun.id.desc())).first()
+    assert failed is not None
+    assert "broken raster" in str(failed.message)
+
+
+@pytest.mark.integration
+def test_codes_limit_the_run_and_unknown_codes_are_refused(db: Session, real_units: Path) -> None:
+    _run(db, real_units, codes=["R0103"])
+    assert {r[0] for r in _rows(db)} == {"R0103"}
+    with pytest.raises(UnitProfileError, match="NOPE"):
+        _run(db, real_units, codes=["R0103", "NOPE"])
+
+
+@pytest.mark.integration
+def test_demo_units_are_refused(demo_loaded: Session, tmp_path: Path) -> None:
+    with pytest.raises(UnitProfileError, match="demo"):
+        ingest_unit_profiles(
+            demo_loaded,
+            data_root=tmp_path,
+            boundary_version_code="demo-grid-v1",
+            actor="tester",
+        )
+    assert demo_loaded.scalar(select(func.count(AdminUnitMetric.id))) == 0
+
+
+@pytest.mark.integration
+def test_changed_terrain_release_is_refused(db: Session, real_units: Path) -> None:
+    layer = real_units / "processed/terrain/releases" / unit_profiles.TERRAIN_RELEASE / "layer.json"
+    layer.write_text(layer.read_text() + " ")
+    with pytest.raises(UnitProfileError, match="checksum"):
+        _run(db, real_units)
+    assert db.scalar(select(func.count(IngestionRun.id))) == 0

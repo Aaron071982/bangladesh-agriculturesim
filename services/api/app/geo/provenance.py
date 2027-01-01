@@ -28,14 +28,14 @@ def sha256_file(path: Path, chunk: int = 1 << 20) -> str:
 
 
 @lru_cache
-def processing_code_version() -> str:
+def processing_code_version(modules: tuple[str, ...] = _PROCESSING_MODULES) -> str:
     """Identity of the processing code: a hash of the pipeline source files.
 
     The repository has no commits yet, so a git SHA is not available; hashing the modules that
     determine the output gives the same guarantee (same code ⇒ same identifier).
     """
     digest = hashlib.sha256()
-    for rel in _PROCESSING_MODULES:
+    for rel in modules:
         path = _APP_ROOT / rel
         if path.is_file():
             digest.update(rel.encode())

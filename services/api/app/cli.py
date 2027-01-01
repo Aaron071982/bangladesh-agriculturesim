@@ -9,6 +9,7 @@ bdtwin geo publish <layer> --boundary-version CODE --audience internal|public --
 bdtwin geo withdraw <layer> --actor NAME
 bdtwin geo rollback <layer> <publication-id> --actor NAME
 bdtwin geo sync-layers                create/update the built-in layer registry
+bdtwin ingest unit-profiles --actor NAME [--codes CODE ...]   landscape metrics per unit
 bdtwin ensure-db-roles                create/update least-privilege login roles (SEC-06)
 bdtwin terrain preflight              Stage 2D-D resource / credential gate (no download)
 bdtwin terrain credentials            report whether CDSE credentials are configured
@@ -71,9 +72,11 @@ from app.etl.terrain_national import (
 from app.etl.terrain_preflight import credential_status, run_preflight
 from app.etl.terrain_process_cli import process_one_cell
 from app.etl.terrain_verify import verify_cell_archive, write_verification_report
+from app.etl.unit_profiles import ingest_unit_profiles
 from app.etl.volume import verify_data_root
 from app.etl.water_environment import ingest_water_and_environment
 from app.etl.worldcover import acquire_worldcover
+from app.etl.zonal import ZonalError
 from app.geo import governance
 from app.geo.demo import load_demo
 from app.geo.registry import get_layer, sync_layers
@@ -372,6 +375,14 @@ def _overlays(args: argparse.Namespace) -> int:
                     settings=settings,
                     acquire=not args.skip_acquire,
                 )
+            elif args.dataset == "unit-profiles":
+                result = ingest_unit_profiles(
+                    session,
+                    data_root=Path(data_root),
+                    boundary_version_code=args.clip_boundary_version,
+                    actor=args.actor,
+                    codes=args.codes,
+                )
             else:
                 result = ingest_copernicus(
                     session,
@@ -384,7 +395,7 @@ def _overlays(args: argparse.Namespace) -> int:
             session.commit()
         print(json.dumps(result, indent=2, default=str))
         return 0
-    except (AcquisitionError, governance.GovernanceError) as exc:
+    except (AcquisitionError, ZonalError, governance.GovernanceError) as exc:
         print(f"FAILED: {exc}", file=sys.stderr)
         return 1
 
@@ -447,11 +458,16 @@ def main(argv: list[str] | None = None) -> int:
     acq.add_argument("--clip-boundary-version", default="cod-ab-bgd-v03")
     acq.add_argument("--data-root", type=Path, default=None)
     ing = sub.add_parser("ingest", help="Process and internally publish an overlay dataset")
-    ing.add_argument("dataset", choices=["worldcover", "hydrorivers", "copernicus"])
+    ing.add_argument(
+        "dataset", choices=["worldcover", "hydrorivers", "copernicus", "unit-profiles"]
+    )
     ing.add_argument("--clip-boundary-version", default="cod-ab-bgd-v03")
     ing.add_argument("--actor", required=True)
     ing.add_argument("--data-root", type=Path, default=None)
     ing.add_argument("--skip-acquire", action="store_true")
+    ing.add_argument(
+        "--codes", nargs="+", default=None, help="unit-profiles only: limit to these unit codes"
+    )
 
     ibn = sub.add_parser(
         "ingest-bangla-names",
