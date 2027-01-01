@@ -79,11 +79,33 @@ export interface MapLayerDescriptor {
   availability?: "served" | "planned" | "restricted" | "unpublished";
 }
 
+export const ADMIN_LEVELS = ["division", "district", "upazila"] as const;
+export type AdminMapLevel = (typeof ADMIN_LEVELS)[number];
+export const PARENT_LEVEL: Record<AdminMapLevel, AdminMapLevel | null> = {
+  division: null,
+  district: "division",
+  upazila: "district",
+};
+
+/** Colours for the units of one level. Values are classified before they get here. */
+export interface ThematicLayer {
+  /** Identifies the data: boundary version, metric, level and period. */
+  key: string;
+  colorByCode: Record<string, string>;
+  noDataCodes: readonly string[];
+  uncertainCodes: readonly string[];
+}
+
 export interface MapEngineProps {
   viewState: MapViewState;
   layers: readonly MapLayerDescriptor[];
   selectedCode?: string | null;
   hoveredCode?: string | null;
+  /** Show this level only, with its parent outlined. Left out, tiles mix levels by zoom. */
+  level?: AdminMapLevel;
+  /** Level of the selected unit, so that it is outlined even when another level is shown. */
+  selectedLevel?: AdminMapLevel | null;
+  thematic?: ThematicLayer | null;
   fitBounds?: LngLatBounds | null;
   resetSignal?: number;
   /** Display-only vertical scale. 1 is true scale. Never written into terrain tiles. */
@@ -91,7 +113,8 @@ export interface MapEngineProps {
   terrain?: TerrainDescriptor | null;
   boundaryVersion?: string | null;
   onFeatureSelect?: (selection: MapSelection) => void;
-  onFeatureHover?: (selection: MapSelection | null) => void;
+  /** `point` is in pixels from the top left of the map. */
+  onFeatureHover?: (selection: MapSelection | null, point?: { x: number; y: number }) => void;
   onViewStateChange?: (next: MapViewState) => void;
   onLoad?: () => void;
   onError?: (message: string) => void;

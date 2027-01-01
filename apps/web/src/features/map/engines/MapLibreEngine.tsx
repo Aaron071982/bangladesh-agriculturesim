@@ -6,12 +6,32 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { Protocol } from "pmtiles";
 
 import { ADMIN_SOURCE_ID, ADMIN_SOURCE_LAYER, NEUTRAL_MAP_STYLE } from "../map-style";
-import { BANGLADESH_VIEW, type MapEngineProps, type MapSelection } from "../types";
+import {
+  ADMIN_LEVELS,
+  BANGLADESH_VIEW,
+  PARENT_LEVEL,
+  type AdminMapLevel,
+  type MapEngineProps,
+  type MapSelection,
+} from "../types";
+import {
+  applyThematic,
+  ensureLevelSource,
+  LEVEL_FILL_LAYERS,
+  LEVEL_LINE_LAYERS,
+  levelFillLayer,
+  markUnits,
+  removeLevelSources,
+  showLevel,
+  tileUrl,
+} from "./adminLayers";
 
 const FILL_LAYER = "admin-fill";
 const LINE_LAYER = "admin-line";
 const HOVER_LAYER = "admin-hover";
 const SELECTED_LAYER = "admin-selected";
+/** Layers that react to the pointer. Only one level is visible at a time. */
+const INTERACTIVE_LAYERS = [FILL_LAYER, ...ADMIN_LEVELS.map(levelFillLayer)];
 
 const BASEMAP_SUBLAYERS = [
   "basemap-earth",
@@ -32,20 +52,15 @@ function ensurePmtilesProtocol(): void {
 /** Bottom → top among data layers so admin outlines stay interactive over overlays. */
 const LAYER_STACK = [
   ...BASEMAP_SUBLAYERS,
+  ...LEVEL_FILL_LAYERS,
   "land-cover-overlay",
   "rivers-overlay",
   FILL_LAYER,
   LINE_LAYER,
   HOVER_LAYER,
   SELECTED_LAYER,
-] as const;
-
-function tileUrl(template: string): string {
-  const path = template.startsWith("/") ? template : `/${template}`;
-  const relative = `/api/v1${path}`;
-  if (typeof window === "undefined") return relative;
-  return `${window.location.origin}${relative}`;
-}
+  ...LEVEL_LINE_LAYERS,
+];
 
 function featureSelection(feature: maplibregl.MapGeoJSONFeature): MapSelection | null {
   const props = feature.properties ?? {};
@@ -83,6 +98,9 @@ export function MapLibreEngine({
   layers,
   selectedCode = null,
   hoveredCode = null,
+  level,
+  selectedLevel = null,
+  thematic = null,
   fitBounds = null,
   resetSignal = 0,
   onFeatureSelect,
@@ -95,6 +113,14 @@ export function MapLibreEngine({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const handlersRef = useRef({ onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError });
   const initialView = useRef(viewState);
+  const readyRef = useRef(false);
+
+  // After the first load, sources can be changed at any time. `isStyleLoaded()` cannot decide
+  // this: it turns false again whenever tiles are loading.
+  const whenReady = (map: maplibregl.Map, change: () => void) => {
+    if (readyRef.current || map.isStyleLoaded()) change();
+    else map.once("load", change);
+  };
 
   useLayoutEffect(() => {
     handlersRef.current = { onFeatureSelect, onFeatureHover, onViewStateChange, onLoad, onError };
@@ -147,6 +173,7 @@ export function MapLibreEngine({
     map.on("moveend", emitView);
 
     map.on("load", () => {
+      readyRef.current = true;
       resizeMap(map);
       // Layout can settle one frame after mount (grid / Suspense / engine swap).
       requestAnimationFrame(() => {
@@ -156,20 +183,21 @@ export function MapLibreEngine({
     });
 
     const query = (point: maplibregl.PointLike) => {
-      if (!map.getLayer(FILL_LAYER)) return null;
-      const hits = map.queryRenderedFeatures(point, { layers: [FILL_LAYER] });
+      const layers = INTERACTIVE_LAYERS.filter((id) => map.getLayer(id));
+      if (!layers.length) return null;
+      const hits = map.queryRenderedFeatures(point, { layers });
       return hits[0] ? featureSelection(hits[0]) : null;
     };
 
-    map.on("mousemove", FILL_LAYER, (event) => {
+    map.on("mousemove", INTERACTIVE_LAYERS, (event) => {
       map.getCanvas().style.cursor = "pointer";
-      handlersRef.current.onFeatureHover?.(query(event.point));
+      handlersRef.current.onFeatureHover?.(query(event.point), { x: event.point.x, y: event.point.y });
     });
-    map.on("mouseleave", FILL_LAYER, () => {
+    map.on("mouseleave", INTERACTIVE_LAYERS, () => {
       map.getCanvas().style.cursor = "";
       handlersRef.current.onFeatureHover?.(null);
     });
-    map.on("click", FILL_LAYER, (event) => {
+    map.on("click", INTERACTIVE_LAYERS, (event) => {
       const selection = query(event.point);
       if (selection) handlersRef.current.onFeatureSelect?.(selection);
     });
@@ -189,6 +217,7 @@ export function MapLibreEngine({
       map.off("error", onErrorEvent);
       map.remove();
       mapRef.current = null;
+      readyRef.current = false;
     };
   }, []);
 
@@ -198,7 +227,7 @@ export function MapLibreEngine({
 
     const apply = () => {
       const existing = map.getSource(ADMIN_SOURCE_ID) as maplibregl.VectorTileSource | undefined;
-      if (!adminLayer?.sourcePath) {
+      if (!adminLayer?.sourcePath || level) {
         if (map.getLayer(SELECTED_LAYER)) map.removeLayer(SELECTED_LAYER);
         if (map.getLayer(HOVER_LAYER)) map.removeLayer(HOVER_LAYER);
         if (map.getLayer(LINE_LAYER)) map.removeLayer(LINE_LAYER);
@@ -292,9 +321,36 @@ export function MapLibreEngine({
       resizeMap(map);
     };
 
-    if (map.isStyleLoaded()) apply();
-    else map.once("load", apply);
-  }, [adminLayer]);
+    whenReady(map, apply);
+  }, [adminLayer, level]);
+
+  const template = adminLayer?.sourcePath ?? null;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    whenReady(map, () => {
+      if (!template || !level) {
+        removeLevelSources(map);
+        return;
+      }
+      const needed = new Set<AdminMapLevel | null>([level, PARENT_LEVEL[level], selectedLevel]);
+      for (const each of needed) if (each) ensureLevelSource(map, each, template);
+      showLevel(map, level);
+      syncLayerOrder(map);
+    });
+  }, [template, level, selectedLevel]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !level) return;
+    whenReady(map, () => applyThematic(map, level, thematic));
+  }, [template, level, thematic]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !level) return;
+    whenReady(map, () => markUnits(map, selectedCode, hoveredCode));
+  }, [template, level, selectedLevel, selectedCode, hoveredCode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -448,8 +504,7 @@ export function MapLibreEngine({
       resizeMap(map);
     };
 
-    if (map.isStyleLoaded()) applyOverlays();
-    else map.once("load", applyOverlays);
+    whenReady(map, applyOverlays);
   }, [overlayKey, overlayLayers]);
 
   useEffect(() => {
