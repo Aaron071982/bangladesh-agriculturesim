@@ -194,7 +194,7 @@ const open = async (name: string) => {
 
 describe("class names", () => {
   // SuitabilityClass and LandscapeType in the API.
-  it.each(["high", "moderate", "marginal", "unsuitable", "incomplete_data", "tree_cover", "cropland", "mixed"])(
+  it.each(["high", "moderate", "marginal", "unsuitable", "incomplete_data", "tree_cover", "cropland", "mixed", "mangrove_coastal", "built_up", "water_wetland"])(
     "has words for %s",
     (value) => {
       const { result } = renderHook(() => useValueText());

@@ -9,6 +9,9 @@ import { useLocale, type MessageKey } from "@/lib/i18n/LocaleContext";
 import { formatPeriod, formatUnit, formatValue } from "../format";
 
 const WORDS: Record<string, MessageKey> = {
+  mangrove_coastal: "valueMangrove",
+  built_up: "valueBuiltUp",
+  water_wetland: "valueWater",
   tree_cover: "valueTreeCover",
   cropland: "valueCropland",
   mixed: "valueMixed",
