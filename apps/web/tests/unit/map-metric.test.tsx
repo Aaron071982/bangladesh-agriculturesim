@@ -2,7 +2,8 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resolveLevel } from "@/features/map/hooks/mapLevel";
-import { clearHeldMetrics, useMapMetric } from "@/features/map/hooks/useMapMetric";
+import { useMapMetric } from "@/features/map/hooks/useMapMetric";
+import { clearHeld } from "@/features/map/hooks/useRevalidated";
 import type { AdminMapLevel } from "@/features/map/types";
 
 const meta = { request_id: "r", api_version: "v1", generated_at: "2026-01-01T00:00:00Z" };
@@ -32,7 +33,7 @@ const ok = (data: unknown, etag: string) =>
 describe("useMapMetric", () => {
   let calls: Call[];
   beforeEach(() => {
-    clearHeldMetrics();
+    clearHeld();
     calls = [];
     // Abort is ignored on purpose: a late answer must be dropped even if it still arrives.
     vi.stubGlobal(

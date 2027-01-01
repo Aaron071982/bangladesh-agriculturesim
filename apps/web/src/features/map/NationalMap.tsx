@@ -30,13 +30,13 @@ import { LevelSwitch } from "./controls/LevelSwitch";
 import { MapBreadcrumb, type TrailStep } from "./controls/MapBreadcrumb";
 import { MapTooltip } from "./controls/MapTooltip";
 import { MetricSelector } from "./controls/MetricSelector";
-import { DistrictDrawer } from "./DistrictDrawer";
 import { formatPeriod, formatUnit, formatValue } from "./format";
 import { isCountryCode, isCountrySelection } from "./geo-context";
 import { resolveLevel } from "./hooks/mapLevel";
 import { useMapMetric, useMetricCatalogue } from "./hooks/useMapMetric";
 import { useThematic } from "./hooks/useThematic";
 import { LayerPanel } from "./LayerPanel";
+import { ProfilePanel } from "./profile/ProfilePanel";
 import { MapViewport } from "./MapViewport";
 import {
   DEFAULT_SETTINGS,
@@ -118,6 +118,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   const [layers, setLayers] = useState<SpatialLayer[] | null>(null);
   const [metadata, setMetadata] = useState<SpatialLayerMetadata | null>(null);
   const [districts, setDistricts] = useState<AdminUnit[]>([]);
+  const [divisions, setDivisions] = useState<AdminUnit[]>([]);
   const [selected, setSelected] = useState<AdminUnit | null>(null);
   const [childUnits, setChildUnits] = useState<AdminUnit[]>([]);
   const [searchResult, setSearchResult] = useState<{ q: string; hits: SearchHit[] }>({ q: "", hits: [] });
@@ -226,17 +227,22 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         setMapLoading(false);
         return;
       }
-      const [metaRes, districtRes] = await Promise.all([
-        browserGet("/spatial/layers/admin-boundaries/metadata", envelope(spatialLayerMetadataSchema)),
+      const unitsOf = (level: AdminMapLevel) =>
         browserGet(
-          `/admin-units${qs({ level: "district", limit: 500, boundary_version: urlState.boundaryVersion ?? undefined })}`,
+          `/admin-units${qs({ level, limit: 500, boundary_version: urlState.boundaryVersion ?? undefined })}`,
           pageEnvelope(adminUnitSchema),
-        ),
+        );
+      const [metaRes, districtRes, divisionRes] = await Promise.all([
+        browserGet("/spatial/layers/admin-boundaries/metadata", envelope(spatialLayerMetadataSchema)),
+        unitsOf("district"),
+        unitsOf("division"),
       ]);
       if (cancelled) return;
       if (metaRes.ok) setMetadata(metaRes.data.data);
       if (districtRes.ok) setDistricts(districtRes.data.data);
       else setLoadError(districtRes.message);
+      // Only for Bangla names, so the map works without them.
+      if (divisionRes.ok) setDivisions(divisionRes.data.data);
       const terrainRes = await browserGet("/spatial/terrain/status", envelope(terrainStatusSchema));
       if (!cancelled && terrainRes.ok) setTerrain(toTerrainDescriptor(terrainRes.data.data));
     })();
@@ -517,20 +523,29 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   else if (!compact && level === "division") notices.push(t("mapDivisionsUncoloured"));
   const lacksLevel = Boolean(coloured && !coloured.levels.includes(level as AdminMapLevel));
 
+  const nameBnOf = (code: string | undefined) =>
+    [...districts, ...divisions].find((u) => u.code === code)?.name_bn ?? null;
   const trail: TrailStep[] = [{ code: null, nameEn: t("mapCountry") }];
   if (selected) {
     const parent = selected.parent;
     const grandparent = districts.find((d) => d.code === parent?.code)?.parent;
-    for (const up of [grandparent, parent]) if (up) trail.push({ code: up.code, nameEn: up.name_en });
+    for (const up of [grandparent, parent]) if (up) trail.push({ code: up.code, nameEn: up.name_en, nameBn: nameBnOf(up.code) });
     trail.push({ code: selected.code, nameEn: selected.name_en, nameBn: selected.name_bn });
   }
   const hoveredName = hovered
-    ? formatPlaceName(hovered.name ?? hovered.code, districts.find((d) => d.code === hovered.code)?.name_bn).label
+    ? formatPlaceName(hovered.name ?? hovered.code, nameBnOf(hovered.code)).label
     : "";
 
   return (
-    <div data-testid="national-map" className={compact ? "grid gap-4" : "grid gap-4 xl:grid-cols-4"}>
-      <div className={compact ? "" : "xl:col-span-3"}>
+    <div data-testid="national-map" className={
+        compact
+          ? "grid gap-4"
+          : selected
+            ? "grid gap-4 max-xl:pb-[55dvh] xl:grid-cols-[minmax(0,1fr)_26rem]"
+            : "grid gap-4 xl:grid-cols-4"
+      }
+    >
+      <div className={compact ? "" : selected ? "min-w-0" : "xl:col-span-3"}>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className={compact ? "w-full" : "min-w-64 flex-1"}>
             <AdminSearch
@@ -723,6 +738,19 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
 
       {!compact && (
         <div className="space-y-4">
+          {selected && (
+            <div>
+              <ProfilePanel
+                unit={selected}
+                parentNameBn={nameBnOf(selected.parent?.code)}
+                childUnits={childUnits}
+                metadata={metadata}
+                boundaryVersion={boundaryVersion}
+                onClose={() => void selectCode(null)}
+                onSelect={(code) => void selectCode(code)}
+              />
+            </div>
+          )}
           {layers && (
             <LayerPanel
               layers={layers}
@@ -752,13 +780,6 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
               valueText={mapped.values && level === "district" ? (code) => valueText(code) ?? "" : undefined}
             />
           </section>
-          <DistrictDrawer
-            unit={selected}
-            childUnits={childUnits}
-            metadata={metadata}
-            onClose={() => void selectCode(null)}
-            onSelectChild={(code) => void selectCode(code)}
-          />
           {!selected && (
             <p className="text-sm text-slate-600">Select a district from the list, search, or the map.</p>
           )}

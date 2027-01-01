@@ -18,17 +18,16 @@ export interface ProvenanceChartProps {
   testId?: string;
 }
 
-export function ProvenanceChart({
-  title,
-  subtitle,
-  unit,
-  natures,
-  citation,
-  note,
+/** The bare chart. `label` describes it to screen readers; give the values as text elsewhere. */
+export function ChartCanvas({
   option,
-  heightClass = "h-72",
-  testId,
-}: ProvenanceChartProps) {
+  label,
+  className,
+}: {
+  option: echarts.EChartsCoreOption;
+  label: string;
+  className: string;
+}) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chartRef = useRef<echarts.ECharts | null>(null);
 
@@ -57,6 +56,20 @@ export function ProvenanceChart({
     chartRef.current?.setOption(option, { notMerge: true });
   }, [option]);
 
+  return <div ref={containerRef} role="img" aria-label={label} className={`w-full ${className}`} />;
+}
+
+export function ProvenanceChart({
+  title,
+  subtitle,
+  unit,
+  natures,
+  citation,
+  note,
+  option,
+  heightClass = "h-72",
+  testId,
+}: ProvenanceChartProps) {
   return (
     <section
       data-testid={testId}
@@ -77,12 +90,7 @@ export function ProvenanceChart({
         </div>
       </div>
 
-      <div
-        ref={containerRef}
-        role="img"
-        aria-label={`${title} (${unit})`}
-        className={`w-full ${heightClass}`}
-      />
+      <ChartCanvas option={option} label={`${title} (${unit})`} className={heightClass} />
 
       <footer className="mt-2 border-t border-slate-100 pt-2 text-[11px] text-slate-600">
         <p>

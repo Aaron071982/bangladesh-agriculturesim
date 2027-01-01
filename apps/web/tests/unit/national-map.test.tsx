@@ -2,10 +2,10 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { DistrictDrawer } from "@/features/map/DistrictDrawer";
 import { MAP_ENGINES } from "@/features/map/engines";
 import { MapViewport } from "@/features/map/MapViewport";
 import { NationalMap } from "@/features/map/NationalMap";
+import { ProfilePanel } from "@/features/map/profile/ProfilePanel";
 import { BANGLADESH_VIEW } from "@/features/map/types";
 import type { AdminUnit, SpatialLayer, SpatialLayerMetadata } from "@/lib/api/schemas";
 
@@ -260,23 +260,24 @@ describe("map viewport", () => {
 });
 
 describe("district drawer", () => {
-  it("shows identity, provenance and unavailable agricultural metrics", () => {
+  it("shows identity, upazilas and boundary provenance before any figures", async () => {
     render(
-      <DistrictDrawer
+      <ProfilePanel
         unit={district}
         childUnits={[child]}
         metadata={layerMeta}
+        boundaryVersion={null}
         onClose={() => undefined}
-        onSelectChild={() => undefined}
+        onSelect={() => undefined}
       />,
     );
     expect(screen.getByTestId("district-drawer")).toHaveTextContent("DEMO District A1");
-    expect(screen.getByText("DEMO Division A (DEMO-A)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "DEMO Division A" })).toBeInTheDocument();
     expect(screen.getByText(/demo: DEMO-A1/)).toBeInTheDocument();
     expect(screen.getByTestId("unavailable-translation")).toHaveTextContent("Bangla");
     expect(screen.getByText("DEMO Upazila A1-1")).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole("tab", { name: "Sources" }));
     expect(screen.getByTestId("source-citation")).toHaveTextContent("Not government-certified");
-    expect(screen.getByTestId("metric-slot-crop")).toHaveTextContent("not available");
   });
 });
 

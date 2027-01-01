@@ -25,8 +25,18 @@ const UNITS_BN: Record<string, string> = {
   index: "সূচক",
   mm: "মিমি",
   m: "মি",
+  "BDT/kg": "টাকা/কেজি",
+  "g/kg": "গ্রাম/কেজি",
+  "kg/dm3": "কেজি/ডেসিমি³",
+  "dS/m": "ডেসি-সিমেন্স/মি",
+  "Strahler order": "(স্ট্রাহলার ক্রম)",
 };
-const UNITS_EN: Record<string, string> = { km2: "km²", "km/km2": "km/km²" };
+const UNITS_EN: Record<string, string> = {
+  km2: "km²",
+  "km/km2": "km/km²",
+  "kg/dm3": "kg/dm³",
+  "Strahler order": "(Strahler order)",
+};
 
 export function formatUnit(unit: string, locale: Locale): string {
   return (locale === "bn" ? UNITS_BN[unit] : UNITS_EN[unit]) ?? unit;

@@ -1341,3 +1341,97 @@ export const mapMetricValuesSchema = z.object({
   null_reasons: z.record(z.string(), z.string()),
 });
 export type MapMetricValues = Schemas["MapMetricValuesOut"];
+
+// --- Unit profiles -------------------------------------------------------------
+export const profileItemSchema = z.object({
+  id: z.string(),
+  label_en: z.string(),
+  label_bn: z.string(),
+  value: z.union([z.number(), z.string()]).nullable(),
+  unit: z.string().nullable(),
+  period: z.string().nullable(),
+  data_nature: dataNatureSchema.nullable(),
+  dataset_slug: z.string().nullable(),
+  note: z.string().nullable(),
+  note_bn: z.string().nullable(),
+  null_reason: z.string().nullable(),
+});
+export type ProfileItem = Schemas["ProfileItemOut"];
+
+export const profileSectionSchema = z.object({
+  items: z.array(profileItemSchema),
+  series: z.array(
+    z.object({
+      id: z.string(),
+      label_en: z.string(),
+      label_bn: z.string(),
+      unit: z.string(),
+      data_nature: dataNatureSchema,
+      dataset_slug: z.string(),
+      points: z.array(z.object({ period: z.string(), value: z.number().nullable() })),
+    }),
+  ),
+  null_reason: z.string().nullable(),
+});
+export type ProfileSection = Schemas["ProfileSectionOut"];
+export type ProfileSeries = Schemas["ProfileSeriesOut"];
+
+const districtSectionShape = {
+  crops: profileSectionSchema,
+  climate: profileSectionSchema,
+  drought_heat: profileSectionSchema,
+  flood: profileSectionSchema,
+  soil: profileSectionSchema,
+  prices: profileSectionSchema,
+  alerts: z.object({ items: z.array(earlyWarningAlertSchema), null_reason: z.string().nullable() }),
+  simulations: z.object({
+    runs: z.array(
+      z.object({
+        run_id: z.number().int(),
+        scenario_slug: z.string(),
+        scenario_name: z.string(),
+        crop_code: z.string(),
+        target_period: z.string(),
+        finished_at: z.string().nullable(),
+      }),
+    ),
+    null_reason: z.string().nullable(),
+  }),
+};
+export type DistrictSections = Schemas["DistrictSectionsOut"];
+
+export const unitProfileSchema = z.object({
+  ...districtSectionShape,
+  boundary_version: z.string(),
+  identity: adminUnitSchema.extend({ area: profileItemSchema }),
+  hierarchy: z.array(
+    z.object({
+      level: z.enum(["division", "district", "upazila"]),
+      code: z.string(),
+      name_en: z.string(),
+      name_bn: z.string().nullable(),
+    }),
+  ),
+  landscape: profileSectionSchema,
+  parent_district: z
+    .object({
+      code: z.string(),
+      name_en: z.string(),
+      name_bn: z.string().nullable(),
+      sections: z.object(districtSectionShape),
+    })
+    .nullable(),
+  sources: z.array(
+    z.object({
+      dataset_slug: z.string(),
+      title: z.string(),
+      citation: z.string().nullable(),
+      license_name: z.string().nullable(),
+      source_url: z.string().nullable(),
+      data_nature: dataNatureSchema,
+      is_demo: z.boolean(),
+    }),
+  ),
+});
+export type UnitProfile = Schemas["UnitProfileOut"];
+export type ProfileSource = Schemas["ProfileSourceOut"];

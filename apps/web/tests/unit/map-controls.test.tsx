@@ -2,7 +2,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { clearHeldMetrics } from "@/features/map/hooks/useMapMetric";
+import { clearHeld } from "@/features/map/hooks/useRevalidated";
 import { NationalMap } from "@/features/map/NationalMap";
 import type { MapEngineProps } from "@/features/map/types";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
@@ -176,7 +176,7 @@ describe("map colouring controls", () => {
     window.localStorage.clear();
     replace.mockReset();
     requests.length = 0;
-    clearHeldMetrics();
+    clearHeld();
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => answer(input)));
   });
 
@@ -279,7 +279,8 @@ describe("map colouring controls", () => {
     await waitFor(() => expect(engine.props.level).toBe("division"));
     expect(await screen.findByText(/No values are held for divisions/)).toBeInTheDocument();
     expect(engine.props.thematic ?? null).toBeNull();
-    expect(requests.some((u) => u.searchParams.get("level") === "division")).toBe(false);
+    const values = requests.filter((u) => u.pathname.includes("/map/metrics/"));
+    expect(values.some((u) => u.searchParams.get("level") === "division")).toBe(false);
   });
 
   it("describes the unit under the pointer", async () => {

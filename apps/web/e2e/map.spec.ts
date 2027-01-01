@@ -39,7 +39,8 @@ test("national map lists every published district and opens the drawer", async (
   } else {
     await expect(page.getByTestId("unavailable-translation")).toBeVisible();
   }
-  await expect(page.getByTestId("metric-slot-economic")).toContainText("not available");
+  await drawer.getByRole("tab", { name: "Markets" }).click();
+  await expect(drawer.getByRole("tabpanel")).toContainText("Coarse rice retail price");
 });
 
 test("search finds a district by name and ADM3 drilldown works", async ({ page, isMobile }) => {

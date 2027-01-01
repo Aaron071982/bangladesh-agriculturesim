@@ -30,11 +30,11 @@ const NATURE_STYLES: Record<DataNature, { label: string; className: string; help
 
 const base = "inline-flex items-center rounded px-1.5 py-0.5 text-xs font-semibold ring-1 ring-inset";
 
-export function DataNatureBadge({ nature }: { nature: DataNature }) {
+export function DataNatureBadge({ nature, label }: { nature: DataNature; label?: string }) {
   const s = NATURE_STYLES[nature];
   return (
     <span className={`${base} ${s.className}`} title={s.help}>
-      {s.label}
+      {label ?? s.label}
     </span>
   );
 }
