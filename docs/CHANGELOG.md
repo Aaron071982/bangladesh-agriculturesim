@@ -26,6 +26,10 @@ is not started.
   - Scenario reads follow the deployment's publication audience.
   - Layers no longer disappear when the map's `load` event arrives late.
   - The Scenario Lab keeps following a run that takes longer than about 12 seconds.
+  - Synthetic demo rows and real rows never mix in profiles, map values or alerts.
+  - A single run records the checksums of the data it read, not of the data held when it was requested.
+  - Rice price alerts compare prices within one provider's series.
+  - The map no longer rewrites its own address without end, which could cancel a clicked link.
 - **Not included:** no new terrain or DEM data, no soil salinity, no upazila crop statistics.
 
 ## Milestone G — Advanced Analytics & Decision Support (`DSS-04/06`, `GEO-14`, `SIM-08/09`) (2026-12-30)
