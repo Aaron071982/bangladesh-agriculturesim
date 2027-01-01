@@ -30,6 +30,10 @@ async function getJson<T>(path: string): Promise<T> {
   return (await res.json()) as T;
 }
 
+export async function apiData<T>(path: string): Promise<T> {
+  return (await getJson<{ data: T }>(path)).data;
+}
+
 export async function publishedUnits(
   level: "division" | "district" | "upazila",
 ): Promise<AdminUnitLite[]> {

@@ -47,7 +47,9 @@ export default defineConfig({
   forbidOnly: isCI,
   // No automatic retries: a flaky test must be fixed, not hidden.
   retries: 0,
-  workers: isCI ? 2 : undefined,
+  // Each worker renders WebGL maps in software. More than one overloads an 8 GB machine, and
+  // tests then fail on time limits. Use `--workers` on a larger one.
+  workers: isCI ? 2 : 1,
   timeout: 30_000,
   expect: { timeout: 5_000 },
   reporter: isCI
