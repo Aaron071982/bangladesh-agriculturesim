@@ -860,6 +860,7 @@ export const simulationOutputSchema = z.object({
   scenario_value: z.number().nullable(),
   delta_value: z.number().nullable(),
   delta_pct: z.number().nullable(),
+  delta_pct_null_reason: z.literal("baseline_zero").nullable(),
   lower_80: z.number().nullable(),
   upper_80: z.number().nullable(),
   lower_95: z.number().nullable(),
@@ -869,8 +870,16 @@ export const simulationOutputSchema = z.object({
 });
 export type SimulationOutput = Schemas["SimulationOutputOut"];
 
+export const scenarioScopeSchema = z.enum(["single", "all_districts"]);
+export type ScenarioScope = z.infer<typeof scenarioScopeSchema>;
+
 export const simulationRunSchema = z.object({
   id: z.number().int(),
+  run_kind: z.enum(["single", "batch", "district"]),
+  districts_total: z.number().int().nullable(),
+  districts_done: z.number().int().nullable(),
+  districts_failed: z.number().int().nullable(),
+  national_null_reason: z.string().nullable(),
   scenario_id: z.number().int(),
   scenario_slug: z.string(),
   scenario_name: z.string(),
@@ -904,8 +913,31 @@ export const simulationRunSchema = z.object({
 });
 export type SimulationRun = Schemas["SimulationRunOut"];
 
+export const districtResultsSchema = z.object({
+  run_id: z.number().int(),
+  scenario_id: z.number().int(),
+  status: simulationRunStatusSchema,
+  boundary_version: z.string().nullable(),
+  data_nature: dataNatureSchema,
+  supports_causal_claims: z.boolean(),
+  districts: z.array(
+    z.object({
+      run_id: z.number().int(),
+      admin_code: z.string(),
+      admin_name_en: z.string(),
+      admin_name_bn: z.string().nullable(),
+      status: simulationRunStatusSchema,
+      null_reason: z.string().nullable(),
+      outputs: z.array(simulationOutputSchema.extend({ spans_zero: z.boolean().nullable() })),
+    }),
+  ),
+});
+export type DistrictResults = Schemas["DistrictResultsOut"];
+
 export const scenarioSummarySchema = z.object({
   id: z.number().int(),
+  scope: scenarioScopeSchema,
+  boundary_version: z.string().nullable(),
   slug: z.string(),
   name: z.string(),
   description: z.string().nullable(),
