@@ -141,6 +141,7 @@ def _drought_and_heat_alerts(
                     threshold_value=-1.6 if sev == "critical" else -1.2,
                     unit="index",
                     data_nature=row.data_nature,
+                    dataset_slug=row.dataset.slug,
                     summary=(
                         f"{u.name_en} recorded SPEI-3 of {row.spei_3:.2f} in {row.period_label}."
                     ),
@@ -162,6 +163,7 @@ def _drought_and_heat_alerts(
                     threshold_value=38.5 if sev_h == "critical" else 36.5,
                     unit="degC",
                     data_nature=row.data_nature,
+                    dataset_slug=row.dataset.slug,
                     summary=(
                         f"{u.name_en} peak T_max reached {row.max_temp_c:.1f} C "
                         f"({row.period_label})."
@@ -210,6 +212,7 @@ def _flood_alerts(
                 threshold_value=20000.0 if sev == "critical" else 5000.0,
                 unit="ha",
                 data_nature=row.data_nature,
+                dataset_slug=row.dataset.slug,
                 summary=(
                     f"{u.name_en} peak satellite cropland flood exposure: "
                     f"{row.exposed_cropland_ha:,.0f} ha ({row.period_label}; extent only)."
@@ -266,6 +269,7 @@ def _price_alerts(
                     threshold_value=18.0 if sev == "critical" else 10.0,
                     unit="%",
                     data_nature=latest.data_nature,
+                    dataset_slug=latest.dataset.slug,
                     summary=(
                         f"{u.name_en} retail coarse rice rose +{pct:.1f}% "
                         f"to {float(latest_val):.1f} BDT/kg ({latest.period_label})."
@@ -273,6 +277,16 @@ def _price_alerts(
                 )
             )
     return alerts
+
+
+def district_alerts(session: Session, unit: AdminUnit) -> list[EarlyWarningAlertOut]:
+    """Drought, heat, flood and price alerts for one district, by the same rules as the list."""
+    units = {unit.id: unit}
+    return [
+        *_drought_and_heat_alerts(session, units),
+        *_flood_alerts(session, units),
+        *_price_alerts(session, units),
+    ]
 
 
 def compute_early_warning_alerts(

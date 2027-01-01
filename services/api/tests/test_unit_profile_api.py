@@ -17,6 +17,7 @@ from app.geo.demo import load_demo
 from app.main import create_app
 from app.schemas.profile import SourcedValueOut
 from app.services import metric_registry as reg
+from app.services.unit_profile import NO_UPAZILA_DATA
 from tests.metric_fixtures import MetricData, codes_at
 
 pytestmark = pytest.mark.integration
@@ -309,3 +310,156 @@ def test_sourced_value_requires_its_source_or_a_reason() -> None:
         SourcedValueOut(value=None)
     with pytest.raises(ValidationError, match="reason"):
         SourcedValueOut(**full, null_reason="but it has a value")
+
+
+DISTRICT_SECTIONS = ("crops", "climate", "drought_heat", "flood", "soil", "prices")
+
+
+def _profile(client: TestClient, code: str, **params: str) -> dict[str, Any]:
+    r = client.get(f"/api/v1/admin-units/{code}/profile", params=params)
+    assert r.status_code == 200, r.text
+    out: dict[str, Any] = r.json()["data"]
+    return out
+
+
+def _items(section: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {item["id"]: item for item in section["items"]}
+
+
+def _all_items(node: Any) -> list[dict[str, Any]]:
+    if isinstance(node, list):
+        return [i for child in node for i in _all_items(child)]
+    if isinstance(node, dict):
+        own = [node] if "data_nature" in node and "label_en" in node and "id" in node else []
+        return own + [i for child in node.values() for i in _all_items(child)]
+    return []
+
+
+def _fill(data: MetricData, code: str) -> None:
+    for year, value in ((2021, 4.0), (2022, None), (2023, 4.5)):
+        data.crop_value(code, year, value)
+    for month in range(1, 13):
+        data.month(code, 2025, month, spei=-1.7, flag=int(month == 4))
+        data.climate(code, 2025, month, "precip_mm", 10.0)
+        data.climate(code, 2025, month, "temp_mean_c", 20.0 + month)
+    data.flood(code, date(2026, 11, 21), 9000.0)
+    data.flood(code, date(2026, 12, 1), 5.0)
+    data.price(code, 2025, 10, 40.0)
+    data.price(code, 2026, 10, 50.0)
+    data.price(code, 2026, 11, 51.0)
+    data.soil(code)
+
+
+def _upazila_of(data: MetricData, district: str) -> str:
+    parent = data.unit(district)
+    return sorted(data.db.scalars(select(AdminUnit.code).where(AdminUnit.parent_id == parent.id)))[
+        0
+    ]
+
+
+def test_district_profile_matches_the_map(client: TestClient, data: MetricData) -> None:
+    _fill(data, "DEMO-A1")
+    data.landscape("DEMO-A1", "lc_40", 61.5)
+    data.landscape("DEMO-A1", "area_km2", 100.0, unit="km2", period="static")
+    body = _profile(client, "DEMO-A1")
+    assert body["boundary_version"] == "demo-grid-v1"
+    assert body["identity"]["code"] == "DEMO-A1"
+    assert body["identity"]["area"]["value"] == 100.0
+    assert [(h["level"], h["code"]) for h in body["hierarchy"]] == [("division", "DEMO-A")]
+    assert body["parent_district"] is None
+
+    for section, item_id in (
+        ("crops", "boro_yield"),
+        ("drought_heat", "spei3"),
+        ("drought_heat", "heat_stress_months"),
+        ("flood", "flooded_cropland"),
+        ("prices", "rice_price_yoy"),
+    ):
+        item, shown = _items(body[section])[item_id], _values(client, item_id)
+        assert (item["value"], item["period"]) == (shown["values"]["DEMO-A1"], shown["period"])
+        assert item["value"] is not None
+    assert _items(body["landscape"])["lc_40"]["value"] == 61.5
+
+
+def test_district_profile_details(client: TestClient, data: MetricData) -> None:
+    _fill(data, "DEMO-A1")
+    body = _profile(client, "DEMO-A1")
+    trend = next(s for s in body["crops"]["series"] if s["id"] == "boro_yield")
+    assert trend["points"] == [
+        {"period": "2021-22", "value": 4.0},
+        {"period": "2022-23", "value": None},
+        {"period": "2023-24", "value": 4.5},
+    ]
+    climate = _items(body["climate"])
+    assert (climate["rain_annual"]["value"], climate["rain_annual"]["period"]) == (120.0, "2025")
+    assert climate["temp_mean"]["value"] == 26.5
+    assert climate["temp_max"]["value"] is None
+    assert "12 months" in climate["temp_max"]["null_reason"]
+    flood = _items(body["flood"])
+    assert (flood["flood_peak"]["value"], flood["flood_peak"]["period"]) == (9000.0, "2026-11-D3")
+    price = _items(body["prices"])["rice_price"]
+    assert (price["value"], price["unit"], price["period"]) == (51.0, "BDT/kg", "2026-11")
+    soil = _items(body["soil"])
+    assert soil["ph"]["value"] == 6.1
+    assert soil["organic_carbon"]["value"] is None
+    assert soil["suitability_boro"]["value"] == "high"
+    assert soil["salinity"]["value"] is None
+    assert "SRDI" in soil["salinity"]["null_reason"]
+    alerts = {a["category"]: a for a in body["alerts"]["items"]}
+    # November has no price a year earlier, so there is no price alert.
+    assert set(alerts) == {"drought", "flood_exposure"}
+    assert alerts["drought"]["dataset_slug"] == reg.WATER_SLUG
+    assert body["simulations"]["runs"] == []
+    assert body["simulations"]["null_reason"]
+
+
+def test_every_profile_value_is_sourced_or_explained(client: TestClient, data: MetricData) -> None:
+    _fill(data, "DEMO-A1")
+    for code in ("DEMO-A1", "DEMO-B2", _upazila_of(data, "DEMO-A1")):
+        body = _profile(client, code)
+        items = _all_items(body)
+        assert len(items) > 20
+        cited = {s["dataset_slug"]: s for s in body["sources"]}
+        for item in items:
+            if "value" not in item:
+                continue
+            SourcedValueOut(**{k: item[k] for k in SourcedValueOut.model_fields})
+            if item["value"] is not None:
+                assert item["dataset_slug"] in cited
+                assert item["label_bn"]
+        assert all(s["citation"] and s["is_demo"] for s in cited.values())
+
+
+def test_district_values_stay_under_the_parent(client: TestClient, data: MetricData) -> None:
+    _fill(data, "DEMO-A1")
+    upazila = _upazila_of(data, "DEMO-A1")
+    data.landscape(upazila, "lc_40", 42.0)
+    body = _profile(client, upazila)
+    assert [h["level"] for h in body["hierarchy"]] == ["division", "district"]
+    for name in DISTRICT_SECTIONS:
+        assert body[name]["items"] == []
+        assert body[name]["series"] == []
+        assert body[name]["null_reason"] == NO_UPAZILA_DATA
+    assert body["alerts"]["items"] == []
+    assert body["alerts"]["null_reason"]
+    assert _items(body["landscape"])["lc_40"]["value"] == 42.0
+    parent = body["parent_district"]
+    assert (parent["code"], parent["name_en"]) == ("DEMO-A1", data.unit("DEMO-A1").name_en)
+    district = _profile(client, "DEMO-A1")
+    for name in DISTRICT_SECTIONS:
+        assert parent["sections"][name] == district[name]
+    assert "landscape" not in parent["sections"]
+
+
+def test_profile_errors_version_and_etag(client: TestClient, data: MetricData) -> None:
+    assert client.get("/api/v1/admin-units/DEMO-A/profile").status_code == 400
+    assert client.get("/api/v1/admin-units/NOPE/profile").status_code == 404
+    version = _second_version(data.db)
+    assert client.get("/api/v1/admin-units/OLD-1/profile").status_code == 404
+    old = _profile(client, "OLD-1", boundary_version=version)
+    assert old["boundary_version"] == version
+    first = client.get("/api/v1/admin-units/DEMO-A1/profile")
+    again = client.get(
+        "/api/v1/admin-units/DEMO-A1/profile", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert again.status_code == 304

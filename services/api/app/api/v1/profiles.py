@@ -5,12 +5,17 @@ from typing import Annotated
 from fastapi import APIRouter, Header, Path, Query, Response
 
 from app.api.deps import Audience, DbSession
-from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
+from app.api.v1.admin_units import ERRORS, BoundaryVersionQ, CodePath
 from app.domain import AdminLevel, PublicationAudience
 from app.schemas.base import ApiModel
 from app.schemas.envelope import Envelope
-from app.schemas.profile import MapMetricCatalogueOut, MapMetricOut, MapMetricValuesOut
-from app.services import geography, metric_registry
+from app.schemas.profile import (
+    MapMetricCatalogueOut,
+    MapMetricOut,
+    MapMetricValuesOut,
+    UnitProfileOut,
+)
+from app.services import geography, metric_registry, unit_profile
 from app.services.http_cache import data_etag, etag_matches, revalidation_headers
 
 router = APIRouter(tags=["unit profiles"])
@@ -106,3 +111,19 @@ def get_map_metric(
         null_reasons=found.null_reasons,
     )
     return _revalidated(data, response, audience, if_none_match)
+
+
+@router.get(
+    "/admin-units/{code}/profile", response_model=Envelope[UnitProfileOut], responses=RESPONSES
+)
+def get_unit_profile(
+    code: CodePath,
+    db: DbSession,
+    audience: Audience,
+    response: Response,
+    boundary_version: BoundaryVersionQ = None,
+    if_none_match: IfNoneMatch = None,
+) -> Envelope[UnitProfileOut] | Response:
+    """Every sourced fact held for a district or upazila."""
+    bv = geography.resolve_boundary_version(db, boundary_version, audience)
+    return _revalidated(unit_profile.build_profile(db, bv, code), response, audience, if_none_match)

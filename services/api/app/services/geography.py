@@ -122,7 +122,7 @@ def list_boundary_versions(
     )
 
 
-def _get_unit(
+def find_unit(
     session: Session, bv: BoundaryVersion, code: str, *, load_geom: bool = True
 ) -> AdminUnit:
     opts = [_parent_load()] if load_geom else [defer(AdminUnit.geom), _parent_load()]
@@ -143,7 +143,7 @@ def _filtered(bv: BoundaryVersion, session: Session, f: UnitFilter) -> Select[tu
     if f.code is not None:
         stmt = stmt.where(AdminUnit.code == f.code)
     if f.parent_code is not None:
-        parent = _get_unit(session, bv, f.parent_code)
+        parent = find_unit(session, bv, f.parent_code)
         if f.level is not None and f.level.parent_level != parent.level:
             raise InvalidRequestError(
                 f"A {f.level.value} cannot have a {parent.level.value} as its parent."
@@ -321,7 +321,7 @@ def list_units(
 
 
 def get_unit(session: Session, bv: BoundaryVersion, code: str) -> AdminUnitOut:
-    unit = _get_unit(session, bv, code, load_geom=False)
+    unit = find_unit(session, bv, code, load_geom=False)
     n = session.scalar(select(func.count()).where(AdminUnit.parent_id == unit.id)) or 0
     has_geom, box_text, lng, lat = session.execute(
         select(
@@ -409,7 +409,7 @@ def unit_geometry(
     session: Session, bv: BoundaryVersion, code: str, simplify_tolerance_deg: float
 ) -> GeoJSONFeatureCollection:
     """One unit as a FeatureCollection so map clients can fly to or highlight it."""
-    _get_unit(session, bv, code, load_geom=False)
+    find_unit(session, bv, code, load_geom=False)
     return geojson(session, bv, UnitFilter(code=code), simplify_tolerance_deg)
 
 

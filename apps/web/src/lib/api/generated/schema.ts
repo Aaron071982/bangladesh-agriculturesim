@@ -110,6 +110,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin-units/{code}/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Unit Profile
+         * @description Every sourced fact held for a district or upazila.
+         */
+        get: operations["get_unit_profile_api_v1_admin_units__code__profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/alerts": {
         parameters: {
             query?: never;
@@ -1698,6 +1718,20 @@ export interface components {
             /** Source Area Sqkm */
             source_area_sqkm: number | null;
         };
+        /**
+         * DistrictSectionsOut
+         * @description Everything that is only held by district.
+         */
+        DistrictSectionsOut: {
+            alerts: components["schemas"]["ProfileAlertsOut"];
+            climate: components["schemas"]["ProfileSectionOut"];
+            crops: components["schemas"]["ProfileSectionOut"];
+            drought_heat: components["schemas"]["ProfileSectionOut"];
+            flood: components["schemas"]["ProfileSectionOut"];
+            prices: components["schemas"]["ProfileSectionOut"];
+            simulations: components["schemas"]["ProfileSimulationsOut"];
+            soil: components["schemas"]["ProfileSectionOut"];
+        };
         /** DriftSummaryOut */
         DriftSummaryOut: {
             /**
@@ -2018,6 +2052,11 @@ export interface components {
         /** Envelope[TimelineSeriesOut] */
         Envelope_TimelineSeriesOut_: {
             data: components["schemas"]["TimelineSeriesOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[UnitProfileOut] */
+        Envelope_UnitProfileOut_: {
+            data: components["schemas"]["UnitProfileOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[WaterSummaryOut] */
@@ -2891,6 +2930,16 @@ export interface components {
              */
             total: number;
         };
+        /** ParentDistrictOut */
+        ParentDistrictOut: {
+            /** Code */
+            code: string;
+            /** Name Bn */
+            name_bn: string | null;
+            /** Name En */
+            name_en: string;
+            sections: components["schemas"]["DistrictSectionsOut"];
+        };
         /** PilotDistrictSummaryOut */
         PilotDistrictSummaryOut: {
             /** Agro Regime */
@@ -3038,6 +3087,168 @@ export interface components {
          * @enum {string}
          */
         PriceStage: "farm_gate" | "producer_national" | "wholesale" | "retail";
+        /** ProfileAlertsOut */
+        ProfileAlertsOut: {
+            /** Items */
+            items: components["schemas"]["EarlyWarningAlertOut"][];
+            /** Null Reason */
+            null_reason: string | null;
+        };
+        /** ProfileAncestorOut */
+        ProfileAncestorOut: {
+            /** Code */
+            code: string;
+            level: components["schemas"]["AdminLevel"];
+            /** Name Bn */
+            name_bn: string | null;
+            /** Name En */
+            name_en: string;
+        };
+        /** ProfileIdentityOut */
+        ProfileIdentityOut: {
+            /** Aliases */
+            aliases: components["schemas"]["AdminAliasOut"][];
+            area: components["schemas"]["ProfileItemOut"];
+            /**
+             * Bbox
+             * @description [west, south, east, north] in EPSG:4326 degrees
+             */
+            bbox: number[] | null;
+            /** Boundary Version */
+            boundary_version: string;
+            /**
+             * Centroid
+             * @description Point-on-surface [longitude, latitude] in EPSG:4326
+             */
+            centroid: number[] | null;
+            /** Children Count */
+            children_count: number;
+            /** Code */
+            code: string;
+            /** Codes */
+            codes: components["schemas"]["AdminCodeOut"][];
+            /** Entity Id */
+            entity_id: number | null;
+            /** Has Geometry */
+            has_geometry: boolean;
+            /**
+             * Is Demo
+             * @description True if this record comes from a synthetic DEMO dataset
+             */
+            is_demo: boolean;
+            level: components["schemas"]["AdminLevel"];
+            /** Name Bn */
+            name_bn: string | null;
+            /**
+             * Name Bn Available
+             * @description False when the source did not supply a Bangla name; none are generated
+             */
+            name_bn_available: boolean;
+            /** Name En */
+            name_en: string;
+            parent: components["schemas"]["AdminUnitRef"] | null;
+        };
+        /**
+         * ProfileItemOut
+         * @description One labelled, sourced value of a unit profile.
+         */
+        ProfileItemOut: {
+            data_nature: components["schemas"]["DataNature"] | null;
+            /** Dataset Slug */
+            dataset_slug: string | null;
+            /** Id */
+            id: string;
+            /** Label Bn */
+            label_bn: string;
+            /** Label En */
+            label_en: string;
+            /** Note */
+            note: string | null;
+            /** Note Bn */
+            note_bn: string | null;
+            /** Null Reason */
+            null_reason: string | null;
+            /** Period */
+            period: string | null;
+            /** Unit */
+            unit: string | null;
+            /** Value */
+            value: number | string | null;
+        };
+        /** ProfilePointOut */
+        ProfilePointOut: {
+            /** Period */
+            period: string;
+            /**
+             * Value
+             * @description NULL is a gap in the source, never zero
+             */
+            value: number | null;
+        };
+        /** ProfileRunOut */
+        ProfileRunOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Run Id */
+            run_id: number;
+            /** Scenario Name */
+            scenario_name: string;
+            /** Scenario Slug */
+            scenario_slug: string;
+            /** Target Period */
+            target_period: string;
+        };
+        /** ProfileSectionOut */
+        ProfileSectionOut: {
+            /** Items */
+            items: components["schemas"]["ProfileItemOut"][];
+            /**
+             * Null Reason
+             * @description Why the whole section is empty
+             */
+            null_reason: string | null;
+            /** Series */
+            series: components["schemas"]["ProfileSeriesOut"][];
+        };
+        /** ProfileSeriesOut */
+        ProfileSeriesOut: {
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Id */
+            id: string;
+            /** Label Bn */
+            label_bn: string;
+            /** Label En */
+            label_en: string;
+            /** Points */
+            points: components["schemas"]["ProfilePointOut"][];
+            /** Unit */
+            unit: string;
+        };
+        /** ProfileSimulationsOut */
+        ProfileSimulationsOut: {
+            /** Null Reason */
+            null_reason: string | null;
+            /** Runs */
+            runs: components["schemas"]["ProfileRunOut"][];
+        };
+        /** ProfileSourceOut */
+        ProfileSourceOut: {
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Is Demo */
+            is_demo: boolean;
+            /** License Name */
+            license_name: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Title */
+            title: string;
+        };
         /**
          * PublicationAudience
          * @description Who may receive a published layer. Audience is a process setting (`SPATIAL_AUDIENCE`).
@@ -3905,6 +4116,29 @@ export interface components {
             top_districts: components["schemas"]["TimelineDistrictPointOut"][];
         };
         /**
+         * UnitProfileOut
+         * @description A unit's own facts; an upazila's district figures sit only under `parent_district`.
+         */
+        UnitProfileOut: {
+            alerts: components["schemas"]["ProfileAlertsOut"];
+            /** Boundary Version */
+            boundary_version: string;
+            climate: components["schemas"]["ProfileSectionOut"];
+            crops: components["schemas"]["ProfileSectionOut"];
+            drought_heat: components["schemas"]["ProfileSectionOut"];
+            flood: components["schemas"]["ProfileSectionOut"];
+            /** Hierarchy */
+            hierarchy: components["schemas"]["ProfileAncestorOut"][];
+            identity: components["schemas"]["ProfileIdentityOut"];
+            landscape: components["schemas"]["ProfileSectionOut"];
+            parent_district: components["schemas"]["ParentDistrictOut"] | null;
+            prices: components["schemas"]["ProfileSectionOut"];
+            simulations: components["schemas"]["ProfileSimulationsOut"];
+            soil: components["schemas"]["ProfileSectionOut"];
+            /** Sources */
+            sources: components["schemas"]["ProfileSourceOut"][];
+        };
+        /**
          * UserRole
          * @description Blueprint §3 persona roles for role-based access control (SEC-08).
          * @enum {string}
@@ -4353,6 +4587,76 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["GeoJSONFeatureCollection"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_unit_profile_api_v1_admin_units__code__profile_get: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: {
+                "If-None-Match"?: string | null;
+            };
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_UnitProfileOut_"];
+                };
+            };
+            /** @description Unchanged since the ETag in If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

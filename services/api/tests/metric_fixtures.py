@@ -15,6 +15,7 @@ from app.db.models import (
     IngestionRun,
     MarketPrice,
     Observation,
+    SoilProfile,
     Source,
     WaterBalanceRecord,
 )
@@ -25,6 +26,7 @@ from app.domain import (
     HazardType,
     IngestionRunStatus,
     PriceStage,
+    SuitabilityClass,
     VariableValueType,
 )
 from app.services import metric_registry as reg
@@ -53,6 +55,8 @@ class MetricData:
                 reg.PRICE_SLUG,
                 reg.WORLDCOVER_SLUG,
                 reg.HYDRORIVERS_SLUG,
+                reg.CLIMATE_SLUG,
+                reg.SOIL_SLUG,
             )
         }
         db.add_all(self.datasets.values())
@@ -69,7 +73,17 @@ class MetricData:
             )
             for code, unit in (("yield_t_ha", "t/ha"), ("production_mt", "t"), ("area_ha", "ha"))
         }
-        db.add_all(self.variables.values())
+        self.climate_variables = {
+            code: DatasetVariable(
+                dataset_id=self.datasets[reg.CLIMATE_SLUG].id,
+                code=code,
+                name=code,
+                unit=unit,
+                value_type=VariableValueType.NUMERIC,
+            )
+            for code, unit in (("precip_mm", "mm"), ("temp_mean_c", "Cel"), ("temp_max_c", "Cel"))
+        }
+        db.add_all([*self.variables.values(), *self.climate_variables.values()])
         db.commit()
 
     def unit(self, code: str) -> AdminUnit:
@@ -115,6 +129,40 @@ class MetricData:
                 spei_3=spei,
                 max_temp_c=temp,
                 heat_stress_months=flag,
+                data_nature=DataNature.ESTIMATED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def climate(self, code: str, year: int, month: int, variable: str, value: float | None) -> None:
+        self.db.add(
+            Observation(
+                dataset_id=self.datasets[reg.CLIMATE_SLUG].id,
+                variable_id=self.climate_variables[variable].id,
+                admin_unit_id=self.unit(code).id,
+                period_start=date(year, month, 1),
+                period_end=date(year, month, 28),
+                period_label=f"{year}-{month:02d}",
+                value=value,
+                data_nature=DataNature.ESTIMATED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def soil(self, code: str) -> None:
+        self.db.add(
+            SoilProfile(
+                dataset_id=self.datasets[reg.SOIL_SLUG].id,
+                admin_unit_id=self.unit(code).id,
+                depth_interval="0-30cm",
+                ph_h2o=6.1,
+                soc_g_kg=None,
+                salinity_status="blocked_srdi_agreement",
+                suitability_boro=SuitabilityClass.HIGH,
+                suitability_aman=SuitabilityClass.HIGH,
+                suitability_aus=SuitabilityClass.MODERATE,
                 data_nature=DataNature.ESTIMATED,
                 is_demo=True,
             )

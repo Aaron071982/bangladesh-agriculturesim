@@ -36,6 +36,8 @@ FLOOD_SLUG = "fao-eve-flood-exposure-bgd"
 PRICE_SLUG = "wfp-food-prices-bgd"
 WORLDCOVER_SLUG = "esa-worldcover-2021-v200"
 HYDRORIVERS_SLUG = "hydrorivers-v1-asia"
+CLIMATE_SLUG = "nasa-power-ag-monthly-2012-2025"
+SOIL_SLUG = "isric-soilgrids-v2-bgd"
 
 RICE_COMMODITY = "rice_coarse"
 MONTHS_IN_YEAR = 12
@@ -462,6 +464,10 @@ def _unit_codes(scope: Scope) -> list[str]:
     return list(scope.session.scalars(stmt))
 
 
+def no_value_reason(period: str) -> str:
+    return f"The source has no value for {period}."
+
+
 def get_metric(metric_id: str) -> MetricDef:
     metric = METRICS.get(metric_id)
     if metric is None:
@@ -503,9 +509,7 @@ def metric_values(
         )
     chosen = period or (periods[0] if periods else None)
     reading = metric.source.read(scope, chosen) if chosen else Reading()
-    fallback = (
-        f"The source has no value for {chosen}." if chosen else "No data is loaded for this metric."
-    )
+    fallback = no_value_reason(chosen) if chosen else "No data is loaded for this metric."
     codes = _unit_codes(scope)
     citation, is_demo = dataset_facts(session, {metric.dataset_slug}).get(
         metric.dataset_slug, (None, False)

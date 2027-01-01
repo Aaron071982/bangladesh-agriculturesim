@@ -1889,6 +1889,47 @@
         "title": "DistrictReportOut",
         "type": "object"
       },
+      "DistrictSectionsOut": {
+        "description": "Everything that is only held by district.",
+        "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/ProfileAlertsOut"
+          },
+          "climate": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "crops": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "drought_heat": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "flood": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "prices": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "simulations": {
+            "$ref": "#/components/schemas/ProfileSimulationsOut"
+          },
+          "soil": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          }
+        },
+        "required": [
+          "crops",
+          "climate",
+          "drought_heat",
+          "flood",
+          "soil",
+          "prices",
+          "alerts",
+          "simulations"
+        ],
+        "title": "DistrictSectionsOut",
+        "type": "object"
+      },
       "DriftSummaryOut": {
         "properties": {
           "checked_at": {
@@ -2863,6 +2904,22 @@
           "meta"
         ],
         "title": "Envelope[TimelineSeriesOut]",
+        "type": "object"
+      },
+      "Envelope_UnitProfileOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/UnitProfileOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[UnitProfileOut]",
         "type": "object"
       },
       "Envelope_WaterSummaryOut_": {
@@ -5596,6 +5653,40 @@
         "title": "PageMeta",
         "type": "object"
       },
+      "ParentDistrictOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Bn"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "sections": {
+            "$ref": "#/components/schemas/DistrictSectionsOut"
+          }
+        },
+        "required": [
+          "code",
+          "name_en",
+          "name_bn",
+          "sections"
+        ],
+        "title": "ParentDistrictOut",
+        "type": "object"
+      },
       "PilotDistrictSummaryOut": {
         "properties": {
           "agro_regime": {
@@ -6088,6 +6179,567 @@
         ],
         "title": "PriceStage",
         "type": "string"
+      },
+      "ProfileAlertsOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EarlyWarningAlertOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Null Reason"
+          }
+        },
+        "required": [
+          "items",
+          "null_reason"
+        ],
+        "title": "ProfileAlertsOut",
+        "type": "object"
+      },
+      "ProfileAncestorOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "level": {
+            "$ref": "#/components/schemas/AdminLevel"
+          },
+          "name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Bn"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "level",
+          "code",
+          "name_en",
+          "name_bn"
+        ],
+        "title": "ProfileAncestorOut",
+        "type": "object"
+      },
+      "ProfileIdentityOut": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "$ref": "#/components/schemas/AdminAliasOut"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "area": {
+            "$ref": "#/components/schemas/ProfileItemOut"
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "[west, south, east, north] in EPSG:4326 degrees",
+            "title": "Bbox"
+          },
+          "boundary_version": {
+            "title": "Boundary Version",
+            "type": "string"
+          },
+          "centroid": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Point-on-surface [longitude, latitude] in EPSG:4326",
+            "title": "Centroid"
+          },
+          "children_count": {
+            "minimum": 0.0,
+            "title": "Children Count",
+            "type": "integer"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "codes": {
+            "items": {
+              "$ref": "#/components/schemas/AdminCodeOut"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "entity_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Id"
+          },
+          "has_geometry": {
+            "title": "Has Geometry",
+            "type": "boolean"
+          },
+          "is_demo": {
+            "description": "True if this record comes from a synthetic DEMO dataset",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/AdminLevel"
+          },
+          "name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name Bn"
+          },
+          "name_bn_available": {
+            "description": "False when the source did not supply a Bangla name; none are generated",
+            "title": "Name Bn Available",
+            "type": "boolean"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminUnitRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name_en",
+          "name_bn",
+          "name_bn_available",
+          "level",
+          "parent",
+          "boundary_version",
+          "has_geometry",
+          "children_count",
+          "is_demo",
+          "entity_id",
+          "bbox",
+          "centroid",
+          "codes",
+          "aliases",
+          "area"
+        ],
+        "title": "ProfileIdentityOut",
+        "type": "object"
+      },
+      "ProfileItemOut": {
+        "description": "One labelled, sourced value of a unit profile.",
+        "properties": {
+          "data_nature": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DataNature"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "dataset_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Slug"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label_bn": {
+            "title": "Label Bn",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "note_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Bn"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Null Reason"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "value",
+          "unit",
+          "period",
+          "data_nature",
+          "dataset_slug",
+          "note",
+          "null_reason",
+          "id",
+          "label_en",
+          "label_bn",
+          "note_bn"
+        ],
+        "title": "ProfileItemOut",
+        "type": "object"
+      },
+      "ProfilePointOut": {
+        "properties": {
+          "period": {
+            "title": "Period",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "NULL is a gap in the source, never zero",
+            "title": "Value"
+          }
+        },
+        "required": [
+          "period",
+          "value"
+        ],
+        "title": "ProfilePointOut",
+        "type": "object"
+      },
+      "ProfileRunOut": {
+        "properties": {
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "scenario_name": {
+            "title": "Scenario Name",
+            "type": "string"
+          },
+          "scenario_slug": {
+            "title": "Scenario Slug",
+            "type": "string"
+          },
+          "target_period": {
+            "title": "Target Period",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "scenario_slug",
+          "scenario_name",
+          "target_period",
+          "completed_at"
+        ],
+        "title": "ProfileRunOut",
+        "type": "object"
+      },
+      "ProfileSectionOut": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the whole section is empty",
+            "title": "Null Reason"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSeriesOut"
+            },
+            "title": "Series",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "series",
+          "null_reason"
+        ],
+        "title": "ProfileSectionOut",
+        "type": "object"
+      },
+      "ProfileSeriesOut": {
+        "properties": {
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label_bn": {
+            "title": "Label Bn",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ProfilePointOut"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label_en",
+          "label_bn",
+          "unit",
+          "data_nature",
+          "dataset_slug",
+          "points"
+        ],
+        "title": "ProfileSeriesOut",
+        "type": "object"
+      },
+      "ProfileSimulationsOut": {
+        "properties": {
+          "null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Null Reason"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "runs",
+          "null_reason"
+        ],
+        "title": "ProfileSimulationsOut",
+        "type": "object"
+      },
+      "ProfileSourceOut": {
+        "properties": {
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "license_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Name"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataset_slug",
+          "title",
+          "citation",
+          "license_name",
+          "source_url",
+          "data_nature",
+          "is_demo"
+        ],
+        "title": "ProfileSourceOut",
+        "type": "object"
       },
       "PublicationAudience": {
         "description": "Who may receive a published layer. Audience is a process setting (`SPATIAL_AUDIENCE`).\nWhen `INTERNAL_ACCESS_TOKEN` is set on an internal process, protected routes also require\na matching Bearer token. Frontend environment variables never grant this audience.",
@@ -9112,6 +9764,87 @@
         "title": "TimelineYearOut",
         "type": "object"
       },
+      "UnitProfileOut": {
+        "description": "A unit's own facts; an upazila's district figures sit only under `parent_district`.",
+        "properties": {
+          "alerts": {
+            "$ref": "#/components/schemas/ProfileAlertsOut"
+          },
+          "boundary_version": {
+            "title": "Boundary Version",
+            "type": "string"
+          },
+          "climate": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "crops": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "drought_heat": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "flood": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "hierarchy": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileAncestorOut"
+            },
+            "title": "Hierarchy",
+            "type": "array"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/ProfileIdentityOut"
+          },
+          "landscape": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "parent_district": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParentDistrictOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "prices": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "simulations": {
+            "$ref": "#/components/schemas/ProfileSimulationsOut"
+          },
+          "soil": {
+            "$ref": "#/components/schemas/ProfileSectionOut"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileSourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "crops",
+          "climate",
+          "drought_heat",
+          "flood",
+          "soil",
+          "prices",
+          "alerts",
+          "simulations",
+          "boundary_version",
+          "identity",
+          "hierarchy",
+          "landscape",
+          "parent_district",
+          "sources"
+        ],
+        "title": "UnitProfileOut",
+        "type": "object"
+      },
       "UserRole": {
         "description": "Blueprint \u00a73 persona roles for role-based access control (SEC-08).",
         "enum": [
@@ -10217,6 +10950,120 @@
         "summary": "One unit as a GeoJSON FeatureCollection",
         "tags": [
           "administrative geography"
+        ]
+      }
+    },
+    "/api/v1/admin-units/{code}/profile": {
+      "get": {
+        "description": "Every sourced fact held for a district or upazila.",
+        "operationId": "get_unit_profile_api_v1_admin_units__code__profile_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "pattern": "^[A-Za-z0-9_.\\-]+$",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_UnitProfileOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "304": {
+            "description": "Unchanged since the ETag in If-None-Match"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Unit Profile",
+        "tags": [
+          "unit profiles"
         ]
       }
     },
