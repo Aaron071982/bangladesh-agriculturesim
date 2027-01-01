@@ -41,6 +41,7 @@ export default async function AnalyticsPage() {
         initialTimeline={timelineRes.ok ? timelineRes.data.data : null}
         initialOptimize={optRes.ok ? optRes.data.data : null}
         initialSensitivity={sensRes.ok ? sensRes.data.data : null}
+        initialSensitivityError={sensRes.ok ? null : sensRes.message}
       />
     </>
   );

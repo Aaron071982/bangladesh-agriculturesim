@@ -67,6 +67,8 @@ const profile = (code: string, name: string, level: string, crops: object[], pri
 });
 const price = (value: number, period: string) =>
   item("rice_price", "Rice price", value, { unit: "BDT/kg", period, dataset_slug: "wfp" });
+const peak = (value: number, period: string) =>
+  item("flood_peak", "Largest flooded cropland on record", value, { unit: "ha", period, dataset_slug: "eve" });
 const PROFILES: Record<string, object> = {
   D1: profile("D1", "Alpha", "district", [item("boro_yield", "Boro rice yield", 4)], [price(50, "2026-10")]),
   D2: profile("D2", "Beta", "district", [item("boro_yield", "Boro rice yield", 3)], [price(47, "2024-11")]),
@@ -83,6 +85,8 @@ const show = (codes: string[]) =>
 describe("comparison", () => {
   beforeEach(() => {
     clearHeld();
+    Object.assign(PROFILES.D1!, { flood: section([peak(9000, "2024-07-D2")]) });
+    Object.assign(PROFILES.D2!, { flood: section([peak(40000, "2020-07-D3")]) });
     onRemove.mockReset();
     vi.stubGlobal(
       "fetch",
@@ -114,6 +118,17 @@ describe("comparison", () => {
     await waitFor(() => expect(row).toHaveTextContent("Latest figure is for Nov 2024"));
     expect(within(row).getByRole("rowheader")).toHaveTextContent("Oct 2026");
     expect(row).not.toHaveTextContent("47");
+  });
+
+  it("shows every record with its own date", async () => {
+    show(["D1", "D2"]);
+    const row = await screen.findByRole("row", { name: /Largest flooded/ });
+    await waitFor(() => expect(row).toHaveTextContent("40,000"));
+    expect(row).toHaveTextContent("9,000");
+    expect(row).toHaveTextContent("2024");
+    expect(row).toHaveTextContent("2020");
+    expect(row).not.toHaveTextContent("Latest figure is for");
+    expect(within(row).getByRole("rowheader")).not.toHaveTextContent(/20\d\d/);
   });
 
   it("shows district-only rows as having no verified data for an upazila", async () => {

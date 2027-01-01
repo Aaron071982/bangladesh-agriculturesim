@@ -274,6 +274,33 @@ describe("map colouring controls", () => {
     expect(engine.props.level).toBe("district"); // Boro yield again, held by district only
   });
 
+  it("takes up the settings of a link followed from the map, but not its own late addresses", async () => {
+    const view = show("metric=cropland_share&pin=D1,D2");
+    await painted();
+    const arrive = (query: string) => {
+      search.current = new URLSearchParams(query);
+      view.rerender(
+        <LocaleProvider>
+          <NationalMap />
+        </LocaleProvider>,
+      );
+    };
+    const selector = () => screen.getByRole("combobox", { name: "Colour by" });
+    // Two quick changes: the address of the first arrives after the second was made.
+    await pick("Colour by", "Boro rice yield");
+    const first = lastUrl().toString();
+    await pick("Colour by", "Cropland");
+    const second = lastUrl().toString();
+    arrive(first);
+    expect(selector()).toHaveTextContent("Cropland");
+    arrive(second);
+    expect(selector()).toHaveTextContent("Cropland");
+    // The side navigation links to the plain map.
+    arrive("");
+    await waitFor(() => expect(selector()).toHaveTextContent("Boro rice yield"));
+    expect(screen.queryByRole("region", { name: "Comparison" })).not.toBeInTheDocument();
+  });
+
   it("does not colour divisions, and says why", async () => {
     show("level=division");
     await waitFor(() => expect(engine.props.level).toBe("division"));

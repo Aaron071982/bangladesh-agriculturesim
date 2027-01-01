@@ -138,6 +138,13 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   // Colouring reacts at once; the address follows. The router answers too late for a repaint.
   const [settings, setSettings] = useState<MapSettings>(() => parseMapSettings(searchParams ?? new URLSearchParams()));
   const settingsRef = useRef(settings);
+  /** Settings sent to the address bar that have not come back yet. */
+  const writtenSettings = useRef(new Set<string>());
+  const adoptSettings = useCallback((next: MapSettings) => {
+    writtenSettings.current.clear();
+    settingsRef.current = next;
+    setSettings(next);
+  }, []);
   /** The unit that did not fit in the comparison. */
   const [refusedPin, setRefusedPin] = useState<string | null>(null);
   const [zoom, setZoom] = useState(urlState.zoom);
@@ -181,6 +188,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
         visibleLayers: next.visibleLayers ?? urlState.visibleLayers,
         ...settingsRef.current,
       };
+      writtenSettings.current.add(JSON.stringify(settingsRef.current));
       const params = serializeMapSearchParams(merged);
       const href = params.toString() ? `${pathname}?${params}` : pathname;
       router.replace(href, { scroll: false });
@@ -213,13 +221,19 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   };
 
   useEffect(() => {
-    const onHistory = () => {
-      settingsRef.current = parseMapSettings(new URLSearchParams(window.location.search));
-      setSettings(settingsRef.current);
-    };
+    const onHistory = () => adoptSettings(parseMapSettings(new URLSearchParams(window.location.search)));
     window.addEventListener("popstate", onHistory);
     return () => window.removeEventListener("popstate", onHistory);
-  }, []);
+  }, [adoptSettings]);
+
+  // A link followed from the map itself changes the address without a history event. Addresses
+  // written here also arrive, some after the next change was made, and must not undo it.
+  useEffect(() => {
+    const arrived = parseMapSettings(searchParams ?? new URLSearchParams());
+    const key = JSON.stringify(arrived);
+    if (key === JSON.stringify(settingsRef.current)) writtenSettings.current.clear();
+    else if (!writtenSettings.current.has(key)) adoptSettings(arrived);
+  }, [searchParams, adoptSettings]);
 
   useEffect(() => {
     let cancelled = false;

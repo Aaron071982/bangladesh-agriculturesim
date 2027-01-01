@@ -113,7 +113,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
   const { t, formatPlaceName } = useLocale();
   const deltaText = useDeltaText();
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>(initialScenarios);
-  const { run: activeRun, show: showRun, open: openRun, hasStalled, checkAgain } = useSimulationRun(initialRun);
+  const { run: activeRun, statuses, show: showRun, open: openRun, hasStalled, checkAgain } = useSimulationRun(initialRun);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
 
@@ -577,9 +577,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                         <span className="shrink-0 font-mono text-[10px] uppercase text-slate-600">
                           {s.latest_run_id === null
                             ? t("simNotRunYet")
-                            : s.latest_run_id === activeRun?.id
-                              ? activeRun.status
-                              : s.latest_run_status}
+                            : (statuses[s.latest_run_id] ?? s.latest_run_status)}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600">

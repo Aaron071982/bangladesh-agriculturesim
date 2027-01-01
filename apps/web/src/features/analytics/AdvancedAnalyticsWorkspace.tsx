@@ -24,6 +24,7 @@ interface Props {
   initialTimeline: TimelineSeries | null;
   initialOptimize: ResourceOptimization | null;
   initialSensitivity: EnsembleSensitivity | null;
+  initialSensitivityError?: string | null;
 }
 
 function severityTone(sev: string): "error" | "warn" | "neutral" {
@@ -39,6 +40,7 @@ export function AdvancedAnalyticsWorkspace({
   initialTimeline,
   initialOptimize,
   initialSensitivity,
+  initialSensitivityError = null,
 }: Props) {
   const [tab, setTab] = useState<TabId>("alerts");
 
@@ -79,6 +81,7 @@ export function AdvancedAnalyticsWorkspace({
   const [sensSeed, setSensSeed] = useState<number>(initialSensitivity?.seed ?? 20261230);
   const [sensData, setSensData] = useState<EnsembleSensitivity | null>(initialSensitivity);
   const [sensLoading, setSensLoading] = useState(false);
+  const [sensError, setSensError] = useState<string | null>(initialSensitivityError);
 
   useEffect(() => {
     if (!playing || years.length <= 1) return;
@@ -135,6 +138,7 @@ export function AdvancedAnalyticsWorkspace({
 
   async function runSensitivity() {
     setSensLoading(true);
+    setSensError(null);
     try {
       const qs = new URLSearchParams({
         crop_code: "rice_boro",
@@ -145,7 +149,14 @@ export function AdvancedAnalyticsWorkspace({
       if (res.ok) {
         const json = (await res.json()) as { data?: EnsembleSensitivity };
         if (json.data) setSensData(json.data);
+      } else {
+        const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setSensData(null);
+        setSensError(body?.error?.message ?? `The sweep failed (HTTP ${res.status}).`);
       }
+    } catch {
+      setSensData(null);
+      setSensError("The API could not be reached.");
     } finally {
       setSensLoading(false);
     }
@@ -712,6 +723,12 @@ export function AdvancedAnalyticsWorkspace({
               </button>
             </div>
           </Card>
+
+          {sensError && (
+            <p role="alert" className="rounded border border-red-300 bg-red-50 p-2.5 text-sm text-red-900">
+              {sensError}
+            </p>
+          )}
 
           {sensData && (
             <>

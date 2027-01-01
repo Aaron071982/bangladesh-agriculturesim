@@ -212,4 +212,23 @@ describe("AdvancedAnalyticsWorkspace (DSS-04/06, GEO-14, SIM-08/09)", () => {
     fireEvent.click(screen.getByRole("tab", { name: /Ensemble Sensitivity/i }));
     expect(screen.getByText(/Run Ensemble Sweep/i)).toBeInTheDocument();
   });
+
+  it("says why a sensitivity sweep gave nothing", async () => {
+    const message = "The Boro rice water balance is missing for Bhola (BD1009).";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({ error: { code: "baseline_unavailable", message, details: [], request_id: null } }),
+          { status: 422, headers: { "content-type": "application/json" } },
+        ),
+      ),
+    );
+    const empty = { districts: [], initialAlerts: null, initialExplain: null, initialTimeline: null, initialOptimize: null };
+    render(<AdvancedAnalyticsWorkspace {...empty} initialSensitivity={null} initialSensitivityError="First load failed." />);
+    fireEvent.click(screen.getByRole("tab", { name: /Ensemble Sensitivity/ }));
+    expect(screen.getByRole("alert")).toHaveTextContent("First load failed.");
+    fireEvent.click(screen.getByRole("button", { name: "Run Ensemble Sweep" }));
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
 });

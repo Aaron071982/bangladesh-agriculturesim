@@ -24,9 +24,15 @@ const sleep = (ms: number, signal: AbortSignal) =>
 /** The run on the page. While it is queued or running it is asked for again, ever less often. */
 export function useSimulationRun(initial: SimulationRun | null) {
   const [run, setRun] = useState(initial);
+  /** The newest status seen of every run, which a list loaded earlier does not know. */
+  const [statuses, setStatuses] = useState<Record<number, SimulationRun["status"]>>({});
   const [hasStalled, setHasStalled] = useState(false);
   const [checks, setChecks] = useState(0);
   const openings = useRef(0);
+  const take = useCallback((next: SimulationRun) => {
+    setRun(next);
+    setStatuses((seen) => ({ ...seen, [next.id]: next.status }));
+  }, []);
   const activeId = run && isActive(run) ? run.id : null;
 
   useEffect(() => {
@@ -42,7 +48,7 @@ export function useSimulationRun(initial: SimulationRun | null) {
         const res = await browserGet(`/scenarios/runs/${activeId}`, runEnvelope, { signal });
         if (signal.aborted) return;
         if (res.ok) {
-          setRun(res.data.data);
+          take(res.data.data);
           if (!isActive(res.data.data)) return;
         }
         if (Date.now() - started >= GIVE_UP_AFTER_MS) {
@@ -52,13 +58,13 @@ export function useSimulationRun(initial: SimulationRun | null) {
       }
     })();
     return () => controller.abort();
-  }, [activeId, checks]);
+  }, [activeId, checks, take]);
 
   const show = useCallback((next: SimulationRun) => {
     openings.current += 1;
     setHasStalled(false);
-    setRun(next);
-  }, []);
+    take(next);
+  }, [take]);
 
   /** Loads a run and shows it, unless another was chosen meanwhile. Returns an error message. */
   const open = useCallback(async (id: number): Promise<string | null> => {
@@ -67,14 +73,14 @@ export function useSimulationRun(initial: SimulationRun | null) {
     if (opening !== openings.current) return null;
     if (!res.ok) return res.message;
     setHasStalled(false);
-    setRun(res.data.data);
+    take(res.data.data);
     return null;
-  }, []);
+  }, [take]);
 
   const checkAgain = useCallback(() => {
     setHasStalled(false);
     setChecks((n) => n + 1);
   }, []);
 
-  return { run, show, open, hasStalled, checkAgain };
+  return { run, statuses, show, open, hasStalled, checkAgain };
 }

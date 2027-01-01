@@ -217,6 +217,16 @@ describe("Scenario Lab runs", () => {
     expect(screen.getByTestId("district-results")).toBeInTheDocument();
   });
 
+  it("keeps the final status of a run in the list after another is opened", async () => {
+    answers = (id) => json(run({ ...DONE, id, scenario_id: id === 4 ? 1 : 2 }));
+    const other = scenario({ id: 2, latest_run_id: 9, latest_run_status: "succeeded", name: "Other" });
+    show(run({ status: "queued" }), [scenario({ latest_run_id: 4, latest_run_status: "queued" }), other]);
+    await pass(1_000);
+    fireEvent.click(screen.getByRole("button", { name: /Other/ }));
+    await pass(100);
+    expect(screen.getByRole("button", { name: /Saved plan/ })).toHaveTextContent("succeeded");
+  });
+
   it("shows how many districts are done, counting failures once", () => {
     show(run({ districts_done: 20, districts_failed: 1 }));
     expect(screen.getByText("20 of 64 districts finished, 1 failed")).toBeInTheDocument();

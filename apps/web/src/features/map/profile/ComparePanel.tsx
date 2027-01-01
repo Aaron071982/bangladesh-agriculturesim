@@ -24,6 +24,9 @@ const SECTIONS = [
 const held = (item: ProfileItem | undefined) => item?.value !== null && item?.value !== undefined;
 
 /** Up to three areas side by side: one metric, unit and period per row. */
+/** Highest values ever seen. Each area has its own date, and the values can still be compared. */
+const RECORDS = new Set(["flood_peak"]);
+
 export function ComparePanel({
   codes,
   boundaryVersion,
@@ -125,7 +128,7 @@ export function ComparePanel({
                           <span className="block text-xs text-slate-600">
                             {[
                               lead.unit && !SILENT_UNITS.has(lead.unit) && formatUnit(lead.unit, locale),
-                              lead.period && formatPeriod(lead.period, locale, group),
+                              lead.period && !RECORDS.has(id) && formatPeriod(lead.period, locale, group),
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -140,6 +143,13 @@ export function ComparePanel({
                               "…"
                             ) : !held(cell) ? (
                               <span className="text-xs text-slate-600">{t("mapNoData")}</span>
+                            ) : RECORDS.has(id) ? (
+                              <>
+                                {valueText(cell!.value!)}
+                                <span className="block text-xs text-slate-600">
+                                  {formatPeriod(cell!.period ?? "", locale, group)}
+                                </span>
+                              </>
                             ) : cell!.period !== lead.period || cell!.unit !== lead.unit ? (
                               <span className="text-xs text-slate-600">
                                 {t("compareOtherPeriod", { period: formatPeriod(cell!.period ?? "", locale, group) })}
