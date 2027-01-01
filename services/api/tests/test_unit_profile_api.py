@@ -1,7 +1,7 @@
 """Metric registry, map values and unit profiles."""
 
 import os
-from datetime import UTC, date, datetime
+from datetime import date
 from typing import Any
 
 import pytest
@@ -11,14 +11,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import AdminUnit, BoundaryVersion, LayerPublication
-from app.domain import AdminLevel, DataNature, PublicationAudience, PublicationStatus
+from app.db.models import AdminUnit
+from app.domain import AdminLevel, DataNature, PublicationAudience
 from app.geo.demo import load_demo
 from app.main import create_app
 from app.schemas.profile import SourcedValueOut
 from app.services import metric_registry as reg
 from app.services.unit_profile import NO_UPAZILA_DATA
-from tests.metric_fixtures import MetricData, codes_at
+from tests.metric_fixtures import MetricData, add_version, codes_at
 
 pytestmark = pytest.mark.integration
 
@@ -202,58 +202,11 @@ def test_unpublished_boundaries_and_tokens_are_enforced(db: Session) -> None:
         assert ok.headers["x-spatial-audience"] == "internal"
 
 
-def _second_version(db: Session) -> str:
-    first = db.scalars(select(BoundaryVersion)).one()
-    pub = db.scalars(
-        select(LayerPublication).where(LayerPublication.boundary_version_id == first.id)
-    ).one()
-    other = BoundaryVersion(
-        code="demo-grid-v0", name="Older", dataset_id=first.dataset_id, is_demo=True
-    )
-    db.add(other)
-    db.flush()
-    div = AdminUnit(
-        boundary_version_id=other.id,
-        level=AdminLevel.DIVISION,
-        code="OLD",
-        name_en="Old",
-        is_demo=True,
-    )
-    db.add(div)
-    db.flush()
-    db.add(
-        AdminUnit(
-            boundary_version_id=other.id,
-            level=AdminLevel.DISTRICT,
-            code="OLD-1",
-            name_en="Old 1",
-            parent_id=div.id,
-            is_demo=True,
-        )
-    )
-    now = datetime.now(UTC)
-    db.add(
-        LayerPublication(
-            layer_id=pub.layer_id,
-            version="demo-grid-v0",
-            boundary_version_id=other.id,
-            status=PublicationStatus.SUPERSEDED,
-            audience=pub.audience,
-            published_by="test",
-            published_at=now,
-            ended_by="test",
-            ended_at=now,
-        )
-    )
-    db.commit()
-    return other.code
-
-
 def test_another_boundary_version_returns_only_its_own_units(
     client: TestClient, data: MetricData
 ) -> None:
     data.crop_value("DEMO-A1", 2023, 4.5)
-    version = _second_version(data.db)
+    version = add_version(data.db)
     data.crop_value("OLD-1", 2020, 3.0)
     old = _values(client, "boro_yield", boundary_version=version)
     assert old["boundary_version"] == version
@@ -454,7 +407,7 @@ def test_district_values_stay_under_the_parent(client: TestClient, data: MetricD
 def test_profile_errors_version_and_etag(client: TestClient, data: MetricData) -> None:
     assert client.get("/api/v1/admin-units/DEMO-A/profile").status_code == 400
     assert client.get("/api/v1/admin-units/NOPE/profile").status_code == 404
-    version = _second_version(data.db)
+    version = add_version(data.db)
     assert client.get("/api/v1/admin-units/OLD-1/profile").status_code == 404
     old = _profile(client, "OLD-1", boundary_version=version)
     assert old["boundary_version"] == version

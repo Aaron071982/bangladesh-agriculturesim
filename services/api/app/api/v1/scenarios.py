@@ -110,7 +110,7 @@ def create_scenario(
     run_out: SimulationRunOut | None = None
     if payload.run_immediately:
         run = phase6.create_simulation_run(
-            write_db, scenario, seed=payload.seed, actor=actor, request_id=req_id
+            write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
         )
         write_db.commit()
         if sync or not enqueue_simulation_run(run.id, settings):
@@ -164,13 +164,12 @@ def trigger_scenario_run(
     settings: AppSettings,
     sync: bool = False,
 ) -> Envelope[SimulationRunOut]:
-    _ = audience
     scenario = write_db.get(Scenario, scenario_id)
     if scenario is None:
         raise NotFoundError(f"Scenario {scenario_id} not found.")
     req_id = getattr(request.state, "request_id", None)
     run = phase6.create_simulation_run(
-        write_db, scenario, seed=payload.seed, actor=actor, request_id=req_id
+        write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
     )
     write_db.commit()
     if sync or not enqueue_simulation_run(run.id, settings):

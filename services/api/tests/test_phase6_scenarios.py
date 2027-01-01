@@ -14,20 +14,29 @@ from app.config import Settings
 from app.db.models import (
     AdminUnit,
     AuditEvent,
+    BoundaryVersion,
     Crop,
     Dataset,
     FoodBalanceRecord,
+    LayerPublication,
+    Scenario,
+    SimulationRun,
     Source,
 )
 from app.domain import (
     AdminLevel,
     CropSeason,
     DataNature,
+    ForecastHorizonType,
     IngestionStatus,
     LicenseStatus,
+    PublicationAudience,
+    PublicationStatus,
+    UserRole,
 )
 from app.main import create_app
 from app.services import phase6
+from tests.metric_fixtures import add_version
 
 pytestmark = pytest.mark.integration
 
@@ -220,3 +229,99 @@ def test_rbac_and_append_only_audit_trigger(
     with pytest.raises(DBAPIError, match="append-only"):
         demo_loaded.execute(text("DELETE FROM audit_events WHERE id = :id"), {"id": ev.id})
     demo_loaded.rollback()
+
+
+def _scenario(db: Session, version: str | None, admin_code: str | None = None) -> Scenario:
+    bv_id = db.scalar(select(BoundaryVersion.id).where(BoundaryVersion.code == version))
+    scenario = Scenario(
+        slug=f"scen-{version}-{admin_code}",
+        name="Stored scenario",
+        boundary_version_id=bv_id,
+        admin_unit_id=db.scalar(
+            select(AdminUnit.id).where(
+                AdminUnit.code == admin_code, AdminUnit.boundary_version_id == bv_id
+            )
+        ),
+        crop_id=db.scalars(select(Crop.id)).one(),
+        target_period_label="2026-27",
+        horizon_type=ForecastHorizonType.NEAR_TERM_2026_2028,
+        parameters={},
+        assumptions=[],
+        created_by="test",
+        created_role=UserRole.POLICY_ANALYST,
+        is_demo=True,
+    )
+    db.add(scenario)
+    db.commit()
+    return scenario
+
+
+def _client(audience: PublicationAudience) -> TestClient:
+    settings = Settings(spatial_audience=audience)
+    return TestClient(create_app(settings), raise_server_exceptions=False)
+
+
+def _withdraw(db: Session, version: str) -> None:
+    pub = db.scalars(
+        select(LayerPublication)
+        .join(BoundaryVersion, BoundaryVersion.id == LayerPublication.boundary_version_id)
+        .where(BoundaryVersion.code == version)
+    ).one()
+    pub.status = PublicationStatus.WITHDRAWN
+    pub.ended_at, pub.ended_by = datetime.now(UTC), "test"
+    db.commit()
+
+
+@pytest.fixture
+def queued(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """Run ids that reached the queue."""
+    ids: list[int] = []
+
+    def enqueue(run_id: int, _settings: object = None) -> bool:
+        ids.append(run_id)
+        return True
+
+    monkeypatch.setattr("app.api.v1.scenarios.enqueue_simulation_run", enqueue)
+    return ids
+
+
+def test_scenario_records_its_boundary_version(client: TestClient, demo_loaded: Session) -> None:
+    district = _seed_phase6(demo_loaded)
+    version = add_version(demo_loaded)
+    body = {"name": "Kept version", "crop_code": "rice_boro", "run_immediately": False}
+    for params, payload, expected in (
+        ({}, {**body, "admin_code": district.code}, "demo-grid-v1"),
+        ({"boundary_version": version}, body, version),
+    ):
+        r = client.post("/api/v1/scenarios", params=params, json=payload)
+        assert r.status_code == 200, r.text
+        stored = demo_loaded.get(Scenario, r.json()["data"]["scenario"]["id"])
+        assert stored is not None
+        assert stored.boundary_version is not None
+        assert stored.boundary_version.code == expected
+
+
+def test_rerun_without_a_known_version_is_refused(demo_loaded: Session, queued: list[int]) -> None:
+    _seed_phase6(demo_loaded)
+    scenario = _scenario(demo_loaded, None)
+    r = _client(PublicationAudience.INTERNAL).post(f"/api/v1/scenarios/{scenario.id}/runs", json={})
+    assert r.status_code == 409
+    assert "again" in r.json()["error"]["message"]
+    assert queued == []
+    assert demo_loaded.scalars(select(SimulationRun)).all() == []
+
+
+@pytest.mark.parametrize("case", ["withdrawn", "other_audience"])
+def test_rerun_on_a_hidden_version_is_not_found(
+    demo_loaded: Session, queued: list[int], case: str
+) -> None:
+    _seed_phase6(demo_loaded)
+    if case == "withdrawn":
+        version = add_version(demo_loaded, status=PublicationStatus.WITHDRAWN)
+    else:
+        version = add_version(demo_loaded, audience=PublicationAudience.INTERNAL)
+    scenario = _scenario(demo_loaded, version, "OLD-1")
+    r = _client(PublicationAudience.PUBLIC).post(f"/api/v1/scenarios/{scenario.id}/runs", json={})
+    assert r.status_code == 404
+    assert queued == []
+    assert demo_loaded.scalars(select(SimulationRun)).all() == []

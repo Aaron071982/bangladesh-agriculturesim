@@ -8,11 +8,13 @@ from sqlalchemy.orm import Session
 from app.db.models import (
     AdminUnit,
     AdminUnitMetric,
+    BoundaryVersion,
     Crop,
     Dataset,
     DatasetVariable,
     HazardExposureRecord,
     IngestionRun,
+    LayerPublication,
     MarketPrice,
     Observation,
     SoilProfile,
@@ -26,6 +28,8 @@ from app.domain import (
     HazardType,
     IngestionRunStatus,
     PriceStage,
+    PublicationAudience,
+    PublicationStatus,
     SuitabilityClass,
     VariableValueType,
 )
@@ -248,3 +252,55 @@ class MetricData:
 
 def codes_at(db: Session, level: AdminLevel) -> set[str]:
     return set(db.scalars(select(AdminUnit.code).where(AdminUnit.level == level)))
+
+
+def add_version(
+    db: Session,
+    code: str = "demo-grid-v0",
+    *,
+    audience: PublicationAudience = PublicationAudience.PUBLIC,
+    status: PublicationStatus = PublicationStatus.SUPERSEDED,
+) -> str:
+    """Another demo boundary version with one division (OLD) and one district (OLD-1)."""
+    first = db.scalars(select(BoundaryVersion).order_by(BoundaryVersion.id)).first()
+    pub = db.scalars(select(LayerPublication).order_by(LayerPublication.id)).first()
+    assert first is not None
+    assert pub is not None
+    other = BoundaryVersion(code=code, name=code, dataset_id=first.dataset_id, is_demo=True)
+    db.add(other)
+    db.flush()
+    div = AdminUnit(
+        boundary_version_id=other.id,
+        level=AdminLevel.DIVISION,
+        code="OLD",
+        name_en="Old",
+        is_demo=True,
+    )
+    db.add(div)
+    db.flush()
+    db.add(
+        AdminUnit(
+            boundary_version_id=other.id,
+            level=AdminLevel.DISTRICT,
+            code="OLD-1",
+            name_en="Old 1",
+            parent_id=div.id,
+            is_demo=True,
+        )
+    )
+    now = datetime.now(UTC)
+    db.add(
+        LayerPublication(
+            layer_id=pub.layer_id,
+            version=code,
+            boundary_version_id=other.id,
+            status=status,
+            audience=audience,
+            published_by="test",
+            published_at=now,
+            ended_by="test",
+            ended_at=now,
+        )
+    )
+    db.commit()
+    return code

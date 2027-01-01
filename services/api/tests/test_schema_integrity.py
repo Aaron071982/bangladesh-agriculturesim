@@ -7,7 +7,7 @@ import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.migration import MigrationContext
 from geoalchemy2 import alembic_helpers
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -17,6 +17,7 @@ from app.db.models import (
     AdminUnit,
     AdminUnitMetric,
     BoundaryVersion,
+    Crop,
     Dataset,
     DatasetVariable,
     IngestionRun,
@@ -24,12 +25,14 @@ from app.db.models import (
 )
 from app.domain import (
     AdminLevel,
+    CropSeason,
     DataNature,
     IngestionRunStatus,
     LicenseStatus,
     VariableValueType,
 )
 from tests.conftest import alembic_config
+from tests.metric_fixtures import add_version
 
 pytestmark = pytest.mark.integration
 
@@ -260,3 +263,46 @@ def test_unit_metrics_migration_goes_down_and_up(db_engine: Engine) -> None:
         command.upgrade(cfg, "head")
     with db_engine.connect() as conn:
         assert conn.execute(exists).scalar_one() is True
+
+
+def test_scenario_version_backfill(db_engine: Engine, demo_loaded: Session) -> None:
+    """District scenarios take their unit's version; an ambiguous national one stays NULL."""
+    cfg = alembic_config(os.environ["DATABASE_URL"])
+    unit = demo_loaded.scalars(
+        select(AdminUnit).where(AdminUnit.level == AdminLevel.DISTRICT).order_by(AdminUnit.code)
+    ).first()
+    assert unit is not None
+    version_id, unit_id = unit.boundary_version_id, unit.id
+    demo_loaded.add(Crop(code="rice_boro", name_en="Boro rice", season=CropSeason.BORO))
+    demo_loaded.commit()
+
+    def add(slug: str, admin_unit_id: int | None) -> None:
+        with db_engine.begin() as conn:
+            conn.execute(
+                text(
+                    "INSERT INTO scenarios (slug, name, admin_unit_id, crop_id, "
+                    "target_period_label, horizon_type, parameters, assumptions, created_by, "
+                    "created_role, data_nature, is_hypothetical, is_demo) "
+                    "SELECT :slug, :slug, :unit, id, '2026-27', 'near_term_2026_2028', '{}', "
+                    "'[]', 't', 'policy_analyst', 'scenario', true, true FROM crops"
+                ),
+                {"slug": slug, "unit": admin_unit_id},
+            )
+
+    def versions() -> dict[str, int | None]:
+        with db_engine.connect() as conn:
+            rows = conn.execute(text("SELECT slug, boundary_version_id FROM scenarios"))
+            return dict(rows.tuples().all())
+
+    command.downgrade(cfg, "f1b6d2c80a47")
+    try:
+        add("district", unit_id)
+        add("national", None)
+    finally:
+        command.upgrade(cfg, "head")
+    assert versions() == {"district": version_id, "national": version_id}
+
+    add_version(demo_loaded)
+    command.downgrade(cfg, "f1b6d2c80a47")
+    command.upgrade(cfg, "head")
+    assert versions() == {"district": version_id, "national": None}

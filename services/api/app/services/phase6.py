@@ -21,6 +21,7 @@ from app import __version__
 from app.db.models import (
     AdminUnit,
     AuditEvent,
+    BoundaryVersion,
     Crop,
     Dataset,
     DatasetVariable,
@@ -38,7 +39,7 @@ from app.domain import (
     PublicationAudience,
     SimulationRunStatus,
 )
-from app.errors import InvalidRequestError, NotFoundError
+from app.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.schemas.phase6 import (
     AuditEventOut,
     FoodBalanceRowOut,
@@ -394,6 +395,7 @@ def create_scenario(
         name=payload.name.strip(),
         description=payload.description.strip() if payload.description else None,
         admin_unit_id=admin_unit_id,
+        boundary_version_id=bv.id,
         crop_id=crop.id,
         target_period_label=payload.target_period_label,
         horizon_type=horizon,
@@ -425,15 +427,29 @@ def create_scenario(
     return scenario
 
 
+def scenario_version(
+    db: Session, scenario: Scenario, audience: PublicationAudience
+) -> BoundaryVersion:
+    """The boundaries a scenario was made for, if this audience may use them. Never guessed."""
+    if scenario.boundary_version is None:
+        raise ConflictError(
+            "This scenario does not record which boundaries it was made for, so it cannot be run. "
+            "Create it again to run it."
+        )
+    return geography.resolve_boundary_version(db, scenario.boundary_version.code, audience)
+
+
 def create_simulation_run(
     db: Session,
     scenario: Scenario,
+    audience: PublicationAudience,
     *,
     seed: int,
     actor: Actor,
     request_id: str | None = None,
 ) -> SimulationRun:
     """Create a queued SimulationRun with reproducibility metadata and audit record."""
+    scenario_version(db, scenario, audience)
     run = SimulationRun(
         scenario_id=scenario.id,
         status=SimulationRunStatus.QUEUED,

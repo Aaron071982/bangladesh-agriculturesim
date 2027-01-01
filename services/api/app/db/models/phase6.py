@@ -30,7 +30,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
 from app.db.models.catalog import Dataset, str_enum
-from app.db.models.geography import AdminUnit
+from app.db.models.geography import AdminUnit, BoundaryVersion
 from app.db.models.intelligence import Crop
 from app.domain import (
     DataNature,
@@ -90,6 +90,12 @@ class Scenario(TimestampMixin, Base):
         index=True,
         comment="NULL indicates national (all 64 districts) scenario scope",
     )
+    boundary_version_id: Mapped[int | None] = mapped_column(
+        ForeignKey("boundary_versions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+        comment="NULL only for older national scenarios whose version cannot be told",
+    )
     crop_id: Mapped[int] = mapped_column(
         ForeignKey("crops.id", ondelete="RESTRICT"), nullable=False, index=True
     )
@@ -108,6 +114,7 @@ class Scenario(TimestampMixin, Base):
     is_demo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
 
     admin_unit: Mapped[AdminUnit | None] = relationship()
+    boundary_version: Mapped[BoundaryVersion | None] = relationship()
     crop: Mapped[Crop] = relationship()
     runs: Mapped[list["SimulationRun"]] = relationship(
         back_populates="scenario", order_by="SimulationRun.id.desc()"
