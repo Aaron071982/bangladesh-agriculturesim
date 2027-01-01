@@ -32,6 +32,7 @@ from app.domain import (
     VariableValueType,
 )
 from app.services.analytics import _percentile_pure, _spearman_pure
+from tests.metric_fixtures import MetricData
 
 
 def test_spearman_and_percentile_pure_math() -> None:
@@ -247,3 +248,29 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
     assert s_data["supports_causal_claims"] is False
     assert len(s_data["parameters"]) == 5
     assert len(s_data["quantiles"]) == 5
+
+
+@pytest.mark.integration
+def test_price_alert_needs_the_same_month_a_year_earlier(
+    demo_loaded: Session, client: TestClient
+) -> None:
+    data = MetricData(demo_loaded)
+    # A1: a real pair, +25%. With a gap in the series its 12th earlier row is 2024-11 at 20.
+    data.price("DEMO-A1", 2024, 11, 20.0)
+    data.price("DEMO-A1", 2025, 1, 40.0)
+    for month in range(2, 13):
+        data.price("DEMO-A1", 2025, month, 41.0)
+    data.price("DEMO-A1", 2026, 1, 50.0)
+    # A2: no price for 2025-01, so nothing to compare with.
+    data.price("DEMO-A2", 2024, 12, 20.0)
+    data.price("DEMO-A2", 2026, 1, 50.0)
+    # B1: an older pair does not stand in for the newest month.
+    data.price("DEMO-B1", 2024, 1, 20.0)
+    data.price("DEMO-B1", 2025, 1, 40.0)
+    data.price("DEMO-B1", 2026, 2, 41.0)
+
+    r = client.get("/api/v1/analytics/alerts", params={"category": "price_surge"})
+    alerts = r.json()["data"]["alerts"]
+    assert [(a["admin_code"], a["period_label"], a["observed_value"]) for a in alerts] == [
+        ("DEMO-A1", "2026-01", 25.0)
+    ]

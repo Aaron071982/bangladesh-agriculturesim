@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 import random
 from collections import defaultdict
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Literal
 
 from sqlalchemy import select
@@ -222,34 +222,31 @@ def _flood_alerts(
 def _price_alerts(
     session: Session, units_by_id: dict[int, AdminUnit]
 ) -> list[EarlyWarningAlertOut]:
+    """Latest price against the same calendar month a year earlier; no pair, no alert."""
     alerts: list[EarlyWarningAlertOut] = []
     if not units_by_id:
         return alerts
     rows = session.scalars(
-        select(MarketPrice)
-        .where(
+        select(MarketPrice).where(
             MarketPrice.commodity_code == "rice_coarse",
             MarketPrice.price_stage == PriceStage.RETAIL,
             MarketPrice.admin_unit_id.in_(list(units_by_id.keys())),
             MarketPrice.value.is_not(None),
         )
-        .order_by(MarketPrice.admin_unit_id, MarketPrice.period_start.desc())
     ).all()
-    by_unit: dict[int, list[MarketPrice]] = defaultdict(list)
+    by_unit: dict[int, dict[date, MarketPrice]] = defaultdict(dict)
     for row in rows:
-        if row.admin_unit_id is not None and len(by_unit[row.admin_unit_id]) < 13:
-            by_unit[row.admin_unit_id].append(row)
+        if row.admin_unit_id is not None:
+            by_unit[row.admin_unit_id][row.period_start.replace(day=1)] = row
 
-    for uid, series in by_unit.items():
-        if len(series) < 2:
+    for uid, months in by_unit.items():
+        month = max(months)
+        latest = months[month]
+        prior = months.get(month.replace(year=month.year - 1))
+        if prior is None:
             continue
-        latest = series[0]
-        latest_val = latest.value
-        if latest_val is None:
-            continue
-        prior = series[12] if len(series) >= 13 and series[12].value is not None else series[-1]
-        prior_val = prior.value
-        if prior_val is None or prior_val <= 0:
+        latest_val, prior_val = latest.value, prior.value
+        if latest_val is None or prior_val is None or prior_val <= 0:
             continue
         pct = 100.0 * (float(latest_val) - float(prior_val)) / float(prior_val)
         if pct >= 10.0:
