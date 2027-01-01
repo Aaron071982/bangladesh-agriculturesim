@@ -230,7 +230,7 @@ def queued(monkeypatch: pytest.MonkeyPatch) -> list[int]:
         ids.append(run_id)
         return True
 
-    monkeypatch.setattr("app.api.v1.scenarios.enqueue_simulation_run", enqueue)
+    monkeypatch.setattr("app.worker.scenarios.enqueue_simulation_run", enqueue)
     return ids
 
 

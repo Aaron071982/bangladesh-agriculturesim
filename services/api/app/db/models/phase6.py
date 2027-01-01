@@ -24,6 +24,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -35,6 +36,8 @@ from app.db.models.intelligence import Crop
 from app.domain import (
     DataNature,
     ForecastHorizonType,
+    ScenarioScope,
+    SimulationRunKind,
     SimulationRunStatus,
     UserRole,
 )
@@ -90,6 +93,13 @@ class Scenario(TimestampMixin, Base):
         index=True,
         comment="NULL indicates national (all 64 districts) scenario scope",
     )
+    scope: Mapped[ScenarioScope] = mapped_column(
+        str_enum(ScenarioScope, "scenario_scope"),
+        nullable=False,
+        default=ScenarioScope.SINGLE,
+        server_default=ScenarioScope.SINGLE.value,
+        comment="single: one district, or the country as one unit; all_districts: each alone",
+    )
     boundary_version_id: Mapped[int | None] = mapped_column(
         ForeignKey("boundary_versions.id", ondelete="RESTRICT"),
         nullable=True,
@@ -123,6 +133,9 @@ class Scenario(TimestampMixin, Base):
     __table_args__ = (
         CheckConstraint("data_nature = 'scenario'", name="scenario_data_nature"),
         CheckConstraint("is_hypothetical = true", name="scenario_always_hypothetical"),
+        CheckConstraint(
+            "scope = 'single' OR admin_unit_id IS NULL", name="all_districts_names_none"
+        ),
     )
 
 
@@ -135,6 +148,26 @@ class SimulationRun(TimestampMixin, Base):
     scenario_id: Mapped[int] = mapped_column(
         ForeignKey("scenarios.id", ondelete="RESTRICT"), nullable=False, index=True
     )
+    run_kind: Mapped[SimulationRunKind] = mapped_column(
+        str_enum(SimulationRunKind, "simulation_run_kind"),
+        nullable=False,
+        default=SimulationRunKind.SINGLE,
+        server_default=SimulationRunKind.SINGLE.value,
+    )
+    parent_run_id: Mapped[int | None] = mapped_column(
+        ForeignKey("simulation_runs.id", ondelete="RESTRICT")
+    )
+    admin_unit_id: Mapped[int | None] = mapped_column(
+        ForeignKey("admin_units.id", ondelete="RESTRICT"),
+        index=True,
+        comment="Set for district runs of a batch; otherwise see the scenario",
+    )
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    baseline_json: Mapped[dict[str, Any] | None] = mapped_column(
+        JSONB(none_as_null=True),
+        comment="The exact inputs this run used; a batch holds its food balance",
+    )
+    baseline_sha256: Mapped[str | None] = mapped_column(String(64))
     status: Mapped[SimulationRunStatus] = mapped_column(
         str_enum(SimulationRunStatus, "simulation_run_status"),
         nullable=False,
@@ -160,7 +193,21 @@ class SimulationRun(TimestampMixin, Base):
         back_populates="run", order_by="SimulationOutput.id"
     )
 
-    __table_args__ = (Index("ix_simulation_runs_scenario_status", "scenario_id", "status"),)
+    __table_args__ = (
+        Index("ix_simulation_runs_scenario_status", "scenario_id", "status"),
+        UniqueConstraint("parent_run_id", "admin_unit_id", name="uq_simulation_runs_parent_unit"),
+        Index(
+            "uq_simulation_runs_one_active_batch",
+            "run_kind",
+            unique=True,
+            postgresql_where=text("run_kind = 'batch' AND status IN ('queued', 'running')"),
+        ),
+        CheckConstraint(
+            "(run_kind = 'district') = (parent_run_id IS NOT NULL) "
+            "AND (parent_run_id IS NULL) = (admin_unit_id IS NULL)",
+            name="district_has_parent_and_unit",
+        ),
+    )
 
 
 class SimulationOutput(TimestampMixin, Base):

@@ -276,6 +276,19 @@ class UserRole(StrEnum):
     SYSTEM_ADMIN = "system_admin"
 
 
+class ScenarioScope(StrEnum):
+    """`single` is one district or the country as one unit; `all_districts` runs each alone."""
+
+    SINGLE = "single"
+    ALL_DISTRICTS = "all_districts"
+
+
+class SimulationRunKind(StrEnum):
+    SINGLE = "single"
+    BATCH = "batch"  # parent of one run per district
+    DISTRICT = "district"  # one district of a batch
+
+
 class SimulationRunStatus(StrEnum):
     QUEUED = "queued"
     RUNNING = "running"

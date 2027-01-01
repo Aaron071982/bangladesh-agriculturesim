@@ -7,7 +7,9 @@ guaranteeing byte-identical reproducibility for any `(baseline, parameters, seed
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
+from collections import defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, replace
 from typing import Any
 
 SIMULATION_MODEL_SLUG = "bdtwin-policy-sim-fao33-v1"
@@ -19,6 +21,11 @@ ET0_TEMP_ELASTICITY_PER_C = 0.045
 HEAT_YIELD_PENALTY_PER_C = 0.040
 PADDY_TO_MILLED_RATIO = 0.67
 BASELINE_YIELD_RMSE_T_HA = 0.2134
+M3_PER_MCM_MM_HA = 1e5  # million m3 over 1 ha, as a depth in mm
+CORRELATED_ERRORS_NOTE = (
+    "The national interval adds the districts draw by draw, so district errors are treated as "
+    "fully correlated. This makes the interval wide rather than narrow."
+)
 
 
 @dataclass(frozen=True)
@@ -127,6 +134,119 @@ def _metric_row(
     }
 
 
+# code, label, unit, name of its Monte Carlo draws (None: no interval is modelled)
+METRIC_SPECS: tuple[tuple[str, str, str, str | None], ...] = (
+    ("yield_t_ha", "{crop} yield", "t/ha", "yield"),
+    ("area_ha", "{crop} harvested area", "ha", None),
+    ("production_mt", "{crop} milled production", "t", "prod"),
+    ("gross_irrigation_mm", "Gross seasonal irrigation depth", "mm", "gir"),
+    ("irrigation_volume_mcm", "Gross seasonal irrigation volume", "10^6 m3", "vol"),
+    (
+        "gross_margin_bdt_ha",
+        "Estimated farm gross margin (user-assumed costs)",
+        "BDT/ha",
+        "margin",
+    ),
+    (
+        "fiscal_subsidy_outlay_m_bdt",
+        "Hypothetical public fertilizer subsidy outlay",
+        "10^6 BDT",
+        None,
+    ),
+    (
+        "national_rice_import_need_kt",
+        "Implied national rice import need (paddy eq., FBS {year})",
+        "1000 t",
+        "import",
+    ),
+    ("national_rice_ssr_pct", "National rice self-sufficiency ratio (SSR)", "%", "ssr"),
+    ("national_rice_idr_pct", "National rice import dependency ratio (IDR)", "%", None),
+)
+
+LIMITATIONS = (
+    "HYPOTHETICAL SCENARIO - NOT a causal policy estimate (supports_causal_claims=false).",
+    (
+        "Uses deterministic FAO-33 & agronomic approximations; not calibrated with "
+        "DSSAT/APSIM or BWDB aquifer limits."
+    ),
+    (
+        "Farm input costs (ECON-02) and MoF budget baselines (FIN-01) are user assumptions "
+        "pending official agency APIs."
+    ),
+    (
+        "Coastal soil salinity (SRDI) and hydraulic flood depth (BWDB) remain excluded "
+        "pending agency agreements."
+    ),
+    "Not scientifically peer-reviewed (SCI-08) or government-certified.",
+)
+
+
+def _metric_rows(
+    baseline: SimBaseline,
+    base: dict[str, float],
+    scenario: dict[str, float],
+    draws: dict[str, list[float]],
+) -> list[dict[str, Any]]:
+    return [
+        _metric_row(
+            code=code,
+            label=label.format(crop=baseline.crop_name, year=baseline.fbs_year),
+            unit=unit,
+            baseline=base[code],
+            scenario=scenario[code],
+            draws=draws[key] if key else None,
+        )
+        for code, label, unit, key in METRIC_SPECS
+    ]
+
+
+def _risk_level(scen_idr_pct: float, scen_prod_mt: float, base_prod_mt: float) -> str:
+    if scen_idr_pct >= 5.0 or scen_prod_mt < base_prod_mt * 0.92:
+        return "elevated"
+    if scen_idr_pct >= 2.0 or scen_prod_mt < base_prod_mt * 0.97:
+        return "moderate"
+    return "low"
+
+
+def _assumptions(baseline: SimBaseline, params: SimParameters) -> list[str]:
+    return [
+        (
+            f"Rainfall shock: {params.rainfall_delta_pct:+.1f}%; "
+            f"Temperature shift: {params.temp_delta_c:+.1f} C."
+        ),
+        (
+            f"Irrigation efficiency target: {params.irrigation_efficiency_target:.2f} "
+            f"(baseline {max(0.3, baseline.irrigation_efficiency):.2f})."
+        ),
+        f"Harvested area adjustment: {params.irrigated_area_change_pct:+.1f}%.",
+        (
+            f"Fertilizer subsidy: {params.fertilizer_subsidy_pct:.1f}% of user-assumed "
+            f"{params.baseline_fertilizer_cost_bdt_ha:,.0f} BDT/ha."
+        ),
+        (
+            f"Farm-gate price shock: {params.farm_gate_price_shock_pct:+.1f}% on user-assumed "
+            f"{params.baseline_farm_gate_price_bdt_kg:.1f} BDT/kg."
+        ),
+        (
+            f"Biophysical approximations: FAO-33 Ky={FAO33_RICE_KY}, "
+            f"ET0={ET0_TEMP_ELASTICITY_PER_C * 100:.1f}%/C, "
+            f"heat={HEAT_YIELD_PENALTY_PER_C * 100:.1f}%/C."
+        ),
+        (
+            f"National food balance propagated on FAOSTAT {baseline.fbs_year} Rice & Products "
+            f"sheet (milled/paddy={PADDY_TO_MILLED_RATIO})."
+        ),
+    ]
+
+
+def _rice_balance(baseline: SimBaseline, delta_paddy_kt: float) -> tuple[float, float, float]:
+    """Import need (kt), self-sufficiency (%) and import dependency (%) after a change in crop."""
+    production = max(0.0, baseline.fbs_production_kt + delta_paddy_kt)
+    imports = max(0.0, baseline.fbs_import_kt - delta_paddy_kt)
+    supply = max(1.0, production + imports - baseline.fbs_export_kt)
+    return imports, (production / supply) * 100.0, (imports / supply) * 100.0
+
+
 def _clamp(val: float, lo: float, hi: float) -> float:
     return max(lo, min(hi, val))
 
@@ -162,9 +282,7 @@ def _run_mc_draws(
         vd = (gd / 1000.0) * (scen_area * 10_000.0) / 1_000_000.0
         md = yd * 1000.0 * scen_price - scen_cost_ha
         dp_kt = ((pd - base_prod_mt) / PADDY_TO_MILLED_RATIO) / 1000.0
-        imp_d = max(0.0, baseline.fbs_import_kt - dp_kt)
-        prod_d_kt = max(0.0, baseline.fbs_production_kt + dp_kt)
-        den_d = max(1.0, prod_d_kt + imp_d - baseline.fbs_export_kt)
+        imp_d, ssr_d, _idr_d = _rice_balance(baseline, dp_kt)
 
         out["yield"].append(yd)
         out["prod"].append(pd)
@@ -172,7 +290,7 @@ def _run_mc_draws(
         out["vol"].append(vd)
         out["margin"].append(md)
         out["import"].append(imp_d)
-        out["ssr"].append((prod_d_kt / den_d) * 100.0)
+        out["ssr"].append(ssr_d)
     return out
 
 
@@ -181,8 +299,12 @@ def execute_simulation(
     params: SimParameters,
     *,
     seed: int = DEFAULT_SIM_SEED,
+    include_draws: bool = False,
 ) -> dict[str, Any]:
-    """Run deterministic 10-stage simulation pipeline returning metrics, intervals, and caveats."""
+    """Run deterministic 10-stage simulation pipeline returning metrics, intervals, and caveats.
+
+    `include_draws` adds the raw Monte Carlo draws, for adding districts up draw by draw.
+    """
     rng = random.Random(seed)  # noqa: S311 - deterministic scientific PRNG, not cryptographic
 
     base_etc = max(100.0, baseline.etc_mm)
@@ -227,16 +349,8 @@ def execute_simulation(
     fiscal_subsidy_m_bdt = (subsidy_per_ha * scen_area) / 1_000_000.0
 
     delta_paddy_kt = ((scen_prod_mt - base_prod_mt) / PADDY_TO_MILLED_RATIO) / 1000.0
-    scen_fbs_prod_kt = max(0.0, baseline.fbs_production_kt + delta_paddy_kt)
-    scen_fbs_import_kt = max(0.0, baseline.fbs_import_kt - delta_paddy_kt)
-    base_denom = max(
-        1.0, baseline.fbs_production_kt + baseline.fbs_import_kt - baseline.fbs_export_kt
-    )
-    scen_denom = max(1.0, scen_fbs_prod_kt + scen_fbs_import_kt - baseline.fbs_export_kt)
-    base_ssr_pct = (baseline.fbs_production_kt / base_denom) * 100.0
-    scen_ssr_pct = (scen_fbs_prod_kt / scen_denom) * 100.0
-    base_idr_pct = (baseline.fbs_import_kt / base_denom) * 100.0
-    scen_idr_pct = (scen_fbs_import_kt / scen_denom) * 100.0
+    _base_import_kt, base_ssr_pct, base_idr_pct = _rice_balance(baseline, 0.0)
+    scen_fbs_import_kt, scen_ssr_pct, scen_idr_pct = _rice_balance(baseline, delta_paddy_kt)
 
     mc = _run_mc_draws(
         rng=rng,
@@ -251,138 +365,33 @@ def execute_simulation(
         base_prod_mt=base_prod_mt,
     )
 
-    metrics = [
-        _metric_row(
-            code="yield_t_ha",
-            label=f"{baseline.crop_name} yield",
-            unit="t/ha",
-            baseline=baseline.yield_t_ha,
-            scenario=scen_yield,
-            draws=mc["yield"],
-        ),
-        _metric_row(
-            code="area_ha",
-            label=f"{baseline.crop_name} harvested area",
-            unit="ha",
-            baseline=baseline.area_ha,
-            scenario=scen_area,
-        ),
-        _metric_row(
-            code="production_mt",
-            label=f"{baseline.crop_name} milled production",
-            unit="t",
-            baseline=base_prod_mt,
-            scenario=scen_prod_mt,
-            draws=mc["prod"],
-        ),
-        _metric_row(
-            code="gross_irrigation_mm",
-            label="Gross seasonal irrigation depth",
-            unit="mm",
-            baseline=base_gir,
-            scenario=scen_gir,
-            draws=mc["gir"],
-        ),
-        _metric_row(
-            code="irrigation_volume_mcm",
-            label="Gross seasonal irrigation volume",
-            unit="10^6 m3",
-            baseline=base_vol_mcm,
-            scenario=scen_vol_mcm,
-            draws=mc["vol"],
-        ),
-        _metric_row(
-            code="gross_margin_bdt_ha",
-            label="Estimated farm gross margin (user-assumed costs)",
-            unit="BDT/ha",
-            baseline=base_margin_ha,
-            scenario=scen_margin_ha,
-            draws=mc["margin"],
-        ),
-        _metric_row(
-            code="fiscal_subsidy_outlay_m_bdt",
-            label="Hypothetical public fertilizer subsidy outlay",
-            unit="10^6 BDT",
-            baseline=0.0,
-            scenario=fiscal_subsidy_m_bdt,
-        ),
-        _metric_row(
-            code="national_rice_import_need_kt",
-            label=f"Implied national rice import need (paddy eq., FBS {baseline.fbs_year})",
-            unit="1000 t",
-            baseline=baseline.fbs_import_kt,
-            scenario=scen_fbs_import_kt,
-            draws=mc["import"],
-        ),
-        _metric_row(
-            code="national_rice_ssr_pct",
-            label="National rice self-sufficiency ratio (SSR)",
-            unit="%",
-            baseline=base_ssr_pct,
-            scenario=scen_ssr_pct,
-            draws=mc["ssr"],
-        ),
-        _metric_row(
-            code="national_rice_idr_pct",
-            label="National rice import dependency ratio (IDR)",
-            unit="%",
-            baseline=base_idr_pct,
-            scenario=scen_idr_pct,
-        ),
-    ]
+    base_values = {
+        "yield_t_ha": baseline.yield_t_ha,
+        "area_ha": baseline.area_ha,
+        "production_mt": base_prod_mt,
+        "gross_irrigation_mm": base_gir,
+        "irrigation_volume_mcm": base_vol_mcm,
+        "gross_margin_bdt_ha": base_margin_ha,
+        "fiscal_subsidy_outlay_m_bdt": 0.0,
+        "national_rice_import_need_kt": baseline.fbs_import_kt,
+        "national_rice_ssr_pct": base_ssr_pct,
+        "national_rice_idr_pct": base_idr_pct,
+    }
+    scen_values = {
+        "yield_t_ha": scen_yield,
+        "area_ha": scen_area,
+        "production_mt": scen_prod_mt,
+        "gross_irrigation_mm": scen_gir,
+        "irrigation_volume_mcm": scen_vol_mcm,
+        "gross_margin_bdt_ha": scen_margin_ha,
+        "fiscal_subsidy_outlay_m_bdt": fiscal_subsidy_m_bdt,
+        "national_rice_import_need_kt": scen_fbs_import_kt,
+        "national_rice_ssr_pct": scen_ssr_pct,
+        "national_rice_idr_pct": scen_idr_pct,
+    }
+    metrics = _metric_rows(baseline, base_values, scen_values, mc)
 
-    risk_level = (
-        "elevated"
-        if scen_idr_pct >= 5.0 or (scen_prod_mt < base_prod_mt * 0.92)
-        else ("moderate" if scen_idr_pct >= 2.0 or scen_prod_mt < base_prod_mt * 0.97 else "low")
-    )
-
-    assumptions = [
-        (
-            f"Rainfall shock: {params.rainfall_delta_pct:+.1f}%; "
-            f"Temperature shift: {params.temp_delta_c:+.1f} C."
-        ),
-        (
-            f"Irrigation efficiency target: {params.irrigation_efficiency_target:.2f} "
-            f"(baseline {base_eff:.2f})."
-        ),
-        f"Harvested area adjustment: {params.irrigated_area_change_pct:+.1f}%.",
-        (
-            f"Fertilizer subsidy: {params.fertilizer_subsidy_pct:.1f}% of user-assumed "
-            f"{params.baseline_fertilizer_cost_bdt_ha:,.0f} BDT/ha."
-        ),
-        (
-            f"Farm-gate price shock: {params.farm_gate_price_shock_pct:+.1f}% on user-assumed "
-            f"{base_price:.1f} BDT/kg."
-        ),
-        (
-            f"Biophysical approximations: FAO-33 Ky={FAO33_RICE_KY}, "
-            f"ET0={ET0_TEMP_ELASTICITY_PER_C * 100:.1f}%/C, "
-            f"heat={HEAT_YIELD_PENALTY_PER_C * 100:.1f}%/C."
-        ),
-        (
-            f"National food balance propagated on FAOSTAT {baseline.fbs_year} Rice & Products "
-            f"sheet (milled/paddy={PADDY_TO_MILLED_RATIO})."
-        ),
-    ]
-    limitations = [
-        "HYPOTHETICAL SCENARIO - NOT a causal policy estimate (supports_causal_claims=false).",
-        (
-            "Uses deterministic FAO-33 & agronomic approximations; not calibrated with "
-            "DSSAT/APSIM or BWDB aquifer limits."
-        ),
-        (
-            "Farm input costs (ECON-02) and MoF budget baselines (FIN-01) are user assumptions "
-            "pending official agency APIs."
-        ),
-        (
-            "Coastal soil salinity (SRDI) and hydraulic flood depth (BWDB) remain excluded "
-            "pending agency agreements."
-        ),
-        "Not scientifically peer-reviewed (SCI-08) or government-certified.",
-    ]
-
-    return {
+    out: dict[str, Any] = {
         "model_version_slug": SIMULATION_MODEL_SLUG,
         "seed": seed,
         "mc_draws": SIMULATION_MC_DRAWS,
@@ -394,7 +403,7 @@ def execute_simulation(
         "crop_code": baseline.crop_code,
         "crop_name": baseline.crop_name,
         "target_period_label": baseline.target_period_label,
-        "food_security_risk": risk_level,
+        "food_security_risk": _risk_level(scen_idr_pct, scen_prod_mt, base_prod_mt),
         "water_balance_comparison": {
             "baseline_etc_mm": round(base_etc, 2),
             "scenario_etc_mm": round(scen_etc, 2),
@@ -403,7 +412,110 @@ def execute_simulation(
             "baseline_gross_irrigation_mm": round(base_gir, 2),
             "scenario_gross_irrigation_mm": round(scen_gir, 2),
         },
-        "assumptions": assumptions,
-        "limitations": limitations,
+        "assumptions": _assumptions(baseline, params),
+        "limitations": list(LIMITATIONS),
         "metrics": metrics,
+    }
+    if include_draws:
+        out["draws"] = mc
+    return out
+
+
+def _weighted(total: float, weight: float) -> float:
+    return total / weight if weight > 0 else 0.0
+
+
+def aggregate_districts(
+    districts: Iterable[tuple[SimBaseline, dict[str, Any]]], params: SimParameters
+) -> dict[str, Any]:
+    """National result from district results that carry their draws.
+
+    Area, production, water volume and subsidy are summed. Yield, irrigation depth and margin
+    follow from those sums. The food balance is worked out once from the summed production.
+    Draw i of the country is the sum of draw i of every district.
+    """
+    base: dict[str, float] = defaultdict(float)
+    scen: dict[str, float] = defaultdict(float)
+    draws = {key: [0.0] * SIMULATION_MC_DRAWS for key in ("prod", "vol", "margin")}
+    first: SimBaseline | None = None
+    for baseline, result in districts:
+        first = first or baseline
+        rows = {m["metric_code"]: m for m in result["metrics"]}
+        water = result["water_balance_comparison"]
+        for totals, side in ((base, "baseline"), (scen, "scenario")):
+            values = {code: row[f"{side}_value"] for code, row in rows.items()}
+            area = values["area_ha"]
+            totals["area"] += area
+            totals["prod"] += values["production_mt"]
+            totals["vol"] += values["irrigation_volume_mcm"]
+            totals["subsidy"] += values["fiscal_subsidy_outlay_m_bdt"]
+            totals["margin"] += values["gross_margin_bdt_ha"] * area
+            totals["etc"] += water[f"{side}_etc_mm"] * area
+            totals["peff"] += water[f"{side}_effective_precip_mm"] * area
+        base["efficiency"] += baseline.irrigation_efficiency * baseline.area_ha
+        scen_area = rows["area_ha"]["scenario_value"]
+        for key, weight in (("prod", 1.0), ("vol", 1.0), ("margin", scen_area)):
+            summed = draws[key]
+            for i, value in enumerate(result["draws"][key]):
+                summed[i] += value * weight
+    if first is None:
+        raise ValueError("no district results to add up")
+
+    def side_values(totals: dict[str, float], delta_kt: float) -> dict[str, float]:
+        need, ssr, idr = _rice_balance(first, delta_kt)
+        return {
+            "yield_t_ha": _weighted(totals["prod"], totals["area"]),
+            "area_ha": totals["area"],
+            "production_mt": totals["prod"],
+            "gross_irrigation_mm": _weighted(totals["vol"] * M3_PER_MCM_MM_HA, totals["area"]),
+            "irrigation_volume_mcm": totals["vol"],
+            "gross_margin_bdt_ha": _weighted(totals["margin"], totals["area"]),
+            "fiscal_subsidy_outlay_m_bdt": totals["subsidy"],
+            "national_rice_import_need_kt": need,
+            "national_rice_ssr_pct": ssr,
+            "national_rice_idr_pct": idr,
+        }
+
+    def paddy_kt(production_mt: float) -> float:
+        return ((production_mt - base["prod"]) / PADDY_TO_MILLED_RATIO) / 1000.0
+
+    base_values, scen_values = side_values(base, 0.0), side_values(scen, paddy_kt(scen["prod"]))
+    balances = [_rice_balance(first, paddy_kt(p)) for p in draws["prod"]]
+    national = replace(
+        first,
+        scope_code="NATIONAL",
+        scope_name="National (all 64 districts)",
+        area_ha=base["area"],
+        yield_t_ha=base_values["yield_t_ha"],
+        irrigation_efficiency=_weighted(base["efficiency"], base["area"]),
+    )
+    metrics = _metric_rows(
+        national,
+        base_values,
+        scen_values,
+        {
+            "yield": [_weighted(p, scen["area"]) for p in draws["prod"]],
+            "prod": draws["prod"],
+            "gir": [_weighted(v * M3_PER_MCM_MM_HA, scen["area"]) for v in draws["vol"]],
+            "vol": draws["vol"],
+            "margin": [_weighted(m, scen["area"]) for m in draws["margin"]],
+            "import": [b[0] for b in balances],
+            "ssr": [b[1] for b in balances],
+        },
+    )
+    return {
+        "metrics": metrics,
+        "food_security_risk": _risk_level(
+            scen_values["national_rice_idr_pct"], scen["prod"], base["prod"]
+        ),
+        "water_balance_comparison": {
+            "baseline_etc_mm": round(_weighted(base["etc"], base["area"]), 2),
+            "scenario_etc_mm": round(_weighted(scen["etc"], scen["area"]), 2),
+            "baseline_effective_precip_mm": round(_weighted(base["peff"], base["area"]), 2),
+            "scenario_effective_precip_mm": round(_weighted(scen["peff"], scen["area"]), 2),
+            "baseline_gross_irrigation_mm": round(base_values["gross_irrigation_mm"], 2),
+            "scenario_gross_irrigation_mm": round(scen_values["gross_irrigation_mm"], 2),
+        },
+        "assumptions": [*_assumptions(national, params), CORRELATED_ERRORS_NOTE],
+        "limitations": list(LIMITATIONS),
     }

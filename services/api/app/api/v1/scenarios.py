@@ -16,6 +16,7 @@ from app.api.deps import (
     WriteDbSession,
 )
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
+from app.domain import ScenarioScope
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.phase6 import (
     AuditEventOut,
@@ -29,7 +30,8 @@ from app.schemas.phase6 import (
 )
 from app.services import phase6
 from app.services.http_cache import spatial_cache_headers
-from app.worker.scenarios import enqueue_simulation_run
+from app.services.simulation_batch import request_run
+from app.worker.scenarios import dispatch_run, finish_active_batches, queue_available
 
 router = APIRouter(tags=["scenarios-food-security"])
 
@@ -107,13 +109,11 @@ def create_scenario(
     )
     run_out: SimulationRunOut | None = None
     if payload.run_immediately:
-        run = phase6.create_simulation_run(
+        run = request_run(
             write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
         )
         write_db.commit()
-        if sync or not enqueue_simulation_run(run.id, settings):
-            phase6.execute_simulation_run(write_db, run.id)
-            write_db.commit()
+        dispatch_run(write_db, run.id, settings, sync=sync)
         run_out = phase6.get_simulation_run(write_db, run.id, audience)
     else:
         write_db.commit()
@@ -164,13 +164,13 @@ def trigger_scenario_run(
 ) -> Envelope[SimulationRunOut]:
     scenario = phase6.get_scenario(write_db, scenario_id, audience)
     req_id = getattr(request.state, "request_id", None)
-    run = phase6.create_simulation_run(
+    if scenario.scope is ScenarioScope.ALL_DISTRICTS and not queue_available(settings):
+        finish_active_batches(write_db)
+    run = request_run(
         write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
     )
     write_db.commit()
-    if sync or not enqueue_simulation_run(run.id, settings):
-        phase6.execute_simulation_run(write_db, run.id)
-        write_db.commit()
+    dispatch_run(write_db, run.id, settings, sync=sync)
     return Envelope(data=phase6.get_simulation_run(write_db, run.id, audience))
 
 

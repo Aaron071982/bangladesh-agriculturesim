@@ -67,6 +67,13 @@ class CropWaterInputs:
     seasons: dict[int, dict[str, Season]]
 
 
+def dataset_checksums(db: Session) -> dict[str, str]:
+    rows = db.execute(
+        select(Dataset.slug, Dataset.checksum_sha256).where(Dataset.slug.in_(INPUT_SLUGS))
+    ).tuples()
+    return {slug: checksum or "unhashed" for slug, checksum in rows}
+
+
 def resolve_food_balance(db: Session, is_demo: bool) -> FoodBalanceBaseline:
     """The latest national rice balance."""
     row = db.scalars(

@@ -449,7 +449,7 @@ def _district_sections(
         alerts=ProfileAlertsOut(items=analytics.district_alerts(session, unit)),
         simulations=ProfileSimulationsOut(
             runs=runs,
-            null_reason=None if runs else "No scenario has been run for this district alone.",
+            null_reason=None if runs else "No scenario has been run for this district.",
         ),
     )
 

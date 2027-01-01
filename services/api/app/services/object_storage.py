@@ -21,7 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import ModelVersion, SimulationRun
+from app.db.models import AdminUnit, ModelVersion, SimulationRun
 from app.schemas.system import ObjectStorageStatusOut, StoredArtifactOut
 
 logger = logging.getLogger(__name__)
@@ -231,10 +231,36 @@ def sync_system_artifacts(
         mv.artifact_uri = rec.uri
         uploaded.append({"uri": rec.uri, "sha256": rec.sha256, "size_bytes": rec.size_bytes})
 
-    runs = session.scalars(select(SimulationRun).order_by(SimulationRun.id.desc()).limit(20)).all()
+    runs = session.scalars(
+        select(SimulationRun)
+        .where(SimulationRun.parent_run_id.is_(None))
+        .order_by(SimulationRun.id.desc())
+        .limit(20)
+    ).all()
     for run in runs:
+        children = session.execute(
+            select(
+                SimulationRun.id,
+                AdminUnit.code,
+                SimulationRun.status,
+                SimulationRun.baseline_sha256,
+            )
+            .join(AdminUnit, AdminUnit.id == SimulationRun.admin_unit_id)
+            .where(SimulationRun.parent_run_id == run.id)
+            .order_by(AdminUnit.code)
+        ).tuples()
         payload = json.dumps(
             {
+                "run_kind": run.run_kind.value,
+                "children": [
+                    {
+                        "run_id": child_id,
+                        "district": code,
+                        "status": status.value,
+                        "baseline_sha256": digest,
+                    }
+                    for child_id, code, status, digest in children
+                ],
                 "run_id": run.id,
                 "scenario_id": run.scenario_id,
                 "status": run.status.value,

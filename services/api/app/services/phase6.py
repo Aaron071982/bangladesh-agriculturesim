@@ -10,14 +10,11 @@ Performance & security invariants:
 from __future__ import annotations
 
 import secrets
-import time
-from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
-from app import __version__
 from app.db.models import (
     AdminUnit,
     AuditEvent,
@@ -50,12 +47,6 @@ from app.schemas.phase6 import (
 from app.schemas.profile import ProfileRunOut
 from app.services import geography
 from app.services.auth import Actor, record_audit_event
-from app.services.simulation_engine import (
-    SIMULATION_MODEL_SLUG,
-    SimParameters,
-    execute_simulation,
-)
-from app.services.simulation_inputs import INPUT_SLUGS, resolve_baseline
 
 # --- Food Balance Sheets (FOOD-01/02/03) -----------------------------------------------------
 
@@ -207,13 +198,6 @@ def _horizon_for_period(period_label: str) -> ForecastHorizonType:
     return ForecastHorizonType.SCENARIO_2032_2035
 
 
-def _collect_dataset_checksums(db: Session) -> dict[str, str]:
-    rows = db.execute(
-        select(Dataset.slug, Dataset.checksum_sha256).where(Dataset.slug.in_(INPUT_SLUGS))
-    ).all()
-    return {r.slug: r.checksum_sha256 or "unhashed" for r in rows}
-
-
 def create_scenario(
     db: Session,
     audience: PublicationAudience,
@@ -340,121 +324,6 @@ def scenario_version(
     return geography.resolve_boundary_version(db, scenario.boundary_version.code, audience)
 
 
-def create_simulation_run(
-    db: Session,
-    scenario: Scenario,
-    audience: PublicationAudience,
-    *,
-    seed: int,
-    actor: Actor,
-    request_id: str | None = None,
-) -> SimulationRun:
-    """Create a queued SimulationRun with reproducibility metadata and audit record."""
-    scenario_version(db, scenario, audience)
-    run = SimulationRun(
-        scenario_id=scenario.id,
-        status=SimulationRunStatus.QUEUED,
-        seed=seed,
-        code_version=__version__,
-        model_version_slug=SIMULATION_MODEL_SLUG,
-        dataset_checksums=_collect_dataset_checksums(db),
-        requested_by=actor.actor_id,
-        requested_role=actor.role,
-        is_demo=scenario.is_demo,
-    )
-    db.add(run)
-    db.flush()
-
-    record_audit_event(
-        db,
-        actor=actor,
-        action="scenario.run_requested",
-        resource_type="simulation_run",
-        resource_id=str(run.id),
-        request_id=request_id,
-        details={"scenario_id": scenario.id, "seed": seed},
-    )
-    return run
-
-
-def execute_simulation_run(db: Session, run_id: int) -> SimulationRun:
-    """Execute a queued SimulationRun deterministically and persist outputs + audit trail."""
-    run = db.get(SimulationRun, run_id)
-    if run is None:
-        raise NotFoundError(f"Simulation run {run_id} not found.")
-    scenario = db.get(Scenario, run.scenario_id)
-    if scenario is None:
-        raise NotFoundError(f"Scenario {run.scenario_id} not found.")
-
-    t0 = time.perf_counter()
-    run.status = SimulationRunStatus.RUNNING
-    run.started_at = datetime.now(UTC)
-    db.flush()
-
-    try:
-        baseline = resolve_baseline(db, scenario, scenario.admin_unit_id)
-        params = SimParameters(**scenario.parameters)
-        result = execute_simulation(baseline, params, seed=run.seed)
-
-        for m in result["metrics"]:
-            db.add(
-                SimulationOutput(
-                    run_id=run.id,
-                    admin_unit_id=scenario.admin_unit_id,
-                    metric_code=m["metric_code"],
-                    metric_label=m["metric_label"],
-                    unit=m["unit"],
-                    baseline_value=m["baseline_value"],
-                    scenario_value=m["scenario_value"],
-                    delta_value=m["delta_value"],
-                    delta_pct=m["delta_pct"],
-                    lower_80=m["lower_80"],
-                    upper_80=m["upper_80"],
-                    lower_95=m["lower_95"],
-                    upper_95=m["upper_95"],
-                    data_nature=DataNature.SCENARIO,
-                    is_hypothetical=True,
-                )
-            )
-
-        run.summary_json = {
-            "water_balance_comparison": result["water_balance_comparison"],
-            "food_security_risk": result["food_security_risk"],
-            "assumptions": result["assumptions"],
-            "limitations": result["limitations"],
-            "supports_causal_claims": False,
-            "mc_draws": result["mc_draws"],
-        }
-        run.execution_ms = max(1, int((time.perf_counter() - t0) * 1000))
-        run.status = SimulationRunStatus.SUCCEEDED
-        run.finished_at = datetime.now(UTC)
-        db.flush()
-
-        record_audit_event(
-            db,
-            actor=Actor(actor_id=run.requested_by, role=run.requested_role, authenticated=True),
-            action="scenario.run_completed",
-            resource_type="simulation_run",
-            resource_id=str(run.id),
-            details={"execution_ms": run.execution_ms, "seed": run.seed},
-        )
-    except Exception as exc:
-        run.status = SimulationRunStatus.FAILED
-        run.error_message = str(exc)
-        run.finished_at = datetime.now(UTC)
-        run.execution_ms = max(1, int((time.perf_counter() - t0) * 1000))
-        db.flush()
-        record_audit_event(
-            db,
-            actor=Actor(actor_id=run.requested_by, role=run.requested_role, authenticated=True),
-            action="scenario.run_failed",
-            resource_type="simulation_run",
-            resource_id=str(run.id),
-            details={"error": str(exc)},
-        )
-    return run
-
-
 def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
     row = db.execute(
         select(
@@ -471,7 +340,9 @@ def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
             Crop.name_en.label("crop_name_en"),
         )
         .join(Crop, Crop.id == Scenario.crop_id)
-        .outerjoin(AdminUnit, AdminUnit.id == Scenario.admin_unit_id)
+        .outerjoin(
+            AdminUnit, AdminUnit.id == func.coalesce(run.admin_unit_id, Scenario.admin_unit_id)
+        )
         .where(Scenario.id == run.scenario_id)
     ).one()
 
@@ -588,7 +459,7 @@ def list_scenarios(
     for r in rows:
         latest_run = db.execute(
             select(SimulationRun.id, SimulationRun.status)
-            .where(SimulationRun.scenario_id == r.id)
+            .where(SimulationRun.scenario_id == r.id, SimulationRun.parent_run_id.is_(None))
             .order_by(SimulationRun.id.desc())
             .limit(1)
         ).one_or_none()
@@ -623,7 +494,7 @@ def list_scenarios(
 def district_runs(
     db: Session, admin_unit_id: int, audience: PublicationAudience, *, limit: int = 20
 ) -> list[ProfileRunOut]:
-    """Finished runs for one district, newest first."""
+    """Finished runs for one district, alone or within a batch, newest first."""
     rows = db.execute(
         select(
             SimulationRun.id,
@@ -636,7 +507,7 @@ def district_runs(
         .join(Scenario, Scenario.id == SimulationRun.scenario_id)
         .join(Crop, Crop.id == Scenario.crop_id)
         .where(
-            Scenario.admin_unit_id == admin_unit_id,
+            func.coalesce(SimulationRun.admin_unit_id, Scenario.admin_unit_id) == admin_unit_id,
             SimulationRun.status == SimulationRunStatus.SUCCEEDED,
             visible_scenarios(audience),
         )
