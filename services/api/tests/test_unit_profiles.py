@@ -1,15 +1,31 @@
 """Zonal statistics, landscape classification and the unit-profile ingestion."""
 
+import hashlib
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import pytest
 import rasterio
+from geoalchemy2.shape import from_shape, to_shape
+from pyproj import Geod
 from rasterio.transform import from_origin
-from shapely.geometry import MultiPolygon, Polygon, box
+from shapely.geometry import LineString, MultiPolygon, Polygon, box
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
+from app.db.models import AdminUnit, VectorFeature, VectorFeatureSet
+from app.etl.heightmap import write_tileset
+from app.etl.hydrorivers import _to_3857
 from app.etl.worldcover import WORLDCOVER_CLASSES
-from app.etl.zonal import LandCoverResult, ZonalError, equal_area_km2, land_cover_shares
+from app.etl.zonal import (
+    LandCoverResult,
+    ZonalError,
+    equal_area_km2,
+    land_cover_shares,
+    river_stats,
+    terrain_stats,
+)
 from app.geo.landscape import LandscapeType, classify_landscape
 
 
@@ -182,3 +198,137 @@ def test_low_coverage_has_shares_but_no_type() -> None:
     assert reason is not None
     assert "89.9%" in reason
     assert classify_landscape(_result(unclassified=10.0, c40=90.0))[0] is LandscapeType.CROPLAND
+
+
+def _unit_box(db: Session, code: str) -> tuple[AdminUnit, tuple[float, float, float, float]]:
+    unit = db.scalars(select(AdminUnit).where(AdminUnit.code == code)).one()
+    assert unit.geom is not None
+    return unit, to_shape(unit.geom).bounds
+
+
+def _rivers(db: Session, unit: AdminUnit, lines: list[tuple[LineString, int | None]]) -> int:
+    fs = VectorFeatureSet(
+        dataset_id=unit.boundary_version.dataset_id,
+        version="test-rivers",
+        geometry_type="LineString",
+        feature_count=len(lines),
+        is_demo=True,
+    )
+    db.add(fs)
+    db.flush()
+    for i, (line, order) in enumerate(lines):
+        wkb = from_shape(_to_3857(line), srid=3857)
+        db.add(
+            VectorFeature(
+                feature_set_id=fs.id,
+                source_feature_id=str(i),
+                properties={"ORD_STRA": order},
+                geom_source_3857=wkb,
+                geom_3857=wkb,
+            )
+        )
+    db.flush()
+    return fs.id
+
+
+@pytest.mark.integration
+def test_river_length_counts_only_the_part_inside(demo_loaded: Session) -> None:
+    unit, (west, south, _east, north) = _unit_box(demo_loaded, "DEMO-A1")
+    lat = (south + north) / 2
+    geod = Geod(ellps="WGS84")
+    start, _, _ = geod.fwd(west, lat, 270, 5_000)
+    end, _, _ = geod.fwd(west, lat, 90, 5_000)
+    outside = LineString([(west - 1, lat), (west - 0.5, lat)])
+    fs_id = _rivers(demo_loaded, unit, [(LineString([(start, lat), (end, lat)]), 3), (outside, 9)])
+    r = river_stats(demo_loaded, unit.id, fs_id)
+    assert r.length_km == pytest.approx(5.0, rel=1e-3)
+    assert r.max_stream_order == 3
+    assert r.reach_count == 1
+
+
+@pytest.mark.integration
+def test_no_mapped_reach_is_a_measured_zero(demo_loaded: Session) -> None:
+    unit, (west, south, _e, _n) = _unit_box(demo_loaded, "DEMO-A1")
+    far = LineString([(west - 3, south), (west - 2, south)])
+    r = river_stats(demo_loaded, unit.id, _rivers(demo_loaded, unit, [(far, 2)]))
+    assert (r.length_km, r.max_stream_order, r.reach_count) == (0.0, None, 0)
+
+
+BOUNDS = (92.0, 21.0, 92.2, 21.2)
+
+
+def _release(
+    tmp_path: Path, height: Callable[[np.ndarray, np.ndarray], np.ndarray]
+) -> tuple[Path, Path]:
+    """A small ellipsoidal release and a geoid grid with a constant undulation of -50 m."""
+    res = 1 / 3600
+    west, south, east, north = BOUNDS
+    cols = round((east - west) / res) + 4
+    rows = round((north - south) / res) + 4
+    transform = from_origin(west - 2 * res, north + 2 * res, res, res)
+    lon = west - 2 * res + (np.arange(cols) + 0.5) * res
+    lat = north + 2 * res - (np.arange(rows) + 0.5) * res
+    heights = height(*np.meshgrid(lon, lat))
+    dest = tmp_path / "release"
+    write_tileset(heights, transform, BOUNDS, dest, maxzoom=12, attribution="test")
+    geoid = tmp_path / "geoid.tif"
+    with rasterio.open(
+        geoid,
+        "w",
+        driver="GTiff",
+        width=48,
+        height=48,
+        count=1,
+        dtype="float32",
+        crs="EPSG:4326",
+        transform=from_origin(91, 22, 1 / 24, 1 / 24),
+    ) as dst:
+        dst.write(np.full((48, 48), -50.0, dtype="float32"), 1)
+    return dest, geoid
+
+
+def _fingerprint(root: Path) -> dict[str, tuple[str, int]]:
+    return {
+        str(p.relative_to(root)): (
+            hashlib.sha256(p.read_bytes()).hexdigest(),
+            p.stat().st_mtime_ns,
+        )
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
+
+
+def test_terrain_converts_to_height_above_mean_sea_level(tmp_path: Path) -> None:
+    dest, geoid = _release(tmp_path, lambda lon, lat: np.full(lon.shape, 60.0))
+    before = _fingerprint(dest)
+    t = terrain_stats(box(92.05, 21.05, 92.15, 21.15), dest, geoid)
+    assert (t.min_m, t.mean_m, t.max_m) == pytest.approx((110.0, 110.0, 110.0), abs=0.11)
+    assert t.coverage_pct == 100.0
+    assert _fingerprint(dest) == before
+
+
+def test_terrain_posts_on_tile_edges_count_once(tmp_path: Path) -> None:
+    dest, geoid = _release(tmp_path, lambda lon, lat: (lon - 92.0) * 1000)
+    t = terrain_stats(box(92.05, 21.05, 92.15, 21.15), dest, geoid)
+    spacing = 180 / 4096 / 64
+    assert t.post_count == pytest.approx((0.1 / spacing) ** 2, rel=0.02)
+    assert t.mean_m == pytest.approx(150.0, abs=0.5)
+    assert t.min_m == pytest.approx(100.0, abs=1.0)
+    assert t.max_m == pytest.approx(200.0, abs=1.0)
+
+
+def test_partly_covered_unit_has_no_elevation(tmp_path: Path) -> None:
+    dest, geoid = _release(tmp_path, lambda lon, lat: np.full(lon.shape, 60.0))
+    t = terrain_stats(box(92.1, 21.05, 92.2004, 21.15), dest, geoid)
+    assert 99.0 < t.coverage_pct < 100.0
+    assert (t.min_m, t.mean_m, t.max_m, t.post_count) == (None, None, None, 0)
+    far = terrain_stats(box(89, 23, 89.1, 23.1), dest, geoid)
+    assert far.coverage_pct == 0.0
+    assert far.mean_m is None
+
+
+def test_missing_terrain_tile_is_an_error(tmp_path: Path) -> None:
+    dest, geoid = _release(tmp_path, lambda lon, lat: np.full(lon.shape, 60.0))
+    next((dest / "12").rglob("*.terrain")).unlink()
+    with pytest.raises(ZonalError, match="missing"):
+        terrain_stats(box(92.001, 21.001, 92.199, 21.199), dest, geoid)
