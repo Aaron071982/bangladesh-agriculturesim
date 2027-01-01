@@ -1,16 +1,19 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 
-import type { MapMetric } from "@/lib/api/schemas";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 
 import type { Classification, ClassifyMethod } from "../choropleth";
-import { formatPeriod, formatUnit, formatValue } from "../format";
+import { formatValue } from "../format";
 
 /** The stripes drawn on the map for units without data (see engines/adminLayers.ts). */
 export const NO_DATA_SWATCH =
   "repeating-linear-gradient(135deg, #64748b 0 1px, #e8f4ef 1px 6px)";
+
+/** A change that cannot be told from zero: its colour shows through white stripes. */
+export const UNCERTAIN_SWATCH = "repeating-linear-gradient(45deg, #ffffff 0 3px, #8a8f98 3px 7px)";
 
 export function Swatch({ background }: { background: string }) {
   return (
@@ -23,19 +26,24 @@ export function Swatch({ background }: { background: string }) {
 }
 
 export function ChoroplethLegend({
-  metric,
-  period,
+  title,
+  subtitle,
   classification,
-  noDataCount,
+  gaps,
   method,
   onMethod,
+  children,
 }: {
-  metric: MapMetric;
-  period: string | null;
+  title: string;
+  /** Unit and period. */
+  subtitle: string;
   classification: Classification;
-  noDataCount: number;
+  /** Hatched units: why, and how many. */
+  gaps: { label: string; count: number; background?: string }[];
   method: ClassifyMethod;
   onMethod: (method: ClassifyMethod) => void;
+  /** Notes and source. */
+  children?: ReactNode;
 }) {
   const { t, locale } = useLocale();
   const value = (n: number) => formatValue(n, locale);
@@ -45,11 +53,8 @@ export function ChoroplethLegend({
       aria-label={t("mapLegend")}
       className="w-full rounded-md border border-slate-300 bg-white p-3 text-xs text-slate-700 md:w-56"
     >
-      <h2 className="text-sm font-semibold text-slate-900">{locale === "bn" ? metric.label_bn : metric.label_en}</h2>
-      <p className="text-xs">
-        {formatUnit(metric.unit, locale)}
-        {period && ` · ${formatPeriod(period, locale, metric.group)}`}
-      </p>
+      <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
+      <p className="text-xs">{subtitle}</p>
       <ul className="my-2 space-y-1 tabular-nums text-slate-900">
         {classification.classes.map((c) => (
           <li key={c.color} className="flex items-center gap-2">
@@ -57,10 +62,12 @@ export function ChoroplethLegend({
             {c.min === c.max ? value(c.min) : `${value(c.min)} – ${value(c.max)}`}
           </li>
         ))}
-        <li className="flex items-center gap-2">
-          <Swatch background={NO_DATA_SWATCH} />
-          {t("mapNoData")} ({value(noDataCount)})
-        </li>
+        {gaps.map((gap) => (
+          <li key={gap.label} className="flex items-center gap-2">
+            <Swatch background={gap.background ?? NO_DATA_SWATCH} />
+            {gap.label} ({value(gap.count)})
+          </li>
+        ))}
       </ul>
       <SegmentedControl
         size="sm"
@@ -71,10 +78,7 @@ export function ChoroplethLegend({
         <SegmentedControlItem value="quantile" label={t("mapClassesQuantile")} />
         <SegmentedControlItem value="equal" label={t("mapClassesEqual")} />
       </SegmentedControl>
-      <p className="mt-2 text-xs">{locale === "bn" ? metric.note_bn : metric.note_en}</p>
-      <p className="mt-1 line-clamp-2 text-xs" title={metric.citation ?? undefined}>
-        {t("mapSource", { source: metric.citation ?? metric.dataset_slug })}
-      </p>
+      {children}
     </section>
   );
 }

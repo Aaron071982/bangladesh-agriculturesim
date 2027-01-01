@@ -850,6 +850,7 @@ def test_zero_baselines_have_no_percentage(data: MetricData, client: TestClient)
         assert (subsidy["delta_pct"], subsidy["delta_pct_null_reason"]) == (None, "baseline_zero")
         assert (area["delta_pct"], area["delta_pct_null_reason"]) == (0.0, None)
     brief = client.get(f"/api/v1/scenarios/runs/{run['id']}/brief").text
+    assert "mostly uniform national coefficients" in brief
     assert "not defined: baseline is zero" in brief
 
 

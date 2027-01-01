@@ -26,6 +26,10 @@ CORRELATED_ERRORS_NOTE = (
     "The national interval adds the districts draw by draw, so district errors are treated as "
     "fully correlated. This makes the interval wide rather than narrow."
 )
+UNIFORM_COEFFICIENTS_NOTE = (
+    "The current engine uses mostly uniform national coefficients (heat, subsidy, area, price), "
+    "so differences between districts mainly reflect baseline production and water balance."
+)
 
 
 @dataclass(frozen=True)

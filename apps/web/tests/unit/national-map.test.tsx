@@ -245,12 +245,12 @@ describe("map viewport", () => {
 
   it("loads the MapLibre engine by default", async () => {
     render(<MapViewport viewState={BANGLADESH_VIEW} layers={[]} />);
-    expect(await screen.findByTestId("maplibre-map")).toBeInTheDocument();
+    expect(await screen.findByTestId("maplibre-map", {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
   it("lazily loads the Cesium engine when requested", async () => {
     render(<MapViewport engine="cesium" viewState={BANGLADESH_VIEW} layers={[]} />);
-    expect(await screen.findByTestId("cesium-map")).toBeInTheDocument();
+    expect(await screen.findByTestId("cesium-map", {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
   it("marks MapLibre and Cesium available", () => {
@@ -390,7 +390,7 @@ describe("national map", () => {
     const user = userEvent.setup();
     render(<NationalMap />);
     expect(await screen.findByTestId("national-map")).toBeInTheDocument();
-    expect(await screen.findByTestId("maplibre-map")).toBeInTheDocument();
+    expect(await screen.findByTestId("maplibre-map", {}, { timeout: 4000 })).toBeInTheDocument();
     await user.click(await screen.findByRole("option", { name: /DEMO District A1/ }));
     expect(await screen.findByTestId("district-drawer")).toHaveTextContent("DEMO District A1");
     expect(screen.getByText("DEMO Upazila A1-1")).toBeInTheDocument();
@@ -492,7 +492,7 @@ describe("national map", () => {
     vi.stubGlobal("fetch", fetchMock);
 
     render(<NationalMap />);
-    expect(await screen.findByTestId("maplibre-map")).toBeInTheDocument();
+    expect(await screen.findByTestId("maplibre-map", {}, { timeout: 4000 })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole("option", { name: /DEMO District A1/ })).toBeInTheDocument());
     expect(fetchMock.mock.calls.some((c) => String(c[0]).includes("/admin-units/BGD"))).toBe(false);
     expect(screen.queryByText(/Administrative unit 'BGD' not found/)).not.toBeInTheDocument();

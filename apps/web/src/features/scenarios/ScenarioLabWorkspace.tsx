@@ -1,22 +1,30 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import type * as echarts from "echarts";
 
 import { ProvenanceChart } from "@/components/charts/EChart";
 import { DataNatureBadge } from "@/components/ui/Badges";
-import { browserGet, browserPost } from "@/lib/api/browser";
+import { formatValue } from "@/features/map/format";
+import { browserPost } from "@/lib/api/browser";
 import {
   envelope,
   scenarioCreateSchema,
-  simulationRunSchema,
   type AdminUnit,
   type Crop,
   type ScenarioSummary,
   type SimulationRun,
 } from "@/lib/api/schemas";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+
+import { DistrictResultsMap } from "./DistrictResultsMap";
+import { CorrelatedErrorsNote, DeltaText, useDeltaText } from "./RunNotes";
+import { isActive, useSimulationRun } from "./useSimulationRun";
+
+/** Choices of area besides the districts. The first runs on one national baseline. */
+const NATIONAL = "NATIONAL";
+const ALL_DISTRICTS = "ALL_DISTRICTS";
 
 interface PresetSpec {
   id: string;
@@ -89,19 +97,25 @@ const TARGET_PERIODS = [
   { value: "2034-35", tag: "2032-2035 Scenario" },
 ];
 
+/** ECharts puts tooltip text on the page as HTML. */
+const echartsText = (text: string) =>
+  text.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+
 interface Props {
   crops: Crop[];
   districts: AdminUnit[];
   initialScenarios: ScenarioSummary[];
   initialRun: SimulationRun | null;
+  initialError?: string | null;
 }
 
-export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initialRun }: Props) {
-  const { formatPlaceName } = useLocale();
+export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initialRun, initialError = null }: Props) {
+  const { t, formatPlaceName } = useLocale();
+  const deltaText = useDeltaText();
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>(initialScenarios);
-  const [activeRun, setActiveRun] = useState<SimulationRun | null>(initialRun);
+  const { run: activeRun, show: showRun, open: openRun, hasStalled, checkAgain } = useSimulationRun(initialRun);
   const [submitting, setSubmitting] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
 
   // Builder state
   const [name, setName] = useState<string>(PRESETS[0]!.name);
@@ -120,14 +134,6 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
   const [priceShock, setPriceShock] = useState<number>(0);
   const [seed, setSeed] = useState<number>(20261228);
 
-  const pollTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (pollTimer.current) clearInterval(pollTimer.current);
-    };
-  }, []);
-
   const applyPreset = (p: PresetSpec) => {
     setName(p.name);
     setAdminCode(
@@ -145,28 +151,22 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
     setPriceShock(p.priceShock);
   };
 
-  const pollRunUntilComplete = (runId: number) => {
-    if (pollTimer.current) clearInterval(pollTimer.current);
-    let attempts = 0;
-    pollTimer.current = setInterval(() => {
-      attempts += 1;
-      void browserGet(`/scenarios/runs/${runId}`, envelope(simulationRunSchema)).then((res) => {
-        if (!res.ok) return;
-        const r = res.data.data;
-        setActiveRun(r);
-        if (r.status === "succeeded" || r.status === "failed" || attempts >= 25) {
-          if (pollTimer.current) clearInterval(pollTimer.current);
-          pollTimer.current = null;
-          setScenarios((prev) =>
-            prev.map((s) =>
-              s.id === r.scenario_id
-                ? { ...s, latest_run_id: r.id, latest_run_status: r.status }
-                : s,
-            ),
-          );
-        }
-      });
-    }, 500);
+  /** Fills the builder with a saved scenario. */
+  const reopen = (scenario: ScenarioSummary) => {
+    const number = (key: string, set: (value: number) => void) => {
+      const value = scenario.parameters[key];
+      if (typeof value === "number") set(value);
+    };
+    setName(scenario.name);
+    setAdminCode(scenario.scope === "all_districts" ? ALL_DISTRICTS : scenario.scope_code);
+    setCropCode(scenario.crop_code);
+    setTargetPeriod(scenario.target_period_label);
+    number("rainfall_delta_pct", setRainfallDelta);
+    number("temp_delta_c", setTempDelta);
+    number("irrigation_efficiency_target", setEffTarget);
+    number("irrigated_area_change_pct", setAreaDelta);
+    number("fertilizer_subsidy_pct", setSubsidyPct);
+    number("farm_gate_price_shock_pct", setPriceShock);
   };
 
   const handleRunScenario = async (ev: React.FormEvent) => {
@@ -177,7 +177,8 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
       "/scenarios",
       {
         name: name.trim() || "Custom Policy Scenario",
-        admin_code: adminCode === "NATIONAL" ? null : adminCode,
+        scope: adminCode === ALL_DISTRICTS ? "all_districts" : "single",
+        admin_code: adminCode === NATIONAL || adminCode === ALL_DISTRICTS ? null : adminCode,
         crop_code: cropCode,
         target_period_label: targetPeriod,
         parameters: {
@@ -195,27 +196,17 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
     );
     setSubmitting(false);
     if (!res.ok) {
-      setErrorMsg(res.message);
+      setErrorMsg(res.status === 409 ? t("simBatchBusy") : res.message);
       return;
     }
     const { scenario, run } = res.data.data;
     setScenarios((prev) => [scenario, ...prev.filter((s) => s.id !== scenario.id)]);
-    if (run) {
-      setActiveRun(run);
-      if (run.status === "queued" || run.status === "running") {
-        pollRunUntilComplete(run.id);
-      }
-    }
+    if (run) showRun(run);
   };
 
   const loadExistingRun = async (runId: number) => {
     setErrorMsg(null);
-    const res = await browserGet(`/scenarios/runs/${runId}`, envelope(simulationRunSchema));
-    if (res.ok) {
-      setActiveRun(res.data.data);
-    } else {
-      setErrorMsg(res.message);
-    }
+    setErrorMsg(await openRun(runId));
   };
 
   const outputByCode = useMemo(() => {
@@ -225,7 +216,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
   }, [activeRun]);
 
   const waterChartOption = useMemo<echarts.EChartsCoreOption>(() => {
-    const wb = (activeRun?.water_balance_comparison ?? {}) as Record<string, number>;
+    const wb = (activeRun?.water_balance_comparison ?? {}) as Record<string, number | undefined>;
     return {
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
       legend: { top: 0, textStyle: { fontSize: 11 } },
@@ -240,9 +231,9 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
           name: "Baseline",
           type: "bar",
           data: [
-            wb.baseline_etc_mm ?? 0,
-            wb.baseline_effective_precip_mm ?? 0,
-            wb.baseline_gross_irrigation_mm ?? 0,
+            wb.baseline_etc_mm ?? null,
+            wb.baseline_effective_precip_mm ?? null,
+            wb.baseline_gross_irrigation_mm ?? null,
           ],
           itemStyle: { color: "#64748b" },
         },
@@ -250,9 +241,9 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
           name: "Hypothetical scenario",
           type: "bar",
           data: [
-            wb.scenario_etc_mm ?? 0,
-            wb.scenario_effective_precip_mm ?? 0,
-            wb.scenario_gross_irrigation_mm ?? 0,
+            wb.scenario_etc_mm ?? null,
+            wb.scenario_effective_precip_mm ?? null,
+            wb.scenario_gross_irrigation_mm ?? null,
           ],
           itemStyle: { color: "#7c3aed" },
         },
@@ -271,26 +262,36 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
     const items = tracked
       .map((c) => outputByCode.get(c))
       .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    const label = (i: (typeof items)[number]) => i.metric_label.replace(" (user-assumed costs)", "");
     return {
-      tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        formatter: (points: { dataIndex: number }[]) =>
+          points
+            .flatMap((p) => items[p.dataIndex] ?? [])
+            .map((i) => `${echartsText(label(i))}: ${deltaText(i)}`)
+            .join("<br/>"),
+      },
       grid: { left: 170, right: 24, top: 24, bottom: 28 },
       xAxis: { type: "value", name: "% change vs. baseline" },
       yAxis: {
         type: "category",
-        data: items.map((i) => i.metric_label.replace(" (user-assumed costs)", "")),
+        // A change that is not defined has no bar, so the axis says why.
+        data: items.map((i) => (i.delta_pct === null ? `${label(i)}\n${deltaText(i)}` : label(i))),
       },
       series: [
         {
           name: "Scenario Δ%",
           type: "bar",
           data: items.map((i) => ({
-            value: i.delta_pct ?? 0,
-            itemStyle: { color: (i.delta_pct ?? 0) >= 0 ? "#059669" : "#dc2626" },
+            value: i.delta_pct,
+            itemStyle: { color: i.delta_pct !== null && i.delta_pct < 0 ? "#dc2626" : "#059669" },
           })),
         },
       ],
     };
-  }, [outputByCode]);
+  }, [outputByCode, deltaText]);
 
   const yieldOut = outputByCode.get("yield_t_ha");
   const prodOut = outputByCode.get("production_mt");
@@ -324,7 +325,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
         <form
           onSubmit={(e) => void handleRunScenario(e)}
           data-testid="scenario-builder-form"
-          className="space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:col-span-5"
+          className="min-w-0 space-y-4 rounded-lg border border-slate-200 bg-white p-4 shadow-sm xl:col-span-5"
         >
           <div>
             <h2 className="text-base font-semibold text-slate-900">
@@ -369,7 +370,8 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                 onChange={(e) => setAdminCode(e.target.value)}
                 className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
               >
-                <option value="NATIONAL">National (all 64 districts)</option>
+                <option value={NATIONAL}>National (one combined baseline)</option>
+                <option value={ALL_DISTRICTS}>{t("simAllDistricts")}</option>
                 {districts.map((d) => {
                   const fmt = formatPlaceName(d.name_en, d.name_bn);
                   return (
@@ -538,7 +540,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
           </div>
 
           {errorMsg && (
-            <p className="rounded border border-red-300 bg-red-50 p-2.5 text-xs text-red-900">
+            <p role="alert" className="rounded border border-red-300 bg-red-50 p-2.5 text-xs text-red-900">
               {errorMsg}
             </p>
           )}
@@ -563,8 +565,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                   <li key={s.id}>
                     <button
                       type="button"
-                      disabled={!s.latest_run_id}
-                      onClick={() => s.latest_run_id && void loadExistingRun(s.latest_run_id)}
+                      onClick={() => (s.latest_run_id ? void loadExistingRun(s.latest_run_id) : reopen(s))}
                       className={`w-full rounded border px-2.5 py-1.5 text-left transition ${
                         activeRun?.scenario_id === s.id
                           ? "border-purple-400 bg-purple-50"
@@ -574,11 +575,15 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                       <div className="flex items-center justify-between gap-2">
                         <span className="truncate font-semibold text-slate-900">{s.name}</span>
                         <span className="shrink-0 font-mono text-[10px] uppercase text-slate-600">
-                          {s.latest_run_status ?? "draft"}
+                          {s.latest_run_id === null
+                            ? t("simNotRunYet")
+                            : s.latest_run_id === activeRun?.id
+                              ? activeRun.status
+                              : s.latest_run_status}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-600">
-                        {s.scope_name_en} · {s.crop_name_en} · {s.target_period_label}
+                        {formatPlaceName(s.scope_name_en, s.scope_name_bn).label} · {s.crop_name_en} · {s.target_period_label}
                       </p>
                     </button>
                   </li>
@@ -589,7 +594,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
         </form>
 
         {/* Right: Baseline vs Scenario Results (SIM-05, DSS-07) */}
-        <div className="space-y-4 xl:col-span-7">
+        <div className="min-w-0 space-y-4 xl:col-span-7">
           {!activeRun ? (
             <div className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-600">
               Configure parameters on the left and click{" "}
@@ -617,7 +622,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                     {activeRun.scenario_name}
                   </h2>
                   <p className="text-xs text-slate-600">
-                    {activeRun.scope_name_en} ({activeRun.scope_code}) · {activeRun.crop_name_en} ·{" "}
+                    {formatPlaceName(activeRun.scope_name_en, activeRun.scope_name_bn).label} ({activeRun.scope_code}) · {activeRun.crop_name_en} ·{" "}
                     {activeRun.target_period_label} · Seed{" "}
                     <code className="font-mono">{activeRun.seed}</code>
                   </p>
@@ -642,10 +647,8 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                 )}
               </div>
 
-              {activeRun.status === "queued" || activeRun.status === "running" ? (
-                <div className="rounded-lg border border-sky-200 bg-sky-50 p-6 text-center text-sm text-sky-900">
-                  Executing 1,000-draw Monte Carlo simulation on Redis background worker…
-                </div>
+              {isActive(activeRun) ? (
+                <RunProgress run={activeRun} hasStalled={hasStalled} onCheckAgain={checkAgain} />
               ) : activeRun.status === "failed" ? (
                 <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-900">
                   Simulation failed: {activeRun.error_message}
@@ -693,12 +696,14 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                           Base: {out?.baseline_value != null ? fmt(out.baseline_value) : "—"} ·{" "}
                           <strong
                             className={
-                              (out?.delta_pct ?? 0) >= 0 ? "text-emerald-700" : "text-red-700"
+                              out?.delta_pct == null
+                                ? "text-slate-700"
+                                : out.delta_pct >= 0
+                                  ? "text-emerald-700"
+                                  : "text-red-700"
                             }
                           >
-                            {out?.delta_pct != null
-                              ? `${out.delta_pct >= 0 ? "+" : ""}${out.delta_pct}%`
-                              : "n/a"}
+                            {out ? deltaText(out) : "—"}
                           </strong>
                         </p>
                         {out?.lower_95 != null && out?.upper_95 != null && (
@@ -709,6 +714,17 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                       </div>
                     ))}
                   </div>
+
+                  {activeRun.run_kind === "batch" && (
+                    <>
+                      {activeRun.national_null_reason ? (
+                        <p className="text-sm text-slate-700">{activeRun.national_null_reason}</p>
+                      ) : (
+                        <CorrelatedErrorsNote />
+                      )}
+                      <DistrictResultsMap key={activeRun.id} runId={activeRun.id} />
+                    </>
+                  )}
 
                   {/* Charts */}
                   <div className="grid gap-4 lg:grid-cols-2">
@@ -734,10 +750,15 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
 
                   {/* Full 10-Metric Uncertainty Table */}
                   <section className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3 id="national-results-title" className="text-sm font-semibold text-slate-900">
                       Complete baseline vs. scenario table (with 80% &amp; 95% intervals)
                     </h3>
-                    <div className="mt-2 overflow-x-auto">
+                    <div
+                      className="mt-2 overflow-x-auto"
+                      tabIndex={0}
+                      role="group"
+                      aria-labelledby="national-results-title"
+                    >
                       <table className="min-w-full divide-y divide-slate-200 text-xs">
                         <thead>
                           <tr className="bg-slate-50 text-left font-semibold text-slate-700">
@@ -767,9 +788,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                                 }) ?? "—"}
                               </td>
                               <td className="px-2.5 py-1.5 text-right font-mono">
-                                {o.delta_pct != null
-                                  ? `${o.delta_pct >= 0 ? "+" : ""}${o.delta_pct}%`
-                                  : "—"}
+                                <DeltaText delta={o} />
                               </td>
                               <td className="px-2.5 py-1.5 text-right font-mono text-[11px] text-purple-900">
                                 {o.lower_95 != null && o.upper_95 != null
@@ -821,6 +840,60 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function RunProgress({
+  run,
+  hasStalled,
+  onCheckAgain,
+}: {
+  run: SimulationRun;
+  hasStalled: boolean;
+  onCheckAgain: () => void;
+}) {
+  const { t, locale } = useLocale();
+  const { districts_total: total, districts_failed: failed } = run;
+  const finished = run.districts_done ?? 0; // failures included
+  // Zero until the worker has split the run into districts.
+  const text = total
+    ? t("simProgress", {
+        done: formatValue(finished, locale),
+        total: formatValue(total, locale),
+        failed: formatValue(failed ?? 0, locale),
+      })
+    : null;
+  return (
+    <div className="space-y-3 rounded-lg border border-sky-200 bg-sky-50 p-6 text-center text-sm text-sky-900">
+      <p>Executing 1,000-draw Monte Carlo simulation on Redis background worker…</p>
+      {text && total && (
+        <div>
+          <div
+            role="progressbar"
+            aria-label={text}
+            aria-valuemin={0}
+            aria-valuemax={total}
+            aria-valuenow={finished}
+            className="mx-auto h-2 max-w-sm overflow-hidden rounded-full bg-sky-200"
+          >
+            <div className="h-full bg-sky-800" style={{ width: `${(finished / total) * 100}%` }} />
+          </div>
+          <p className="mt-2 tabular-nums">{text}</p>
+        </div>
+      )}
+      {hasStalled && (
+        <div role="status" className="space-y-2">
+          <p>{t("simStillGoing")}</p>
+          <button
+            type="button"
+            onClick={onCheckAgain}
+            className="rounded-md border border-sky-800 bg-white px-3 py-1.5 font-semibold text-sky-900 hover:bg-sky-100"
+          >
+            {t("simCheckAgain")}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

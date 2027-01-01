@@ -4,15 +4,21 @@ import type { Locale } from "@/lib/i18n/LocaleContext";
 const INTL: Record<Locale, string> = { en: "en-GB", bn: "bn-BD" };
 
 /** At most two decimals, or enough to show a small value as something other than zero. */
-export function formatValue(value: number, locale: Locale): string {
+export function formatValue(value: number, locale: Locale, signDisplay: "auto" | "exceptZero" = "auto"): string {
   const size = Math.abs(value);
   const options: Intl.NumberFormatOptions =
     size > 0 && size < 0.1
       ? { maximumSignificantDigits: 2 }
       : { maximumFractionDigits: size >= 10_000 ? 0 : 2 };
-  return new Intl.NumberFormat(INTL[locale], { ...options, numberingSystem: locale === "bn" ? "beng" : "latn" })
-    .format(value);
+  return new Intl.NumberFormat(INTL[locale], {
+    ...options,
+    signDisplay,
+    numberingSystem: locale === "bn" ? "beng" : "latn",
+  }).format(value);
 }
+
+/** The same, with a plus sign for increases. */
+export const formatChange = (value: number, locale: Locale) => formatValue(value, locale, "exceptZero");
 
 const UNITS_BN: Record<string, string> = {
   "t/ha": "টন/হেক্টর",
@@ -30,12 +36,17 @@ const UNITS_BN: Record<string, string> = {
   "kg/dm3": "কেজি/ডেসিমি³",
   "dS/m": "ডেসি-সিমেন্স/মি",
   "Strahler order": "(স্ট্রাহলার ক্রম)",
+  "BDT/ha": "টাকা/হেক্টর",
+  "10^6 m3": "মিলিয়ন ঘনমিটার",
+  "10^6 BDT": "মিলিয়ন টাকা",
 };
 const UNITS_EN: Record<string, string> = {
   km2: "km²",
   "km/km2": "km/km²",
   "kg/dm3": "kg/dm³",
   "Strahler order": "(Strahler order)",
+  "10^6 m3": "million m³",
+  "10^6 BDT": "million BDT",
 };
 
 export function formatUnit(unit: string, locale: Locale): string {

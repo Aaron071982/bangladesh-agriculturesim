@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 
 import { PrintButton } from "@/components/ui/PrintButton";
 import { DataNatureBadge } from "@/components/ui/Badges";
+import { CoefficientNote, CorrelatedErrorsNote, DeltaText } from "@/features/scenarios/RunNotes";
 import { getSimulationRun } from "@/lib/api/endpoints";
 
 export const metadata: Metadata = { title: "Policy scenario brief (PDF)" };
@@ -119,7 +120,7 @@ export default async function ScenarioBriefReportPage({
                       "—"}
                   </td>
                   <td className="px-2.5 py-1.5 text-right font-mono">
-                    {o.delta_pct != null ? `${o.delta_pct >= 0 ? "+" : ""}${o.delta_pct}%` : "—"}
+                    <DeltaText delta={o} />
                   </td>
                   <td className="px-2.5 py-1.5 text-right font-mono text-[11px]">
                     {o.lower_80 != null && o.upper_80 != null
@@ -137,6 +138,20 @@ export default async function ScenarioBriefReportPage({
           </table>
         </div>
       </section>
+
+      {run.run_kind === "batch" && (
+        <section className="space-y-2">
+          <p className="text-sm text-slate-700">
+            {run.districts_done} of {run.districts_total} districts finished, {run.districts_failed} failed.
+          </p>
+          {run.national_null_reason ? (
+            <p className="text-sm text-slate-700">{run.national_null_reason}</p>
+          ) : (
+            <CorrelatedErrorsNote />
+          )}
+          <CoefficientNote />
+        </section>
+      )}
 
       <section className="grid gap-4 text-xs md:grid-cols-2">
         <div>

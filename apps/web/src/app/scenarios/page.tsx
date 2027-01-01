@@ -13,7 +13,13 @@ import {
 export const metadata: Metadata = { title: "Policy scenario laboratory" };
 export const dynamic = "force-dynamic";
 
-export default async function ScenariosPage() {
+export default async function ScenariosPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const wanted = Number((await searchParams).run);
+  const wantedRunId = Number.isInteger(wanted) && wanted > 0 ? wanted : null;
   const [cropsRes, districtsRes, scenariosRes] = await Promise.all([
     listCrops(),
     listAdminUnits({ level: "district", limit: 500 }),
@@ -22,7 +28,8 @@ export default async function ScenariosPage() {
 
   const scenarios = scenariosRes.ok ? scenariosRes.data.data : [];
   const latestRunId = scenarios.find((s) => s.latest_run_id != null)?.latest_run_id ?? null;
-  const latestRunRes = latestRunId ? await getSimulationRun(latestRunId) : null;
+  const runId = wantedRunId ?? latestRunId;
+  const runRes = runId ? await getSimulationRun(runId) : null;
 
   return (
     <>
@@ -41,7 +48,10 @@ export default async function ScenariosPage() {
           crops={cropsRes.ok ? cropsRes.data.data : []}
           districts={districtsRes.ok ? districtsRes.data.data : []}
           initialScenarios={scenarios}
-          initialRun={latestRunRes && latestRunRes.ok ? latestRunRes.data.data : null}
+          // Another `?run=` is another page, not a change to this one.
+          key={wantedRunId ?? "latest"}
+          initialRun={runRes?.ok ? runRes.data.data : null}
+          initialError={wantedRunId && runRes && !runRes.ok ? runRes.message : null}
         />
       </Suspense>
     </>

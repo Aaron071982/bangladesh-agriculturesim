@@ -708,13 +708,23 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             <AstryxTheme>
               <div className="mt-3 md:absolute md:bottom-3 md:left-3 md:mt-0 md:max-h-[calc(100%-1.5rem)] md:overflow-y-auto">
                 <ChoroplethLegend
-                  metric={coloured}
-                  period={mapped.meta?.period ?? null}
+                  title={metricLabel}
+                  subtitle={[
+                    formatUnit(coloured.unit, locale),
+                    mapped.meta?.period && formatPeriod(mapped.meta.period, locale, coloured.group),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   classification={classification}
-                  noDataCount={thematic?.noDataCodes.length ?? 0}
+                  gaps={[{ label: t("mapNoData"), count: thematic?.noDataCodes.length ?? 0 }]}
                   method={settings.classMethod}
                   onMethod={(classMethod) => changeSettings({ classMethod })}
-                />
+                >
+                  <p className="mt-2 text-xs">{locale === "bn" ? coloured.note_bn : coloured.note_en}</p>
+                  <p className="mt-1 line-clamp-2 text-xs" title={coloured.citation ?? undefined}>
+                    {t("mapSource", { source: coloured.citation ?? coloured.dataset_slug })}
+                  </p>
+                </ChoroplethLegend>
               </div>
             </AstryxTheme>
           )}

@@ -52,6 +52,7 @@ from app.schemas.phase6 import (
 from app.schemas.profile import ProfileRunOut
 from app.services import geography
 from app.services.auth import Actor, record_audit_event
+from app.services.simulation_engine import UNIFORM_COEFFICIENTS_NOTE
 
 # --- Food Balance Sheets (FOOD-01/02/03) -----------------------------------------------------
 
@@ -653,6 +654,7 @@ def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
             f"- **Districts:** {run.districts_done} of {run.districts_total} finished, "
             f"{run.districts_failed} failed"
         )
+        batch_lines.append(f"- **Note on districts:** {UNIFORM_COEFFICIENTS_NOTE}")
     if run.national_null_reason:
         batch_lines.append(f"- **National total:** {run.national_null_reason}")
     lines = [
