@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from datetime import date
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -44,12 +43,10 @@ def test_spearman_and_percentile_pure_math() -> None:
 
 
 @pytest.mark.integration
-def test_advanced_analytics_endpoints_end_to_end(
-    db_session: Session, seeded_demo: Any, integration_client: TestClient
-) -> None:
+def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: TestClient) -> None:
     src = Source(slug="adv-test-src", name="Adv Test", publisher="Test Org")
-    db_session.add(src)
-    db_session.flush()
+    demo_loaded.add(src)
+    demo_loaded.flush()
 
     ds = Dataset(
         slug="adv-test-ds",
@@ -58,8 +55,8 @@ def test_advanced_analytics_endpoints_end_to_end(
         data_nature=DataNature.OBSERVED,
         ingestion_status=IngestionStatus.INGESTED,
     )
-    db_session.add(ds)
-    db_session.flush()
+    demo_loaded.add(ds)
+    demo_loaded.flush()
 
     v_area = DatasetVariable(
         dataset_id=ds.id,
@@ -82,13 +79,13 @@ def test_advanced_analytics_endpoints_end_to_end(
         unit="t",
         value_type=VariableValueType.NUMERIC,
     )
-    db_session.add_all([v_area, v_yld, v_prod])
+    demo_loaded.add_all([v_area, v_yld, v_prod])
 
     crop = Crop(code="rice_boro", name_en="Boro rice", season=CropSeason.BORO, is_pilot=True)
-    db_session.add(crop)
-    db_session.flush()
+    demo_loaded.add(crop)
+    demo_loaded.flush()
 
-    districts = db_session.scalars(
+    districts = demo_loaded.scalars(
         select(AdminUnit)
         .where(AdminUnit.level == AdminLevel.DISTRICT)
         .order_by(AdminUnit.code)
@@ -104,7 +101,7 @@ def test_advanced_analytics_endpoints_end_to_end(
             area = 100_000.0 + 20_000.0 * idx
             prod = area * yld
             for var, val in [(v_area, area), (v_yld, yld), (v_prod, prod)]:
-                db_session.add(
+                demo_loaded.add(
                     Observation(
                         dataset_id=ds.id,
                         variable_id=var.id,
@@ -117,7 +114,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                         data_nature=DataNature.OBSERVED,
                     )
                 )
-        db_session.add(
+        demo_loaded.add(
             WaterBalanceRecord(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -134,7 +131,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.ESTIMATED,
             )
         )
-        db_session.add(
+        demo_loaded.add(
             WaterBalanceRecord(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -147,7 +144,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.ESTIMATED,
             )
         )
-        db_session.add(
+        demo_loaded.add(
             HazardExposureRecord(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -161,7 +158,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.OBSERVED,
             )
         )
-        db_session.add(
+        demo_loaded.add(
             SoilProfile(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -175,7 +172,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.ESTIMATED,
             )
         )
-        db_session.add(
+        demo_loaded.add(
             MarketPrice(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -190,7 +187,7 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.OBSERVED,
             )
         )
-        db_session.add(
+        demo_loaded.add(
             MarketPrice(
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
@@ -205,12 +202,12 @@ def test_advanced_analytics_endpoints_end_to_end(
                 data_nature=DataNature.OBSERVED,
             )
         )
-    db_session.commit()
+    demo_loaded.commit()
 
     d0 = districts[0].code
 
     # 1. Alerts (DSS-06)
-    r_alerts = integration_client.get("/api/v1/analytics/alerts")
+    r_alerts = client.get("/api/v1/analytics/alerts")
     assert r_alerts.status_code == 200
     a_data = r_alerts.json()["data"]
     assert a_data["total_alerts"] >= 3
@@ -218,21 +215,21 @@ def test_advanced_analytics_endpoints_end_to_end(
     assert any("SRDI" in u for u in a_data["unmonitored_domains"])
 
     # 2. Explainability (DSS-04)
-    r_exp = integration_client.get(f"/api/v1/analytics/explain/{d0}?crop_code=rice_boro")
+    r_exp = client.get(f"/api/v1/analytics/explain/{d0}?crop_code=rice_boro")
     assert r_exp.status_code == 200
     e_data = r_exp.json()["data"]
     assert e_data["supports_causal_claims"] is False
     assert len(e_data["contributions"]) == 5
 
     # 3. Timeline (GEO-14)
-    r_tl = integration_client.get("/api/v1/analytics/timeline?crop_code=rice_boro")
+    r_tl = client.get("/api/v1/analytics/timeline?crop_code=rice_boro")
     assert r_tl.status_code == 200
     t_data = r_tl.json()["data"]
     assert len(t_data["years"]) == 2
     assert t_data["years"][-1]["period_label"] == "2023-24"
 
     # 4. Optimizer (SIM-08)
-    r_opt = integration_client.get(
+    r_opt = client.get(
         "/api/v1/analytics/optimize?crop_code=rice_boro&water_budget_pct=92&min_equity_floor_pct=80"
     )
     assert r_opt.status_code == 200
@@ -242,7 +239,7 @@ def test_advanced_analytics_endpoints_end_to_end(
     assert o_data["water_saved_mm3"] > 0
 
     # 5. Ensemble sensitivity (SIM-09)
-    r_sens = integration_client.get(
+    r_sens = client.get(
         f"/api/v1/analytics/sensitivity?admin_code={d0}&crop_code=rice_boro&n_samples=30&seed=99"
     )
     assert r_sens.status_code == 200

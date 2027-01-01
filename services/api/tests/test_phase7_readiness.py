@@ -5,7 +5,6 @@ from __future__ import annotations
 import io
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
-from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -195,13 +194,11 @@ def test_psi_pure_detects_shift() -> None:
 
 
 @pytest.mark.integration
-def test_drift_and_freshness_integration(
-    db_session: Session, seeded_demo: Any, integration_client: TestClient
-) -> None:
+def test_drift_and_freshness_integration(demo_loaded: Session, client: TestClient) -> None:
     # Seed one active model with 6 realized backtest rows & 1 stale dataset to test both services.
     src = Source(slug="phase7-test-src", name="Phase 7 Test", publisher="Test Org")
-    db_session.add(src)
-    db_session.flush()
+    demo_loaded.add(src)
+    demo_loaded.flush()
 
     stale_ds = Dataset(
         slug="phase7-stale-monthly",
@@ -221,11 +218,11 @@ def test_drift_and_freshness_integration(
         ingestion_status=IngestionStatus.INGESTED,
         last_ingested_at=datetime.now(UTC) - timedelta(days=10),
     )
-    db_session.add_all([stale_ds, fresh_ds])
+    demo_loaded.add_all([stale_ds, fresh_ds])
 
     crop = Crop(code="boro_test", name_en="Boro Test", season=CropSeason.BORO, is_pilot=True)
-    db_session.add(crop)
-    db_session.flush()
+    demo_loaded.add(crop)
+    demo_loaded.flush()
 
     mv = ModelVersion(
         slug="boro-test-drift-v1",
@@ -246,21 +243,19 @@ def test_drift_and_freshness_integration(
         dataset_checksums={"test": "a" * 64},
         is_active=True,
     )
-    db_session.add(mv)
-    db_session.flush()
+    demo_loaded.add(mv)
+    demo_loaded.flush()
 
     from sqlalchemy import select
 
     from app.db.models import AdminUnit
-    from app.domain import AdminLevel
 
-    districts = db_session.scalars(
-        select(AdminUnit).where(AdminUnit.level == AdminLevel.DISTRICT).limit(6)
-    ).all()
-    for idx, unit in enumerate(districts):
+    # Drift needs 5 observations and the demo grid has 4 districts, so use units of any level.
+    units = demo_loaded.scalars(select(AdminUnit).order_by(AdminUnit.code).limit(6)).all()
+    for idx, unit in enumerate(units):
         actual = 4.2 + 0.1 * idx
         pred = actual + (0.05 if idx % 2 == 0 else -0.05)
-        db_session.add(
+        demo_loaded.add(
             Forecast(
                 model_version_id=mv.id,
                 admin_unit_id=unit.id,
@@ -281,29 +276,29 @@ def test_drift_and_freshness_integration(
                 is_backtest=True,
             )
         )
-    db_session.commit()
+    demo_loaded.commit()
 
-    fr = freshness.evaluate_dataset_freshness(db_session)
+    fr = freshness.evaluate_dataset_freshness(demo_loaded)
     by_slug = {d.slug: d for d in fr.datasets}
     assert by_slug["phase7-stale-monthly"].status == "stale"
     assert by_slug["phase7-fresh-annual"].status == "fresh"
 
-    dr = drift.evaluate_all_models_drift(db_session)
+    dr = drift.evaluate_all_models_drift(demo_loaded)
     assert dr.models_checked >= 1
     row = next(m for m in dr.models if m.model_slug == "boro-test-drift-v1")
     assert row.status == "ok"
-    assert row.evaluated_count == len(districts)
+    assert row.evaluated_count == len(units)
     assert row.coverage_95_pct == 100.0
 
     # Verify HTTP routes work end-to-end
-    r_drift = integration_client.get("/api/v1/forecasts/drift")
+    r_drift = client.get("/api/v1/forecasts/drift")
     assert r_drift.status_code == 200
     assert r_drift.json()["data"]["models_checked"] >= 1
 
-    r_fresh = integration_client.get("/api/v1/system/freshness")
+    r_fresh = client.get("/api/v1/system/freshness")
     assert r_fresh.status_code == 200
     assert r_fresh.json()["data"]["total_datasets"] >= 2
 
-    r_stor = integration_client.get("/api/v1/system/storage")
+    r_stor = client.get("/api/v1/system/storage")
     assert r_stor.status_code == 200
     assert r_stor.json()["data"]["status"] in {"ok", "not_configured", "error"}
