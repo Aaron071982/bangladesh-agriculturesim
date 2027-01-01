@@ -1724,6 +1724,160 @@
         "title": "DistrictCropSnapshotOut",
         "type": "object"
       },
+      "DistrictOutputOut": {
+        "properties": {
+          "baseline_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Baseline Value"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "delta_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Pct"
+          },
+          "delta_pct_null_reason": {
+            "anyOf": [
+              {
+                "const": "baseline_zero",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Pct Null Reason"
+          },
+          "delta_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Value"
+          },
+          "is_hypothetical": {
+            "title": "Is Hypothetical",
+            "type": "boolean"
+          },
+          "lower_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower 80"
+          },
+          "lower_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lower 95"
+          },
+          "metric_code": {
+            "title": "Metric Code",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "scenario_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Value"
+          },
+          "spans_zero": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "True when the baseline lies inside the 95% interval, so the change cannot be told from zero. NULL when no interval is modelled.",
+            "title": "Spans Zero"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upper_80": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper 80"
+          },
+          "upper_95": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper 95"
+          }
+        },
+        "required": [
+          "metric_code",
+          "metric_label",
+          "unit",
+          "baseline_value",
+          "scenario_value",
+          "delta_value",
+          "delta_pct",
+          "delta_pct_null_reason",
+          "lower_80",
+          "upper_80",
+          "lower_95",
+          "upper_95",
+          "data_nature",
+          "is_hypothetical",
+          "spans_zero"
+        ],
+        "title": "DistrictOutputOut",
+        "type": "object"
+      },
       "DistrictReportOut": {
         "properties": {
           "admin_code": {
@@ -1887,6 +2041,119 @@
           "disclaimers"
         ],
         "title": "DistrictReportOut",
+        "type": "object"
+      },
+      "DistrictResultOut": {
+        "properties": {
+          "admin_code": {
+            "title": "Admin Code",
+            "type": "string"
+          },
+          "admin_name_bn": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Name Bn"
+          },
+          "admin_name_en": {
+            "title": "Admin Name En",
+            "type": "string"
+          },
+          "null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a failed district has no outputs",
+            "title": "Null Reason"
+          },
+          "outputs": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictOutputOut"
+            },
+            "title": "Outputs",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SimulationRunStatus"
+          }
+        },
+        "required": [
+          "run_id",
+          "admin_code",
+          "admin_name_en",
+          "admin_name_bn",
+          "status",
+          "null_reason",
+          "outputs"
+        ],
+        "title": "DistrictResultOut",
+        "type": "object"
+      },
+      "DistrictResultsOut": {
+        "properties": {
+          "boundary_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary Version"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature",
+            "default": "scenario"
+          },
+          "districts": {
+            "items": {
+              "$ref": "#/components/schemas/DistrictResultOut"
+            },
+            "title": "Districts",
+            "type": "array"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "integer"
+          },
+          "scenario_id": {
+            "title": "Scenario Id",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SimulationRunStatus"
+          },
+          "supports_causal_claims": {
+            "default": false,
+            "title": "Supports Causal Claims",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "run_id",
+          "scenario_id",
+          "status",
+          "boundary_version",
+          "data_nature",
+          "supports_causal_claims",
+          "districts"
+        ],
+        "title": "DistrictResultsOut",
         "type": "object"
       },
       "DistrictSectionsOut": {
@@ -2488,6 +2755,22 @@
           "meta"
         ],
         "title": "Envelope[DistrictReportOut]",
+        "type": "object"
+      },
+      "Envelope_DistrictResultsOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DistrictResultsOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[DistrictResultsOut]",
         "type": "object"
       },
       "Envelope_DriftSummaryOut_": {
@@ -7119,6 +7402,11 @@
             "title": "Run Immediately",
             "type": "boolean"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScenarioScope",
+            "default": "single",
+            "description": "`all_districts` runs every district on its own; leave `admin_code` out"
+          },
           "seed": {
             "default": 20261228,
             "maximum": 2147483647.0,
@@ -7245,6 +7533,15 @@
         "title": "ScenarioRunCreateIn",
         "type": "object"
       },
+      "ScenarioScope": {
+        "description": "`single` is one district or the country as one unit; `all_districts` runs each alone.",
+        "enum": [
+          "single",
+          "all_districts"
+        ],
+        "title": "ScenarioScope",
+        "type": "string"
+      },
       "ScenarioSummaryOut": {
         "properties": {
           "assumptions": {
@@ -7253,6 +7550,17 @@
             },
             "title": "Assumptions",
             "type": "array"
+          },
+          "boundary_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary Version"
           },
           "created_at": {
             "format": "date-time",
@@ -7329,6 +7637,9 @@
             "title": "Parameters",
             "type": "object"
           },
+          "scope": {
+            "$ref": "#/components/schemas/ScenarioScope"
+          },
           "scope_code": {
             "title": "Scope Code",
             "type": "string"
@@ -7359,6 +7670,8 @@
         },
         "required": [
           "id",
+          "scope",
+          "boundary_version",
           "slug",
           "name",
           "description",
@@ -7543,6 +7856,18 @@
             ],
             "title": "Delta Pct"
           },
+          "delta_pct_null_reason": {
+            "anyOf": [
+              {
+                "const": "baseline_zero",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delta Pct Null Reason"
+          },
           "delta_value": {
             "anyOf": [
               {
@@ -7634,6 +7959,7 @@
           "scenario_value",
           "delta_value",
           "delta_pct",
+          "delta_pct_null_reason",
           "lower_80",
           "upper_80",
           "lower_95",
@@ -7643,6 +7969,15 @@
         ],
         "title": "SimulationOutputOut",
         "type": "object"
+      },
+      "SimulationRunKind": {
+        "enum": [
+          "single",
+          "batch",
+          "district"
+        ],
+        "title": "SimulationRunKind",
+        "type": "string"
       },
       "SimulationRunOut": {
         "properties": {
@@ -7675,6 +8010,41 @@
             },
             "title": "Dataset Checksums",
             "type": "object"
+          },
+          "districts_done": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Finished, failed ones included",
+            "title": "Districts Done"
+          },
+          "districts_failed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Districts Failed"
+          },
+          "districts_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Set for all-district runs",
+            "title": "Districts Total"
           },
           "error_message": {
             "anyOf": [
@@ -7744,6 +8114,17 @@
             "title": "Model Version Slug",
             "type": "string"
           },
+          "national_null_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "National Null Reason"
+          },
           "outputs": {
             "items": {
               "$ref": "#/components/schemas/SimulationOutputOut"
@@ -7762,6 +8143,9 @@
           },
           "requested_role": {
             "$ref": "#/components/schemas/UserRole"
+          },
+          "run_kind": {
+            "$ref": "#/components/schemas/SimulationRunKind"
           },
           "scenario_id": {
             "title": "Scenario Id",
@@ -7837,6 +8221,11 @@
         },
         "required": [
           "id",
+          "run_kind",
+          "districts_total",
+          "districts_done",
+          "districts_failed",
+          "national_null_reason",
           "scenario_id",
           "scenario_slug",
           "scenario_name",
@@ -14444,6 +14833,79 @@
           }
         },
         "summary": "Download Scenario Brief Markdown",
+        "tags": [
+          "scenarios-food-security"
+        ]
+      }
+    },
+    "/api/v1/scenarios/runs/{run_id}/districts": {
+      "get": {
+        "description": "Results by district for an all-district run; 400 for any other run.",
+        "operationId": "get_district_results_api_v1_scenarios_runs__run_id__districts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DistrictResultsOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get District Results",
         "tags": [
           "scenarios-food-security"
         ]

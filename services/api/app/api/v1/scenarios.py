@@ -4,6 +4,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import PlainTextResponse
+from sqlalchemy.orm import Session
 
 from app.api.deps import (
     AppSettings,
@@ -16,10 +17,12 @@ from app.api.deps import (
     WriteDbSession,
 )
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
+from app.config import Settings
 from app.domain import ScenarioScope
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.phase6 import (
     AuditEventOut,
+    DistrictResultsOut,
     FoodBalanceRowOut,
     FoodBalanceSummaryOut,
     ScenarioCreateIn,
@@ -87,6 +90,12 @@ def list_scenarios(
     return PageEnvelope(data=items, meta=PageMeta(total=total, limit=limit, offset=offset))
 
 
+def _clear_the_way(write_db: Session, scope: ScenarioScope, settings: Settings) -> None:
+    """With no queue there is no worker, so an interrupted batch would block new ones for good."""
+    if scope is ScenarioScope.ALL_DISTRICTS and not queue_available(settings):
+        finish_active_batches(write_db)
+
+
 @router.post("/scenarios", response_model=Envelope[ScenarioCreateOut], responses=ERRORS)
 def create_scenario(
     payload: ScenarioCreateIn,
@@ -99,6 +108,8 @@ def create_scenario(
     sync: bool = False,
 ) -> Envelope[ScenarioCreateOut]:
     req_id = getattr(request.state, "request_id", None)
+    if payload.run_immediately:
+        _clear_the_way(write_db, payload.scope, settings)
     scenario = phase6.create_scenario(
         write_db,
         audience,
@@ -118,33 +129,8 @@ def create_scenario(
     else:
         write_db.commit()
 
-    summaries, _ = phase6.list_scenarios(write_db, audience, limit=1, offset=0)
-    summary = next(
-        (s for s in summaries if s.id == scenario.id),
-        ScenarioSummaryOut(
-            id=scenario.id,
-            slug=scenario.slug,
-            name=scenario.name,
-            description=scenario.description,
-            scope_code=payload.admin_code or "NATIONAL",
-            scope_name_en=payload.admin_code or "National (all 64 districts)",
-            scope_name_bn=None,
-            crop_code=payload.crop_code,
-            crop_name_en=payload.crop_code,
-            target_period_label=scenario.target_period_label,
-            horizon_type=scenario.horizon_type,
-            parameters=scenario.parameters,
-            assumptions=scenario.assumptions,
-            created_by=scenario.created_by,
-            created_role=scenario.created_role,
-            created_at=scenario.created_at,
-            data_nature=scenario.data_nature,
-            is_hypothetical=scenario.is_hypothetical,
-            latest_run_id=run_out.id if run_out else None,
-            latest_run_status=run_out.status if run_out else None,
-        ),
-    )
-    return Envelope(data=ScenarioCreateOut(scenario=summary, run=run_out))
+    summaries, _ = phase6.list_scenarios(write_db, audience, limit=1, scenario_id=scenario.id)
+    return Envelope(data=ScenarioCreateOut(scenario=summaries[0], run=run_out))
 
 
 @router.post(
@@ -164,8 +150,7 @@ def trigger_scenario_run(
 ) -> Envelope[SimulationRunOut]:
     scenario = phase6.get_scenario(write_db, scenario_id, audience)
     req_id = getattr(request.state, "request_id", None)
-    if scenario.scope is ScenarioScope.ALL_DISTRICTS and not queue_available(settings):
-        finish_active_batches(write_db)
+    _clear_the_way(write_db, scenario.scope, settings)
     run = request_run(
         write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
     )
@@ -187,6 +172,19 @@ def get_simulation_run(
 ) -> Envelope[SimulationRunOut]:
     response.headers.update(spatial_cache_headers(audience))
     return Envelope(data=phase6.get_simulation_run(db, run_id, audience))
+
+
+@router.get(
+    "/scenarios/runs/{run_id}/districts",
+    response_model=Envelope[DistrictResultsOut],
+    responses=ERRORS,
+)
+def get_district_results(
+    run_id: int, db: DbSession, audience: Audience, response: Response
+) -> Envelope[DistrictResultsOut]:
+    """Results by district for an all-district run; 400 for any other run."""
+    response.headers.update(spatial_cache_headers(audience))
+    return Envelope(data=phase6.district_results(db, run_id, audience))
 
 
 @router.get(

@@ -1,11 +1,18 @@
 """Pydantic schemas for Phase 6 Policy Laboratory, Food Balance Sheets, and Audit Trail."""
 
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
-from app.domain import DataNature, ForecastHorizonType, SimulationRunStatus, UserRole
+from app.domain import (
+    DataNature,
+    ForecastHorizonType,
+    ScenarioScope,
+    SimulationRunKind,
+    SimulationRunStatus,
+    UserRole,
+)
 from app.schemas.base import ApiModel
 
 
@@ -81,6 +88,16 @@ class ScenarioCreateIn(ApiModel):
     parameters: ScenarioParametersIn = Field(default_factory=ScenarioParametersIn)
     seed: int = Field(default=20261228, ge=1, le=2147483647)
     run_immediately: bool = Field(default=True)
+    scope: ScenarioScope = Field(
+        default=ScenarioScope.SINGLE,
+        description="`all_districts` runs every district on its own; leave `admin_code` out",
+    )
+
+    @model_validator(mode="after")
+    def _all_districts_names_none(self) -> Self:
+        if self.scope is ScenarioScope.ALL_DISTRICTS and self.admin_code is not None:
+            raise ValueError("leave admin_code out when scope is all_districts")
+        return self
 
 
 class ScenarioRunCreateIn(ApiModel):
@@ -95,6 +112,7 @@ class SimulationOutputOut(ApiModel):
     scenario_value: float | None = None
     delta_value: float | None = None
     delta_pct: float | None = None
+    delta_pct_null_reason: Literal["baseline_zero"] | None = None
     lower_80: float | None = None
     upper_80: float | None = None
     lower_95: float | None = None
@@ -103,8 +121,40 @@ class SimulationOutputOut(ApiModel):
     is_hypothetical: bool
 
 
+class DistrictOutputOut(SimulationOutputOut):
+    spans_zero: bool | None = Field(
+        description="True when the baseline lies inside the 95% interval, so the change cannot be "
+        "told from zero. NULL when no interval is modelled."
+    )
+
+
+class DistrictResultOut(ApiModel):
+    run_id: int
+    admin_code: str
+    admin_name_en: str
+    admin_name_bn: str | None
+    status: SimulationRunStatus
+    null_reason: str | None = Field(description="Why a failed district has no outputs")
+    outputs: list[DistrictOutputOut]
+
+
+class DistrictResultsOut(ApiModel):
+    run_id: int
+    scenario_id: int
+    status: SimulationRunStatus
+    boundary_version: str | None
+    data_nature: DataNature = DataNature.SCENARIO
+    supports_causal_claims: bool = False
+    districts: list[DistrictResultOut]
+
+
 class SimulationRunOut(ApiModel):
     id: int
+    run_kind: SimulationRunKind
+    districts_total: int | None = Field(default=None, description="Set for all-district runs")
+    districts_done: int | None = Field(default=None, description="Finished, failed ones included")
+    districts_failed: int | None = None
+    national_null_reason: str | None = None
     scenario_id: int
     scenario_slug: str
     scenario_name: str
@@ -139,6 +189,8 @@ class SimulationRunOut(ApiModel):
 
 class ScenarioSummaryOut(ApiModel):
     id: int
+    scope: ScenarioScope
+    boundary_version: str | None
     slug: str
     name: str
     description: str | None = None

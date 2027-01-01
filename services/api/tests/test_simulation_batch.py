@@ -49,10 +49,12 @@ from app.services.simulation_engine import (
     SIMULATION_MC_DRAWS,
     SimBaseline,
     SimParameters,
+    _metric_row,
     execute_simulation,
 )
+from app.services.simulation_inputs import load_crop_water
 from app.worker import scenarios as worker
-from tests.metric_fixtures import MetricData, seed_baseline
+from tests.metric_fixtures import MetricData, add_version, seed_baseline
 
 pytestmark = pytest.mark.integration
 
@@ -351,7 +353,7 @@ def test_inputs_come_from_one_snapshot(
 ) -> None:
     db = data.db
     parent_id = _request(db)
-    real = simulation_batch.load_crop_water
+    real = load_crop_water
 
     def load_after_an_ingestion(session: Session, scenario: Scenario) -> Any:
         other.execute(text("UPDATE observations SET value = value * 2"))
@@ -701,3 +703,182 @@ def test_artifact_sync_keeps_batches_visible(
     assert [c["district"] for c in children] == ["DEMO-A1", "DEMO-A2", "DEMO-B1", "DEMO-B2"]
     assert all(c["run_id"] and c["status"] == "succeeded" for c in children)
     assert all(len(c["baseline_sha256"]) == 64 for c in children)
+
+
+# --- API -------------------------------------------------------------------------------------
+
+ALL_DISTRICTS = {"name": "Everywhere", "crop_code": "rice_boro", "scope": "all_districts"}
+ALL_NAMES = ("All 64 districts (run separately)", "সকল ৬৪ জেলা (আলাদাভাবে চালানো)")
+
+
+def _districts(client: TestClient, run_id: int) -> dict[str, Any]:
+    r = client.get(f"/api/v1/scenarios/runs/{run_id}/districts")
+    assert r.status_code == 200, r.text
+    out: dict[str, Any] = r.json()["data"]
+    return out
+
+
+def test_all_district_scenario_end_to_end(data: MetricData, client: TestClient) -> None:
+    r = client.post("/api/v1/scenarios?sync=true", json={**ALL_DISTRICTS, "parameters": PARAMETERS})
+    assert r.status_code == 200, r.text
+    created = r.json()["data"]
+    scenario, run = created["scenario"], created["run"]
+    assert (scenario["scope"], scenario["boundary_version"]) == ("all_districts", "demo-grid-v1")
+    assert (scenario["scope_name_en"], scenario["scope_name_bn"]) == ALL_NAMES
+    assert (run["scope_name_en"], run["scope_name_bn"]) == ALL_NAMES
+    assert run["run_kind"] == "batch"
+    assert [run[f"districts_{k}"] for k in ("total", "done", "failed")] == [4, 4, 0]
+
+    body = _districts(client, run["id"])
+    assert body["boundary_version"] == "demo-grid-v1"
+    assert [d["admin_code"] for d in body["districts"]] == [
+        "DEMO-A1",
+        "DEMO-A2",
+        "DEMO-B1",
+        "DEMO-B2",
+    ]
+    for district in body["districts"]:
+        assert district["status"] == "succeeded"
+        assert len(district["outputs"]) == 7
+        for o in district["outputs"]:
+            assert not o["metric_code"].startswith("national_")
+            if o["lower_95"] is None:
+                assert o["spans_zero"] is None
+            else:
+                inside = o["lower_95"] <= o["baseline_value"] <= o["upper_95"]
+                assert o["spans_zero"] is inside
+
+    listed = client.get("/api/v1/scenarios").json()
+    assert listed["meta"]["total"] == 1
+    assert listed["data"][0] == scenario  # one place builds it
+    assert scenario["latest_run_id"] == run["id"]  # not the last child
+
+
+def test_spans_zero_follows_the_change(data: MetricData, client: TestClient) -> None:
+    def spans(temp: float) -> set[bool]:
+        payload = {**ALL_DISTRICTS, "parameters": {"temp_delta_c": temp}}
+        run_id = client.post("/api/v1/scenarios?sync=true", json=payload).json()["data"]["run"][
+            "id"
+        ]
+        return {
+            o["spans_zero"]
+            for d in _districts(client, run_id)["districts"]
+            for o in d["outputs"]
+            if o["metric_code"] == "production_mt"
+        }
+
+    assert spans(0.0) == {True}
+    assert spans(3.5) == {False}
+
+
+def test_failed_districts_carry_their_reason(data: MetricData, client: TestClient) -> None:
+    data.db.execute(
+        text("DELETE FROM water_balance_records WHERE admin_unit_id = :id"),
+        {"id": data.unit("DEMO-A2").id},
+    )
+    data.db.commit()
+    run = client.post("/api/v1/scenarios?sync=true", json=ALL_DISTRICTS).json()["data"]["run"]
+    assert [run[f"districts_{k}"] for k in ("total", "done", "failed")] == [4, 4, 1]
+    assert "1 of 4" in run["national_null_reason"]
+    assert all(o["scenario_value"] is None for o in run["outputs"])
+    failed = _districts(client, run["id"])["districts"][1]
+    assert (failed["status"], failed["outputs"]) == ("failed", [])
+    assert "water balance" in failed["null_reason"]
+    assert "1 of 4" in client.get(f"/api/v1/scenarios/runs/{run['id']}/brief").text
+
+
+def test_progress_is_visible_while_running(data: MetricData, client: TestClient) -> None:
+    parent_id = _request(data.db)
+    queued = process_run(data.db, parent_id)
+    _drain(data.db, queued[:3])
+    run = client.get(f"/api/v1/scenarios/runs/{parent_id}").json()["data"]
+    assert run["status"] == "running"
+    assert [run[f"districts_{k}"] for k in ("total", "done", "failed")] == [4, 3, 0]
+    statuses = [d["status"] for d in _districts(client, parent_id)["districts"]]
+    assert statuses == ["succeeded"] * 3 + ["queued"]
+
+
+def test_all_districts_request_errors(data: MetricData, client: TestClient) -> None:
+    named = client.post("/api/v1/scenarios", json={**ALL_DISTRICTS, "admin_code": "DEMO-A1"})
+    assert named.status_code == 422
+    viewer = client.post(
+        "/api/v1/scenarios", json=ALL_DISTRICTS, headers={"X-Actor-Role": "public_viewer"}
+    )
+    assert viewer.status_code == 403
+
+
+def test_second_active_batch_is_a_conflict(
+    data: MetricData, client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.api.v1.scenarios.queue_available", lambda _settings: True)
+    monkeypatch.setattr("app.worker.scenarios.enqueue_simulation_run", lambda *_a: True)
+    assert client.post("/api/v1/scenarios", json=ALL_DISTRICTS).status_code == 200
+    second = client.post("/api/v1/scenarios", json=ALL_DISTRICTS)
+    assert second.status_code == 409
+    assert "already in progress" in second.json()["error"]["message"]
+    assert client.get("/api/v1/scenarios").json()["meta"]["total"] == 1  # nothing half-made
+
+
+def test_deferred_scenarios_can_be_told_apart(data: MetricData, client: TestClient) -> None:
+    for scope in ("single", "all_districts"):
+        body = {**ALL_DISTRICTS, "scope": scope, "run_immediately": False}
+        assert client.post("/api/v1/scenarios", json=body).status_code == 200
+    rows = client.get("/api/v1/scenarios").json()["data"]
+    assert [(r["scope"], r["scope_name_en"], r["latest_run_id"]) for r in rows] == [
+        ("all_districts", ALL_NAMES[0], None),
+        ("single", "National (all 64 districts)", None),
+    ]
+
+
+def test_zero_baselines_have_no_percentage(data: MetricData, client: TestClient) -> None:
+    run = client.post(
+        "/api/v1/scenarios?sync=true",
+        json={**ALL_DISTRICTS, "parameters": {"fertilizer_subsidy_pct": 20.0}},
+    ).json()["data"]["run"]
+    child = _children(data.db, run["id"])[0]
+    yields = data.db.scalars(
+        select(SimulationOutput).where(
+            SimulationOutput.run_id == child.id, SimulationOutput.metric_code == "area_ha"
+        )
+    ).one()
+    assert yields.delta_pct == 0.0
+    single = client.get(f"/api/v1/scenarios/runs/{child.id}").json()["data"]
+    district = _districts(client, run["id"])["districts"][0]
+    for outputs in (run["outputs"], single["outputs"], district["outputs"]):
+        by_code = {o["metric_code"]: o for o in outputs}
+        subsidy, area = by_code["fiscal_subsidy_outlay_m_bdt"], by_code["area_ha"]
+        assert (subsidy["delta_pct"], subsidy["delta_pct_null_reason"]) == (None, "baseline_zero")
+        assert (area["delta_pct"], area["delta_pct_null_reason"]) == (0.0, None)
+    brief = client.get(f"/api/v1/scenarios/runs/{run['id']}/brief").text
+    assert "not defined: baseline is zero" in brief
+
+
+@pytest.mark.parametrize(
+    ("baseline", "pct"), [(0.0, None), (0.00004, None), (0.0001, 100.0), (-2.0, 100.0)]
+)
+def test_percentage_needs_a_baseline_that_is_not_shown_as_zero(
+    baseline: float, pct: float | None
+) -> None:
+    row = _metric_row(
+        code="x", label="x", unit="t", baseline=baseline, scenario=baseline + abs(baseline)
+    )
+    assert row["delta_pct"] == pct
+
+
+def test_district_results_respect_kind_and_audience(data: MetricData, client: TestClient) -> None:
+    db = data.db
+    parent_id = _finished_batch(db)
+    child_id = _children(db, parent_id)[0].id
+    alone = _request(db, _scenario(db, ScenarioScope.SINGLE, "DEMO-A1"))
+    for run_id in (child_id, alone):
+        assert client.get(f"/api/v1/scenarios/runs/{run_id}/districts").status_code == 400
+    assert client.get("/api/v1/scenarios/runs/999999/districts").status_code == 404
+
+    hidden = add_version(db, audience=PublicationAudience.INTERNAL)
+    scenario = db.get_one(Scenario, _run(db, parent_id).scenario_id)
+    scenario.boundary_version_id = db.scalars(
+        select(BoundaryVersion.id).where(BoundaryVersion.code == hidden)
+    ).one()
+    db.commit()
+    for path in (f"{parent_id}/districts", str(parent_id), str(child_id), f"{child_id}/brief"):
+        assert client.get(f"/api/v1/scenarios/runs/{path}").status_code == 404

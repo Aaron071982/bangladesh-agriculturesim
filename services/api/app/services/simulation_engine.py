@@ -113,7 +113,8 @@ def _metric_row(
     draws: list[float] | None = None,
 ) -> dict[str, Any]:
     delta = round(scenario - baseline, 4)
-    delta_pct = round((delta / abs(baseline)) * 100.0, 2) if abs(baseline) > 1e-9 else None
+    # No percentage of a baseline that is shown as zero.
+    delta_pct = round((delta / abs(baseline)) * 100.0, 2) if round(baseline, 4) != 0 else None
     lo80 = hi80 = lo95 = hi95 = None
     if draws:
         lo80, hi80, lo95, hi95 = _interval_stats(scenario, draws)

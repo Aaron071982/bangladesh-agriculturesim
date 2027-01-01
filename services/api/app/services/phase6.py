@@ -12,7 +12,7 @@ from __future__ import annotations
 import secrets
 from typing import Any
 
-from sqlalchemy import ColumnElement, func, or_, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.db.models import (
@@ -31,11 +31,16 @@ from app.domain import (
     DataNature,
     ForecastHorizonType,
     PublicationAudience,
+    ScenarioScope,
+    SimulationRunKind,
     SimulationRunStatus,
 )
 from app.errors import ConflictError, InvalidRequestError, NotFoundError
 from app.schemas.phase6 import (
     AuditEventOut,
+    DistrictOutputOut,
+    DistrictResultOut,
+    DistrictResultsOut,
     FoodBalanceRowOut,
     FoodBalanceSummaryOut,
     FoodSecurityItemSummaryOut,
@@ -258,6 +263,7 @@ def create_scenario(
         slug=slug,
         name=payload.name.strip(),
         description=payload.description.strip() if payload.description else None,
+        scope=payload.scope,
         admin_unit_id=admin_unit_id,
         boundary_version_id=bv.id,
         crop_id=crop.id,
@@ -324,11 +330,67 @@ def scenario_version(
     return geography.resolve_boundary_version(db, scenario.boundary_version.code, audience)
 
 
+def _scope_names(
+    scope: ScenarioScope, code: str | None, name_en: str | None, name_bn: str | None
+) -> tuple[str, str, str | None]:
+    """Code and names of what a scenario or run covers."""
+    if code is not None and name_en is not None:
+        return code, name_en, name_bn
+    if scope is ScenarioScope.ALL_DISTRICTS:
+        return (
+            "ALL_DISTRICTS",
+            "All 64 districts (run separately)",
+            "সকল ৬৪ জেলা (আলাদাভাবে চালানো)",
+        )
+    return "NATIONAL", "National (all 64 districts)", "জাতীয় (সকল ৬৪ জেলা)"
+
+
+def _output_fields(o: SimulationOutput) -> dict[str, Any]:
+    """Output columns as served. A baseline of zero has no percentage change, and says so."""
+    zero = o.baseline_value == 0
+    return {
+        "metric_code": o.metric_code,
+        "metric_label": o.metric_label,
+        "unit": o.unit,
+        "baseline_value": o.baseline_value,
+        "scenario_value": o.scenario_value,
+        "delta_value": o.delta_value,
+        "delta_pct": None if zero else o.delta_pct,
+        "delta_pct_null_reason": "baseline_zero" if zero else None,
+        "lower_80": o.lower_80,
+        "upper_80": o.upper_80,
+        "lower_95": o.lower_95,
+        "upper_95": o.upper_95,
+        "data_nature": o.data_nature,
+        "is_hypothetical": o.is_hypothetical,
+    }
+
+
+def _district_progress(db: Session, run: SimulationRun) -> dict[str, int]:
+    if run.run_kind is not SimulationRunKind.BATCH:
+        return {}
+    counts = {
+        status: count
+        for status, count in db.execute(
+            select(SimulationRun.status, func.count(SimulationRun.id))
+            .where(SimulationRun.parent_run_id == run.id)
+            .group_by(SimulationRun.status)
+        ).tuples()
+    }
+    failed = counts.get(SimulationRunStatus.FAILED, 0)
+    return {
+        "districts_total": sum(counts.values()),
+        "districts_done": counts.get(SimulationRunStatus.SUCCEEDED, 0) + failed,
+        "districts_failed": failed,
+    }
+
+
 def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
     row = db.execute(
         select(
             Scenario.slug,
             Scenario.name,
+            Scenario.scope,
             Scenario.target_period_label,
             Scenario.horizon_type,
             Scenario.parameters,
@@ -353,14 +415,20 @@ def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
     ).all()
 
     summary = run.summary_json or {}
+    scope_code, scope_en, scope_bn = _scope_names(
+        row.scope, row.admin_code, row.admin_name_en, row.admin_name_bn
+    )
     return SimulationRunOut(
         id=run.id,
+        run_kind=run.run_kind,
+        national_null_reason=summary.get("national_null_reason"),
+        **_district_progress(db, run),
         scenario_id=run.scenario_id,
         scenario_slug=row.slug,
         scenario_name=row.name,
-        scope_code=row.admin_code or "NATIONAL",
-        scope_name_en=row.admin_name_en or "National (all 64 districts)",
-        scope_name_bn=row.admin_name_bn or ("জাতীয় (সকল ৬৪ জেলা)" if not row.admin_code else None),
+        scope_code=scope_code,
+        scope_name_en=scope_en,
+        scope_name_bn=scope_bn,
         crop_code=row.crop_code,
         crop_name_en=row.crop_name_en,
         target_period_label=row.target_period_label,
@@ -389,28 +457,11 @@ def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
         ),
         water_balance_comparison=summary.get("water_balance_comparison"),
         food_security_risk=summary.get("food_security_risk"),
-        outputs=[
-            SimulationOutputOut(
-                metric_code=o.metric_code,
-                metric_label=o.metric_label,
-                unit=o.unit,
-                baseline_value=o.baseline_value,
-                scenario_value=o.scenario_value,
-                delta_value=o.delta_value,
-                delta_pct=o.delta_pct,
-                lower_80=o.lower_80,
-                upper_80=o.upper_80,
-                lower_95=o.lower_95,
-                upper_95=o.upper_95,
-                data_nature=o.data_nature,
-                is_hypothetical=o.is_hypothetical,
-            )
-            for o in outputs
-        ],
+        outputs=[SimulationOutputOut(**_output_fields(o)) for o in outputs],
     )
 
 
-def get_simulation_run(db: Session, run_id: int, audience: PublicationAudience) -> SimulationRunOut:
+def _visible_run(db: Session, run_id: int, audience: PublicationAudience) -> SimulationRun:
     run = db.scalars(
         select(SimulationRun)
         .join(Scenario, Scenario.id == SimulationRun.scenario_id)
@@ -418,13 +469,73 @@ def get_simulation_run(db: Session, run_id: int, audience: PublicationAudience) 
     ).one_or_none()
     if run is None:
         raise NotFoundError(f"Simulation run {run_id} not found.")
-    return _build_run_out(db, run)
+    return run
+
+
+def get_simulation_run(db: Session, run_id: int, audience: PublicationAudience) -> SimulationRunOut:
+    return _build_run_out(db, _visible_run(db, run_id, audience))
+
+
+def district_results(db: Session, run_id: int, audience: PublicationAudience) -> DistrictResultsOut:
+    """Every district of an all-district run, with its metrics or the reason it has none."""
+    parent = _visible_run(db, run_id, audience)
+    if parent.run_kind is not SimulationRunKind.BATCH:
+        raise InvalidRequestError(f"Simulation run {run_id} is not an all-district run.")
+    children = (
+        db.execute(
+            select(SimulationRun, AdminUnit.code, AdminUnit.name_en, AdminUnit.name_bn)
+            .join(AdminUnit, AdminUnit.id == SimulationRun.admin_unit_id)
+            .where(SimulationRun.parent_run_id == run_id)
+            .order_by(AdminUnit.code)
+        )
+        .tuples()
+        .all()
+    )
+    outputs: dict[int, list[DistrictOutputOut]] = {child.id: [] for child, *_ in children}
+    for o in db.scalars(
+        select(SimulationOutput)
+        .where(SimulationOutput.run_id.in_(outputs))
+        .order_by(SimulationOutput.id)
+    ):
+        spans = None
+        if o.baseline_value is not None and o.lower_95 is not None and o.upper_95 is not None:
+            spans = o.lower_95 <= o.baseline_value <= o.upper_95
+        outputs[o.run_id].append(DistrictOutputOut(**_output_fields(o), spans_zero=spans))
+    return DistrictResultsOut(
+        run_id=run_id,
+        scenario_id=parent.scenario_id,
+        status=parent.status,
+        boundary_version=db.scalar(
+            select(BoundaryVersion.code)
+            .join(Scenario, Scenario.boundary_version_id == BoundaryVersion.id)
+            .where(Scenario.id == parent.scenario_id)
+        ),
+        districts=[
+            DistrictResultOut(
+                run_id=child.id,
+                admin_code=code,
+                admin_name_en=name_en,
+                admin_name_bn=name_bn,
+                status=child.status,
+                null_reason=child.error_message,
+                outputs=outputs[child.id],
+            )
+            for child, code, name_en, name_bn in children
+        ],
+    )
 
 
 def list_scenarios(
-    db: Session, audience: PublicationAudience, *, limit: int = 100, offset: int = 0
+    db: Session,
+    audience: PublicationAudience,
+    *,
+    limit: int = 100,
+    offset: int = 0,
+    scenario_id: int | None = None,
 ) -> tuple[list[ScenarioSummaryOut], int]:
     visible = visible_scenarios(audience)
+    if scenario_id is not None:
+        visible = and_(visible, Scenario.id == scenario_id)
     total = int(db.scalar(select(func.count(Scenario.id)).where(visible)) or 0)
     rows = db.execute(
         select(
@@ -432,6 +543,8 @@ def list_scenarios(
             Scenario.slug,
             Scenario.name,
             Scenario.description,
+            Scenario.scope,
+            BoundaryVersion.code.label("boundary_version"),
             Scenario.target_period_label,
             Scenario.horizon_type,
             Scenario.parameters,
@@ -449,6 +562,7 @@ def list_scenarios(
         )
         .join(Crop, Crop.id == Scenario.crop_id)
         .outerjoin(AdminUnit, AdminUnit.id == Scenario.admin_unit_id)
+        .outerjoin(BoundaryVersion, BoundaryVersion.id == Scenario.boundary_version_id)
         .where(visible)
         .order_by(Scenario.id.desc())
         .limit(limit)
@@ -463,16 +577,20 @@ def list_scenarios(
             .order_by(SimulationRun.id.desc())
             .limit(1)
         ).one_or_none()
+        scope_code, scope_en, scope_bn = _scope_names(
+            r.scope, r.admin_code, r.admin_name_en, r.admin_name_bn
+        )
         out.append(
             ScenarioSummaryOut(
                 id=r.id,
+                scope=r.scope,
+                boundary_version=r.boundary_version,
                 slug=r.slug,
                 name=r.name,
                 description=r.description,
-                scope_code=r.admin_code or "NATIONAL",
-                scope_name_en=r.admin_name_en or "National (all 64 districts)",
-                scope_name_bn=r.admin_name_bn
-                or ("জাতীয় (সকল ৬৪ জেলা)" if not r.admin_code else None),
+                scope_code=scope_code,
+                scope_name_en=scope_en,
+                scope_name_bn=scope_bn,
                 crop_code=r.crop_code,
                 crop_name_en=r.crop_name_en,
                 target_period_label=r.target_period_label,
@@ -529,6 +647,14 @@ def district_runs(
 
 def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
     """Generate a reproducible Markdown policy brief for a scenario run (DSS-05/GOV-04)."""
+    batch_lines = []
+    if run.districts_total:
+        batch_lines.append(
+            f"- **Districts:** {run.districts_done} of {run.districts_total} finished, "
+            f"{run.districts_failed} failed"
+        )
+    if run.national_null_reason:
+        batch_lines.append(f"- **National total:** {run.national_null_reason}")
     lines = [
         f"# Bangladesh Agricultural Digital Twin - Policy Scenario Brief (Run #{run.id})",
         "",
@@ -550,6 +676,7 @@ def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
         ),
         f"- **Requested by:** `{run.requested_by}` (`{run.requested_role.value}`)",
         f"- **Food security risk flag:** `{run.food_security_risk or 'n/a'}`",
+        *batch_lines,
         "",
         "## Baseline vs. Scenario Comparison (with 80% & 95% Uncertainty Intervals)",
         "",
@@ -559,7 +686,12 @@ def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
     for o in run.outputs:
         b = f"{o.baseline_value:,.2f}" if o.baseline_value is not None else "NULL"
         s = f"{o.scenario_value:,.2f}" if o.scenario_value is not None else "NULL"
-        dp = f"{o.delta_pct:+.2f}%" if o.delta_pct is not None else "n/a"
+        if o.delta_pct is not None:
+            dp = f"{o.delta_pct:+.2f}%"
+        elif o.delta_pct_null_reason == "baseline_zero":
+            dp = "not defined: baseline is zero"
+        else:
+            dp = "n/a"
         i80 = (
             f"[{o.lower_80:,.2f}, {o.upper_80:,.2f}]"
             if o.lower_80 is not None and o.upper_80 is not None

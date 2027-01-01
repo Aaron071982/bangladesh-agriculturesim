@@ -704,6 +704,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/scenarios/runs/{run_id}/districts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get District Results
+         * @description Results by district for an all-district run; 400 for any other run.
+         */
+        get: operations["get_district_results_api_v1_scenarios_runs__run_id__districts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/scenarios/{scenario_id}/runs": {
         parameters: {
             query?: never;
@@ -1677,6 +1697,41 @@ export interface components {
             /** Yield T Ha */
             yield_t_ha: number | null;
         };
+        /** DistrictOutputOut */
+        DistrictOutputOut: {
+            /** Baseline Value */
+            baseline_value: number | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Delta Pct */
+            delta_pct: number | null;
+            /** Delta Pct Null Reason */
+            delta_pct_null_reason: "baseline_zero" | null;
+            /** Delta Value */
+            delta_value: number | null;
+            /** Is Hypothetical */
+            is_hypothetical: boolean;
+            /** Lower 80 */
+            lower_80: number | null;
+            /** Lower 95 */
+            lower_95: number | null;
+            /** Metric Code */
+            metric_code: string;
+            /** Metric Label */
+            metric_label: string;
+            /** Scenario Value */
+            scenario_value: number | null;
+            /**
+             * Spans Zero
+             * @description True when the baseline lies inside the 95% interval, so the change cannot be told from zero. NULL when no interval is modelled.
+             */
+            spans_zero: boolean | null;
+            /** Unit */
+            unit: string;
+            /** Upper 80 */
+            upper_80: number | null;
+            /** Upper 95 */
+            upper_95: number | null;
+        };
         /** DistrictReportOut */
         DistrictReportOut: {
             /** Admin Code */
@@ -1717,6 +1772,44 @@ export interface components {
             pilot_agro_regime: string | null;
             /** Source Area Sqkm */
             source_area_sqkm: number | null;
+        };
+        /** DistrictResultOut */
+        DistrictResultOut: {
+            /** Admin Code */
+            admin_code: string;
+            /** Admin Name Bn */
+            admin_name_bn: string | null;
+            /** Admin Name En */
+            admin_name_en: string;
+            /**
+             * Null Reason
+             * @description Why a failed district has no outputs
+             */
+            null_reason: string | null;
+            /** Outputs */
+            outputs: components["schemas"]["DistrictOutputOut"][];
+            /** Run Id */
+            run_id: number;
+            status: components["schemas"]["SimulationRunStatus"];
+        };
+        /** DistrictResultsOut */
+        DistrictResultsOut: {
+            /** Boundary Version */
+            boundary_version: string | null;
+            /** @default scenario */
+            data_nature: components["schemas"]["DataNature"];
+            /** Districts */
+            districts: components["schemas"]["DistrictResultOut"][];
+            /** Run Id */
+            run_id: number;
+            /** Scenario Id */
+            scenario_id: number;
+            status: components["schemas"]["SimulationRunStatus"];
+            /**
+             * Supports Causal Claims
+             * @default false
+             */
+            supports_causal_claims: boolean;
         };
         /**
          * DistrictSectionsOut
@@ -1922,6 +2015,11 @@ export interface components {
         /** Envelope[DistrictReportOut] */
         Envelope_DistrictReportOut_: {
             data: components["schemas"]["DistrictReportOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[DistrictResultsOut] */
+        Envelope_DistrictResultsOut_: {
+            data: components["schemas"]["DistrictResultsOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** Envelope[DriftSummaryOut] */
@@ -3403,6 +3501,11 @@ export interface components {
              */
             run_immediately: boolean;
             /**
+             * @description `all_districts` runs every district on its own; leave `admin_code` out
+             * @default single
+             */
+            scope: components["schemas"]["ScenarioScope"];
+            /**
              * Seed
              * @default 20261228
              */
@@ -3474,10 +3577,18 @@ export interface components {
              */
             seed: number;
         };
+        /**
+         * ScenarioScope
+         * @description `single` is one district or the country as one unit; `all_districts` runs each alone.
+         * @enum {string}
+         */
+        ScenarioScope: "single" | "all_districts";
         /** ScenarioSummaryOut */
         ScenarioSummaryOut: {
             /** Assumptions */
             assumptions: string[];
+            /** Boundary Version */
+            boundary_version: string | null;
             /**
              * Created At
              * Format: date-time
@@ -3507,6 +3618,7 @@ export interface components {
             parameters: {
                 [key: string]: unknown;
             };
+            scope: components["schemas"]["ScenarioScope"];
             /** Scope Code */
             scope_code: string;
             /** Scope Name Bn */
@@ -3572,6 +3684,8 @@ export interface components {
             data_nature: components["schemas"]["DataNature"];
             /** Delta Pct */
             delta_pct: number | null;
+            /** Delta Pct Null Reason */
+            delta_pct_null_reason: "baseline_zero" | null;
             /** Delta Value */
             delta_value: number | null;
             /** Is Hypothetical */
@@ -3593,6 +3707,11 @@ export interface components {
             /** Upper 95 */
             upper_95: number | null;
         };
+        /**
+         * SimulationRunKind
+         * @enum {string}
+         */
+        SimulationRunKind: "single" | "batch" | "district";
         /** SimulationRunOut */
         SimulationRunOut: {
             /** Assumptions */
@@ -3609,6 +3728,18 @@ export interface components {
             dataset_checksums: {
                 [key: string]: string;
             };
+            /**
+             * Districts Done
+             * @description Finished, failed ones included
+             */
+            districts_done: number | null;
+            /** Districts Failed */
+            districts_failed: number | null;
+            /**
+             * Districts Total
+             * @description Set for all-district runs
+             */
+            districts_total: number | null;
             /** Error Message */
             error_message: string | null;
             /** Execution Ms */
@@ -3629,6 +3760,8 @@ export interface components {
             limitations: string[];
             /** Model Version Slug */
             model_version_slug: string;
+            /** National Null Reason */
+            national_null_reason: string | null;
             /** Outputs */
             outputs: components["schemas"]["SimulationOutputOut"][];
             /** Parameters */
@@ -3638,6 +3771,7 @@ export interface components {
             /** Requested By */
             requested_by: string;
             requested_role: components["schemas"]["UserRole"];
+            run_kind: components["schemas"]["SimulationRunKind"];
             /** Scenario Id */
             scenario_id: number;
             /** Scenario Name */
@@ -6591,6 +6725,64 @@ export interface operations {
                 };
                 content: {
                     "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_district_results_api_v1_scenarios_runs__run_id__districts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_DistrictResultsOut_"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
