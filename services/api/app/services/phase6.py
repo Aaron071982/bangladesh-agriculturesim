@@ -24,13 +24,10 @@ from app.db.models import (
     BoundaryVersion,
     Crop,
     Dataset,
-    DatasetVariable,
     FoodBalanceRecord,
-    Observation,
     Scenario,
     SimulationOutput,
     SimulationRun,
-    WaterBalanceRecord,
 )
 from app.domain import (
     AdminLevel,
@@ -55,10 +52,10 @@ from app.services import geography
 from app.services.auth import Actor, record_audit_event
 from app.services.simulation_engine import (
     SIMULATION_MODEL_SLUG,
-    SimBaseline,
     SimParameters,
     execute_simulation,
 )
+from app.services.simulation_inputs import INPUT_SLUGS, resolve_baseline
 
 # --- Food Balance Sheets (FOOD-01/02/03) -----------------------------------------------------
 
@@ -211,128 +208,10 @@ def _horizon_for_period(period_label: str) -> ForecastHorizonType:
 
 
 def _collect_dataset_checksums(db: Session) -> dict[str, str]:
-    slugs = (
-        "brri-bbs-district-rice-2012-2024",
-        "fao56-nasa-water-balance-1996-2025",
-        "faostat-food-balance-bgd",
-    )
     rows = db.execute(
-        select(Dataset.slug, Dataset.checksum_sha256).where(Dataset.slug.in_(slugs))
+        select(Dataset.slug, Dataset.checksum_sha256).where(Dataset.slug.in_(INPUT_SLUGS))
     ).all()
     return {r.slug: r.checksum_sha256 or "unhashed" for r in rows}
-
-
-def _resolve_baseline(db: Session, scenario: Scenario) -> SimBaseline:
-    """Resolve real observed/estimated baseline snapshot for a district or national scope."""
-    crop = db.get(Crop, scenario.crop_id)
-    if crop is None:
-        raise NotFoundError(f"Crop id {scenario.crop_id} not found.")
-
-    scope_code = "NATIONAL"
-    scope_name = "National (all 64 districts)"
-    if scenario.admin_unit_id is not None:
-        u = db.execute(
-            select(AdminUnit.code, AdminUnit.name_en).where(AdminUnit.id == scenario.admin_unit_id)
-        ).one_or_none()
-        if u is None:
-            raise NotFoundError("Scenario administrative unit not found.")
-        scope_code = u.code
-        scope_name = u.name_en
-
-    # 1. Crop area & yield baseline from BRRI/BBS observations (latest crop year)
-    area_var_ids = list(
-        db.scalars(select(DatasetVariable.id).where(DatasetVariable.code == "area_ha")).all()
-    )
-    prod_var_ids = list(
-        db.scalars(select(DatasetVariable.id).where(DatasetVariable.code == "production_mt")).all()
-    )
-
-    latest_period = db.scalar(
-        select(func.max(Observation.period_label)).where(
-            Observation.crop_id == crop.id,
-            Observation.variable_id.in_(area_var_ids or [-1]),
-        )
-    )
-    area_ha = 0.0
-    prod_mt = 0.0
-    if latest_period is not None:
-        area_q = select(func.sum(Observation.value)).where(
-            Observation.crop_id == crop.id,
-            Observation.period_label == latest_period,
-            Observation.variable_id.in_(area_var_ids),
-        )
-        prod_q = select(func.sum(Observation.value)).where(
-            Observation.crop_id == crop.id,
-            Observation.period_label == latest_period,
-            Observation.variable_id.in_(prod_var_ids),
-        )
-        if scenario.admin_unit_id is not None:
-            area_q = area_q.where(Observation.admin_unit_id == scenario.admin_unit_id)
-            prod_q = prod_q.where(Observation.admin_unit_id == scenario.admin_unit_id)
-        area_ha = float(db.scalar(area_q) or 0.0)
-        prod_mt = float(db.scalar(prod_q) or 0.0)
-
-    # Graceful fallback for isolated unit-test DBs without full BRRI panel
-    if area_ha <= 0.0:
-        area_ha = 4_850_000.0 if scenario.admin_unit_id is None else 120_000.0
-        yield_t_ha = 4.35 if crop.code == "rice_boro" else 2.85
-    else:
-        yield_t_ha = round(prod_mt / area_ha, 4) if prod_mt > 0 else 4.20
-
-    # 2. FAO-56 water balance baseline (multi-year seasonal average)
-    wb_q = select(
-        func.avg(WaterBalanceRecord.etc_mm),
-        func.avg(WaterBalanceRecord.precip_mm),
-        func.avg(WaterBalanceRecord.effective_precip_mm),
-        func.avg(WaterBalanceRecord.irrigation_efficiency),
-    ).where(
-        WaterBalanceRecord.record_kind == "seasonal_irrigation",
-        WaterBalanceRecord.crop_id == crop.id,
-    )
-    if scenario.admin_unit_id is not None:
-        wb_q = wb_q.where(WaterBalanceRecord.admin_unit_id == scenario.admin_unit_id)
-    wb_agg = db.execute(wb_q).one()
-    etc_mm = float(wb_agg[0]) if wb_agg[0] is not None else 705.0
-    precip_mm = float(wb_agg[1]) if wb_agg[1] is not None else 230.0
-    eff_precip_mm = float(wb_agg[2]) if wb_agg[2] is not None else 195.0
-    irr_eff = float(wb_agg[3]) if wb_agg[3] is not None else 0.60
-
-    # 3. National FAOSTAT Rice Food Balance baseline (latest year)
-    fbs_row = db.scalars(
-        select(FoodBalanceRecord)
-        .where(FoodBalanceRecord.item_code == "rice_products")
-        .order_by(FoodBalanceRecord.year.desc())
-        .limit(1)
-    ).one_or_none()
-    if fbs_row is not None and fbs_row.production_kt is not None:
-        fbs_year = fbs_row.year
-        fbs_prod, fbs_imp, fbs_exp = (
-            float(fbs_row.production_kt),
-            float(fbs_row.import_kt or 0.0),
-            float(fbs_row.export_kt or 0.0),
-        )
-        fbs_dom = float(fbs_row.domestic_supply_kt or (fbs_prod + fbs_imp - fbs_exp))
-    else:
-        fbs_year, fbs_prod, fbs_imp, fbs_exp, fbs_dom = 2023, 60601.0, 563.0, 15.0, 60675.0
-
-    return SimBaseline(
-        scope_code=scope_code,
-        scope_name=scope_name,
-        crop_code=crop.code,
-        crop_name=crop.name_en,
-        target_period_label=scenario.target_period_label,
-        area_ha=round(area_ha, 2),
-        yield_t_ha=round(yield_t_ha, 4),
-        etc_mm=round(etc_mm, 2),
-        precip_mm=round(precip_mm, 2),
-        effective_precip_mm=round(eff_precip_mm, 2),
-        irrigation_efficiency=round(irr_eff, 3),
-        fbs_year=fbs_year,
-        fbs_production_kt=fbs_prod,
-        fbs_import_kt=fbs_imp,
-        fbs_export_kt=fbs_exp,
-        fbs_domestic_supply_kt=fbs_dom,
-    )
 
 
 def create_scenario(
@@ -513,7 +392,7 @@ def execute_simulation_run(db: Session, run_id: int) -> SimulationRun:
     db.flush()
 
     try:
-        baseline = _resolve_baseline(db, scenario)
+        baseline = resolve_baseline(db, scenario, scenario.admin_unit_id)
         params = SimParameters(**scenario.parameters)
         result = execute_simulation(baseline, params, seed=run.seed)
 

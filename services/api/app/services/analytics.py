@@ -51,8 +51,9 @@ from app.schemas.analytics import (
     TimelineSeriesOut,
     TimelineYearOut,
 )
-from app.services import drift, geography, phase6
+from app.services import drift, geography
 from app.services.simulation_engine import SimParameters, execute_simulation
+from app.services.simulation_inputs import resolve_baseline
 
 
 def _rank_pure(vals: list[float]) -> list[float]:
@@ -822,6 +823,7 @@ def run_ensemble_sensitivity_api(
     if crop is None:
         raise InvalidRequestError(f"Unknown crop '{crop_code}'.")
 
+    bv = geography.resolve_boundary_version(session, boundary_version, audience)
     unit: AdminUnit | None = None
     if admin_code:
         units_by_id = _load_districts(session, audience, boundary_version)
@@ -833,10 +835,12 @@ def run_ensemble_sensitivity_api(
         slug="sensitivity-transient",
         name="Sensitivity transient",
         admin_unit_id=unit.id if unit is not None else None,
+        boundary_version_id=bv.id,
         crop_id=crop.id,
         target_period_label="2026-27",
+        is_demo=bv.is_demo,
     )
-    baseline = phase6._resolve_baseline(session, transient)
+    baseline = resolve_baseline(session, transient, transient.admin_unit_id)
 
     specs: list[tuple[str, str, str, float, float]] = [
         ("rainfall_delta_pct", "Seasonal rainfall anomaly", "%", -30.0, 30.0),

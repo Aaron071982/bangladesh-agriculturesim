@@ -14,6 +14,7 @@ from app.db.models import (
     Crop,
     Dataset,
     DatasetVariable,
+    FoodBalanceRecord,
     HazardExposureRecord,
     MarketPrice,
     Observation,
@@ -31,8 +32,10 @@ from app.domain import (
     SuitabilityClass,
     VariableValueType,
 )
+from app.services import metric_registry as reg
 from app.services.analytics import _percentile_pure, _spearman_pure
-from tests.metric_fixtures import MetricData
+from app.services.simulation_inputs import FOOD_SLUG
+from tests.metric_fixtures import MetricData, add_version, seed_baseline
 
 
 def test_spearman_and_percentile_pure_math() -> None:
@@ -50,14 +53,38 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
     demo_loaded.flush()
 
     ds = Dataset(
-        slug="adv-test-ds",
+        slug=reg.CROP_SLUG,
         source_id=src.id,
         title="Advanced Analytics Test Dataset",
         data_nature=DataNature.OBSERVED,
         ingestion_status=IngestionStatus.INGESTED,
     )
-    demo_loaded.add(ds)
+    water, food = (
+        Dataset(
+            slug=slug,
+            source_id=src.id,
+            title=slug,
+            data_nature=DataNature.ESTIMATED,
+            ingestion_status=IngestionStatus.INGESTED,
+        )
+        for slug in (reg.WATER_SLUG, FOOD_SLUG)
+    )
+    demo_loaded.add_all([ds, water, food])
     demo_loaded.flush()
+    demo_loaded.add(
+        FoodBalanceRecord(
+            dataset_id=food.id,
+            item_code="rice_products",
+            item_name="Rice and products",
+            year=2023,
+            production_kt=60601.0,
+            import_kt=563.0,
+            export_kt=15.0,
+            domestic_supply_kt=60675.0,
+            data_nature=DataNature.OBSERVED,
+            is_demo=True,
+        )
+    )
 
     v_area = DatasetVariable(
         dataset_id=ds.id,
@@ -113,11 +140,13 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
                         period_label=period,
                         value=val,
                         data_nature=DataNature.OBSERVED,
+                        is_demo=True,
                     )
                 )
         demo_loaded.add(
             WaterBalanceRecord(
-                dataset_id=ds.id,
+                dataset_id=water.id,
+                is_demo=True,
                 admin_unit_id=u.id,
                 crop_id=crop.id,
                 record_kind="seasonal_irrigation",
@@ -274,3 +303,43 @@ def test_price_alert_needs_the_same_month_a_year_earlier(
     assert [(a["admin_code"], a["period_label"], a["observed_value"]) for a in alerts] == [
         ("DEMO-A1", "2026-01", 25.0)
     ]
+
+
+@pytest.mark.integration
+def test_sensitivity_uses_the_requested_version(demo_loaded: Session, client: TestClient) -> None:
+    data = seed_baseline(demo_loaded)
+    version = add_version(demo_loaded)
+    data.crop_value("OLD-1", 2023, 500.0, "area_ha")
+    data.crop_value("OLD-1", 2023, 1000.0, "production_mt")
+    data.season("OLD-1", 2023)
+
+    def production(**params: str) -> float:
+        r = client.get("/api/v1/analytics/sensitivity", params={"n_samples": "20", **params})
+        assert r.status_code == 200, r.text
+        rows = {q["metric_code"]: q["baseline"] for q in r.json()["data"]["quantiles"]}
+        return float(rows["production_mt"])
+
+    assert production(admin_code="OLD-1", boundary_version=version) == 1000.0
+    assert production(boundary_version=version) == 1000.0
+    assert production(admin_code="DEMO-A1") == 4100.0
+    assert production() == 43000.0
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("scope", ["DEMO-A1", None])
+def test_sensitivity_names_a_missing_input(
+    demo_loaded: Session, client: TestClient, scope: str | None
+) -> None:
+    data = seed_baseline(demo_loaded)
+    for row in demo_loaded.scalars(
+        select(WaterBalanceRecord).where(
+            WaterBalanceRecord.admin_unit_id == data.unit("DEMO-A1").id
+        )
+    ):
+        demo_loaded.delete(row)
+    demo_loaded.commit()
+    params = {"admin_code": scope} if scope else {}
+    r = client.get("/api/v1/analytics/sensitivity", params=params)
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "baseline_unavailable"
+    assert "DEMO-A1" in r.json()["error"]["message"]

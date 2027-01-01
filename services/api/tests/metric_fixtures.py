@@ -1,5 +1,6 @@
 """Demo rows under the pinned dataset slugs that the metric registry reads."""
 
+import hashlib
 from datetime import UTC, date, datetime
 
 from sqlalchemy import select
@@ -12,6 +13,7 @@ from app.db.models import (
     Crop,
     Dataset,
     DatasetVariable,
+    FoodBalanceRecord,
     HazardExposureRecord,
     IngestionRun,
     LayerPublication,
@@ -34,6 +36,7 @@ from app.domain import (
     VariableValueType,
 )
 from app.services import metric_registry as reg
+from app.services.simulation_inputs import FOOD_SLUG
 
 
 class MetricData:
@@ -50,6 +53,7 @@ class MetricData:
                 source=source,
                 data_nature=DataNature.OBSERVED,
                 citation=f"Citation for {slug}",
+                checksum_sha256=hashlib.sha256(slug.encode()).hexdigest(),
                 is_demo=True,
             )
             for slug in (
@@ -61,6 +65,7 @@ class MetricData:
                 reg.HYDRORIVERS_SLUG,
                 reg.CLIMATE_SLUG,
                 reg.SOIL_SLUG,
+                FOOD_SLUG,
             )
         }
         db.add_all(self.datasets.values())
@@ -168,6 +173,54 @@ class MetricData:
                 suitability_aman=SuitabilityClass.HIGH,
                 suitability_aus=SuitabilityClass.MODERATE,
                 data_nature=DataNature.ESTIMATED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def season(
+        self,
+        code: str,
+        year: int,
+        *,
+        etc: float | None = 650.0,
+        precip: float | None = 200.0,
+        peff: float | None = 160.0,
+        efficiency: float | None = 0.6,
+    ) -> None:
+        self.db.add(
+            WaterBalanceRecord(
+                dataset_id=self.datasets[reg.WATER_SLUG].id,
+                admin_unit_id=self.unit(code).id,
+                crop_id=self.crop.id,
+                record_kind="seasonal_irrigation",
+                period_start=date(year, 7, 1),
+                period_end=date(year + 1, 6, 30),
+                period_label=f"{year}-{str(year + 1)[-2:]}",
+                etc_mm=etc,
+                precip_mm=precip,
+                effective_precip_mm=peff,
+                irrigation_efficiency=efficiency,
+                data_nature=DataNature.ESTIMATED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def food(self, year: int, *, import_kt: float | None = 563.0) -> None:
+        self.db.add(
+            FoodBalanceRecord(
+                dataset_id=self.datasets[FOOD_SLUG].id,
+                item_code="rice_products",
+                item_name="Rice and products (paddy eq.)",
+                year=year,
+                production_kt=60601.0,
+                import_kt=import_kt,
+                export_kt=15.0,
+                domestic_supply_kt=60675.0,
+                import_dependency_pct=0.92,
+                self_sufficiency_pct=99.1,
+                data_nature=DataNature.OBSERVED,
                 is_demo=True,
             )
         )
@@ -304,3 +357,21 @@ def add_version(
     )
     db.commit()
     return code
+
+
+def seed_baseline(db: Session) -> MetricData:
+    """Every input a Boro scenario needs, for all four demo districts.
+
+    District n (from 1) has n x 1,000 ha and a yield of 4 + n/10 t/ha. Its two water seasons
+    differ widely, so that a wrong average shows.
+    """
+    data = MetricData(db)
+    for n, code in enumerate(sorted(codes_at(db, AdminLevel.DISTRICT)), start=1):
+        for year, factor in ((2022, 0.5), (2023, 1.0)):
+            data.crop_value(code, year, n * 1000.0 * factor, "area_ha")
+            data.crop_value(code, year, n * 1000.0 * factor * (4 + n / 10), "production_mt")
+        data.season(code, 2022, etc=500.0 + n, precip=100.0, peff=90.0)
+        data.season(code, 2023, etc=900.0 + n, precip=400.0, peff=300.0)
+    data.food(2022)
+    data.food(2023)
+    return data

@@ -16,88 +16,36 @@ from app.db.models import (
     AuditEvent,
     BoundaryVersion,
     Crop,
-    Dataset,
+    DatasetVariable,
     FoodBalanceRecord,
     LayerPublication,
+    Observation,
     Scenario,
+    SimulationOutput,
     SimulationRun,
-    Source,
+    WaterBalanceRecord,
 )
 from app.domain import (
     AdminLevel,
-    CropSeason,
-    DataNature,
     ForecastHorizonType,
-    IngestionStatus,
-    LicenseStatus,
     PublicationAudience,
     PublicationStatus,
     SimulationRunStatus,
     UserRole,
+    VariableValueType,
 )
 from app.main import create_app
+from app.services import metric_registry as reg
 from app.services import phase6
-from tests.metric_fixtures import add_version
+from app.services.simulation_engine import SimBaseline
+from app.services.simulation_inputs import resolve_baseline
+from tests.metric_fixtures import MetricData, add_version, codes_at, seed_baseline
 
 pytestmark = pytest.mark.integration
 
 
 def _seed_phase6(session: Session) -> AdminUnit:
-    district = session.scalars(
-        select(AdminUnit).where(AdminUnit.level == AdminLevel.DISTRICT).order_by(AdminUnit.code)
-    ).first()
-    assert district is not None
-
-    now = datetime.now(UTC)
-    src = Source(slug="test-p6-src", name="Test FAOSTAT", publisher="FAO", is_demo=False)
-    session.add(src)
-    session.flush()
-
-    fbs_ds = Dataset(
-        slug="faostat-food-balance-bgd",
-        source=src,
-        title="Test FAOSTAT Food Balance",
-        data_nature=DataNature.OBSERVED,
-        license_name="CC BY-IGO 3.0",
-        license_status=LicenseStatus.VERIFIED,
-        license_verified_by="test",
-        license_verified_at=now,
-        checksum_sha256="a" * 64,
-        ingestion_status=IngestionStatus.INGESTED,
-        citation="FAOSTAT Food Balance Sheets (CC BY-IGO 3.0)",
-        is_demo=False,
-    )
-    crop = Crop(
-        code="rice_boro",
-        name_en="Boro rice",
-        name_bn="বোরো ধান",
-        season=CropSeason.BORO,
-        is_pilot=True,
-    )
-    session.add_all([fbs_ds, crop])
-    session.flush()
-
-    session.add(
-        FoodBalanceRecord(
-            dataset_id=fbs_ds.id,
-            item_code="rice_products",
-            item_name="Rice and products (paddy eq.)",
-            year=2023,
-            production_kt=60601.0,
-            import_kt=563.0,
-            export_kt=15.0,
-            stock_variation_kt=475.0,
-            domestic_supply_kt=60675.0,
-            food_kt=43388.0,
-            food_supply_kg_capita_yr=253.04,
-            food_supply_kcal_capita_day=1671.56,
-            import_dependency_pct=0.92,
-            self_sufficiency_pct=99.1,
-            data_nature=DataNature.OBSERVED,
-        )
-    )
-    session.commit()
-    return district
+    return seed_baseline(session).unit("DEMO-A1")
 
 
 def test_food_balance_endpoints_and_readonly_role(client: TestClient, demo_loaded: Session) -> None:
@@ -109,7 +57,7 @@ def test_food_balance_endpoints_and_readonly_role(client: TestClient, demo_loade
 
     lst = client.get("/api/v1/food-balance?item_code=rice_products")
     assert lst.status_code == 200
-    assert lst.json()["meta"]["total"] == 1
+    assert lst.json()["meta"]["total"] == 2
 
     demo_loaded.execute(text("SET LOCAL ROLE bdtwin_api"))
     assert phase6.food_balance_summary(demo_loaded).latest_year == 2023
@@ -413,3 +361,130 @@ def test_profile_lists_only_visible_runs(demo_loaded: Session) -> None:
     other_district = public.get("/api/v1/admin-units/DEMO-B1/profile").json()["data"]["simulations"]
     assert other_district["runs"] == []
     assert other_district["null_reason"]
+
+
+def _baseline(db: Session, code: str | None) -> SimBaseline:
+    scenario = _scenario(db, "demo-grid-v1", code)
+    return resolve_baseline(db, scenario, scenario.admin_unit_id)
+
+
+def test_baseline_for_a_district_and_the_country(demo_loaded: Session) -> None:
+    seed_baseline(demo_loaded)
+    one = _baseline(demo_loaded, "DEMO-A2")
+    assert (one.scope_code, one.area_ha, one.yield_t_ha) == ("DEMO-A2", 2000.0, 4.2)
+    assert (one.etc_mm, one.precip_mm, one.effective_precip_mm) == (702.0, 250.0, 195.0)
+    assert one.irrigation_efficiency == 0.6
+    assert (one.fbs_year, one.fbs_import_kt) == (2023, 563.0)
+    every = _baseline(demo_loaded, None)
+    assert (every.scope_code, every.area_ha) == ("NATIONAL", 10000.0)
+    assert every.yield_t_ha == pytest.approx((4100 + 8400 + 12900 + 17600) / 10000)
+    assert every.etc_mm == 702.5
+
+
+def test_other_series_do_not_change_the_baseline(demo_loaded: Session) -> None:
+    data = seed_baseline(demo_loaded)
+    before = (_baseline(demo_loaded, "DEMO-A1"), _baseline(demo_loaded, None))
+    # A later year in the same dataset that is not demo data, and the same codes elsewhere.
+    data.crop_value("DEMO-A1", 2025, 1.0, "area_ha")
+    data.crop_value("DEMO-A1", 2025, 1.0, "production_mt")
+    for row in demo_loaded.scalars(select(Observation).where(Observation.period_label > "2025")):
+        row.is_demo = False
+    other = DatasetVariable(
+        dataset_id=data.datasets[reg.CLIMATE_SLUG].id,
+        code="area_ha",
+        name="area",
+        unit="ha",
+        value_type=VariableValueType.NUMERIC,
+    )
+    demo_loaded.add(other)
+    demo_loaded.commit()
+    data.variables["elsewhere"] = other
+    data.crop_value("DEMO-A1", 2026, 9.0, "elsewhere")
+    demo_loaded.scalars(
+        select(Observation).where(Observation.variable_id == other.id)
+    ).one().dataset_id = other.dataset_id
+    demo_loaded.commit()
+    version = add_version(demo_loaded)
+    data.crop_value("OLD-1", 2023, 9e9, "area_ha")
+    data.crop_value("OLD-1", 2023, 9e9, "production_mt")
+    data.season("OLD-1", 2023, etc=1.0)
+    demo_loaded.expire_all()
+    district, country = (
+        demo_loaded.scalars(select(Scenario).where(Scenario.slug == f"scen-demo-grid-v1-{c}")).one()
+        for c in ("DEMO-A1", None)
+    )
+    after = (
+        resolve_baseline(demo_loaded, district, district.admin_unit_id),
+        resolve_baseline(demo_loaded, country, None),
+    )
+    assert after == before
+    assert resolve_baseline(demo_loaded, _scenario(demo_loaded, version), None).area_ha == 9e9
+
+
+def _drop(data: MetricData, what: str) -> None:
+    """Take one input away from DEMO-A2, or blank it."""
+    db, unit = data.db, data.unit("DEMO-A2")
+    crop = select(Observation).where(Observation.admin_unit_id == unit.id)
+    water = select(WaterBalanceRecord).where(WaterBalanceRecord.admin_unit_id == unit.id)
+    latest = crop.where(Observation.period_label == "2023-24")
+    if what in ("area", "production"):
+        variable = data.variables["area_ha" if what == "area" else "production_mt"]
+        db.delete(db.scalars(latest.where(Observation.variable_id == variable.id)).one())
+    elif what == "null production":
+        variable = data.variables["production_mt"]
+        db.scalars(latest.where(Observation.variable_id == variable.id)).one().value = None
+    elif what == "crop":
+        for row in db.scalars(crop):
+            db.delete(row)
+    elif what == "water":
+        for record in db.scalars(water):
+            db.delete(record)
+    elif what == "one season":
+        db.delete(db.scalars(water.where(WaterBalanceRecord.period_label == "2022-23")).one())
+    elif what == "null water":
+        record = db.scalars(water.where(WaterBalanceRecord.period_label == "2022-23")).one()
+        record.effective_precip_mm = None
+    elif what == "food":
+        for balance in db.scalars(select(FoodBalanceRecord)):
+            db.delete(balance)
+    else:
+        data.food(2024, import_kt=None)
+    db.commit()
+
+
+@pytest.mark.parametrize("scope", ["DEMO-A2", None])
+@pytest.mark.parametrize(
+    ("what", "named"),
+    [
+        ("area", ["area", "2023-24", "DEMO-A2"]),
+        ("production", ["production", "2023-24", "DEMO-A2"]),
+        ("null production", ["production", "2023-24", "DEMO-A2"]),
+        ("crop", ["area", "DEMO-A2"]),
+        ("water", ["water balance", "DEMO-A2"]),
+        ("one season", ["water balance", "2022-23", "DEMO-A2"]),
+        ("null water", ["water balance", "2022-23", "DEMO-A2"]),
+        ("food", ["food balance"]),
+        ("null food", ["food balance", "2024", "import"]),
+    ],
+)
+def test_missing_input_fails_the_run_and_is_named(
+    client: TestClient, demo_loaded: Session, scope: str | None, what: str, named: list[str]
+) -> None:
+    _drop(seed_baseline(demo_loaded), what)
+    r = client.post(
+        "/api/v1/scenarios?sync=true",
+        json={"name": "Missing input", "crop_code": "rice_boro", "admin_code": scope},
+    )
+    assert r.status_code == 200, r.text
+    run = r.json()["data"]["run"]
+    assert run["status"] == "failed"
+    for part in named:
+        assert part in run["error_message"]
+    assert run["outputs"] == []
+    assert demo_loaded.scalars(select(SimulationOutput)).all() == []
+
+
+def test_a_gap_elsewhere_does_not_stop_a_district(demo_loaded: Session) -> None:
+    _drop(seed_baseline(demo_loaded), "crop")
+    assert _baseline(demo_loaded, "DEMO-A1").area_ha == 1000.0
+    assert len(codes_at(demo_loaded, AdminLevel.DISTRICT)) == 4
