@@ -498,21 +498,27 @@ def metric_values(
     """One metric for every unit of a level, at `period` or the newest one with data."""
     metric = get_metric(metric_id)
     level = level or metric.levels[0]
-    if level not in metric.levels:
+    if level is AdminLevel.DIVISION:
         raise InvalidRequestError(
             f"Metric '{metric.id}' has no {level.value} values. Valid levels: "
             f"{', '.join(x.value for x in metric.levels)}."
         )
+    held = level in metric.levels
     scope = Scope(session, bv.id, level)
-    periods = metric.source.periods(scope)
+    periods = metric.source.periods(scope if held else Scope(session, bv.id, metric.levels[0]))
     if period is not None and period not in periods:
         raise InvalidRequestError(
             f"Metric '{metric.id}' has no data for period '{period}'. "
             + (f"Newest period: {periods[0]}." if periods else "No period has data.")
         )
-    chosen = period or (periods[0] if periods else None)
+    chosen = (period or (periods[0] if periods else None)) if held else None
     reading = metric.source.read(scope, chosen) if chosen else Reading()
-    fallback = no_value_reason(chosen) if chosen else "No data is loaded for this metric."
+    if not held:
+        fallback = f"Held by {metric.levels[0].value} only."
+    elif chosen:
+        fallback = no_value_reason(chosen)
+    else:
+        fallback = "No data is loaded for this metric."
     codes = _unit_codes(scope)
     citation, is_demo = dataset_facts(session, {metric.dataset_slug}).get(
         metric.dataset_slug, (None, False)

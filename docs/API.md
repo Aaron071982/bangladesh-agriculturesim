@@ -74,6 +74,7 @@ Spatial layers, search and vector tiles are documented in [SPATIAL_API.md](SPATI
 | `GET /map/metrics/{metric_id}` | `level`, `period`, `boundary_version` | One value, or the reason there is none, for every unit of a level |
 
 - A missing value is `null` with a `null_reason`. It is never `0`.
+- A metric held by district only answers `level=upazila` with `null` and that reason for every upazila.
 - An upazila profile repeats district figures only as the district's, never as its own.
 - Responses carry a weak `ETag` computed over `data` and `Cache-Control: private, no-cache`. Send it
   back in `If-None-Match` to get `304` with no body.

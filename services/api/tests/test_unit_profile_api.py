@@ -142,8 +142,18 @@ def test_landscape_metrics_work_at_both_levels(client: TestClient, data: MetricD
     assert body["null_reasons"][upazila] == "No classified cell."
 
 
+def test_a_district_metric_gives_upazilas_a_reason(client: TestClient, data: MetricData) -> None:
+    body = client.get("/api/v1/map/metrics/boro_yield?level=upazila").json()["data"]
+    assert body["level"] == "upazila"
+    assert body["values"]
+    assert set(body["values"].values()) == {None}
+    assert set(body["null_reasons"]) == set(body["values"])
+    assert all("district" in reason for reason in body["null_reasons"].values())
+    assert body["period"] is None
+
+
 def test_bad_requests_are_named(client: TestClient, data: MetricData) -> None:
-    r = client.get("/api/v1/map/metrics/boro_yield", params={"level": "upazila"})
+    r = client.get("/api/v1/map/metrics/boro_yield", params={"level": "division"})
     assert r.status_code == 400
     assert "district" in r.json()["error"]["message"]
     assert client.get("/api/v1/map/metrics/not_a_metric").status_code == 404

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 from collections import deque
 from collections.abc import Callable, Iterator
@@ -15,6 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from alembic import command
 from app.config import Settings
 from app.db.models import (
     AdminUnit,
@@ -54,6 +56,7 @@ from app.services.simulation_engine import (
 )
 from app.services.simulation_inputs import load_crop_water
 from app.worker import scenarios as worker
+from tests.conftest import alembic_config
 from tests.metric_fixtures import MetricData, add_version, seed_baseline
 
 pytestmark = pytest.mark.integration
@@ -904,3 +907,18 @@ def test_unexpected_errors_are_logged_but_not_published(
 def test_run_numbers_out_of_range_are_invalid(client: TestClient, path: str) -> None:
     for n in (0, 2**31, 99999999999):
         assert client.get(f"/api/v1/scenarios/{path.format(n=n)}").status_code == 422
+
+
+def test_going_back_to_the_old_schema_drops_district_runs(data: MetricData) -> None:
+    """The old release knows no run kinds and would show a district as the national result."""
+    parent_id = _finished_batch(data.db)
+    data.db.rollback()
+    cfg = alembic_config(os.environ["DATABASE_URL"])
+    command.downgrade(cfg, "c4d72e9b1f35")
+    try:
+        assert data.db.scalars(text("SELECT id FROM simulation_runs")).all() == [parent_id]
+        runs = data.db.scalars(text("SELECT DISTINCT run_id FROM simulation_outputs")).all()
+        assert runs == [parent_id]
+    finally:
+        data.db.rollback()
+        command.upgrade(cfg, "head")

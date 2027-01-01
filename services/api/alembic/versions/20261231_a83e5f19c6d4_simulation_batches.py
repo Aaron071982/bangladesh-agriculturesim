@@ -101,6 +101,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # The older release knows no run kinds: it would show a district's run as the national result.
+    op.execute(
+        "DELETE FROM simulation_outputs WHERE run_id IN "
+        "(SELECT id FROM simulation_runs WHERE run_kind = 'district')"
+    )
+    op.execute("DELETE FROM simulation_runs WHERE run_kind = 'district'")
     op.drop_index("uq_simulation_runs_one_active_batch", table_name="simulation_runs")
     op.drop_index("ix_simulation_runs_admin_unit_id", table_name="simulation_runs")
     op.drop_constraint("uq_simulation_runs_parent_unit", "simulation_runs", type_="unique")
