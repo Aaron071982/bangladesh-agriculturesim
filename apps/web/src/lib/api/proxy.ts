@@ -16,6 +16,8 @@ export function upstreamApiHeaders(
   if (requestId) headers["x-request-id"] = requestId;
   const range = request.headers.get("range");
   if (range) headers.range = range;
+  const ifNoneMatch = request.headers.get("if-none-match");
+  if (ifNoneMatch) headers["if-none-match"] = ifNoneMatch;
   const contentType = request.headers.get("content-type");
   if (contentType) headers["content-type"] = contentType;
   const actorId = request.headers.get("x-actor-id");

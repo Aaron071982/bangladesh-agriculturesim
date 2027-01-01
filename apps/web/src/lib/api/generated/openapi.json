@@ -2561,6 +2561,38 @@
         "title": "Envelope[LivenessOut]",
         "type": "object"
       },
+      "Envelope_MapMetricCatalogueOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MapMetricCatalogueOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[MapMetricCatalogueOut]",
+        "type": "object"
+      },
+      "Envelope_MapMetricValuesOut_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/MapMetricValuesOut"
+          },
+          "meta": {
+            "$ref": "#/components/schemas/ResponseMeta"
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ],
+        "title": "Envelope[MapMetricValuesOut]",
+        "type": "object"
+      },
       "Envelope_ModelVersionOut_": {
         "properties": {
           "data": {
@@ -4419,6 +4451,204 @@
           "environment"
         ],
         "title": "LivenessOut",
+        "type": "object"
+      },
+      "MapMetricCatalogueOut": {
+        "properties": {
+          "boundary_version": {
+            "title": "Boundary Version",
+            "type": "string"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/MapMetricOut"
+            },
+            "title": "Metrics",
+            "type": "array"
+          }
+        },
+        "required": [
+          "boundary_version",
+          "metrics"
+        ],
+        "title": "MapMetricCatalogueOut",
+        "type": "object"
+      },
+      "MapMetricOut": {
+        "properties": {
+          "available_periods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Periods",
+            "type": "array"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label_bn": {
+            "title": "Label Bn",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "levels": {
+            "items": {
+              "$ref": "#/components/schemas/AdminLevel"
+            },
+            "title": "Levels",
+            "type": "array"
+          },
+          "note_bn": {
+            "title": "Note Bn",
+            "type": "string"
+          },
+          "note_en": {
+            "title": "Note En",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label_en",
+          "label_bn",
+          "unit",
+          "levels",
+          "group",
+          "data_nature",
+          "dataset_slug",
+          "citation",
+          "note_en",
+          "note_bn",
+          "available_periods"
+        ],
+        "title": "MapMetricOut",
+        "type": "object"
+      },
+      "MapMetricValuesOut": {
+        "description": "Every unit of the level is a key of `values`; each null one has a `null_reasons` entry.",
+        "properties": {
+          "available_periods": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Available Periods",
+            "type": "array"
+          },
+          "boundary_version": {
+            "title": "Boundary Version",
+            "type": "string"
+          },
+          "citation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Citation"
+          },
+          "data_nature": {
+            "$ref": "#/components/schemas/DataNature"
+          },
+          "dataset_slug": {
+            "title": "Dataset Slug",
+            "type": "string"
+          },
+          "is_demo": {
+            "title": "Is Demo",
+            "type": "boolean"
+          },
+          "level": {
+            "$ref": "#/components/schemas/AdminLevel"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "null_reasons": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Null Reasons",
+            "type": "object"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "values": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "object"
+          }
+        },
+        "required": [
+          "metric_id",
+          "boundary_version",
+          "level",
+          "period",
+          "available_periods",
+          "unit",
+          "data_nature",
+          "dataset_slug",
+          "citation",
+          "is_demo",
+          "values",
+          "null_reasons"
+        ],
+        "title": "MapMetricValuesOut",
         "type": "object"
       },
       "MarketPriceOut": {
@@ -12594,6 +12824,260 @@
         "summary": "Dependency readiness",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/map/metrics": {
+      "get": {
+        "description": "Metrics the map can be coloured by, with the periods that have data.",
+        "operationId": "list_map_metrics_api_v1_map_metrics_get",
+        "parameters": [
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MapMetricCatalogueOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "304": {
+            "description": "Unchanged since the ETag in If-None-Match"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "List Map Metrics",
+        "tags": [
+          "unit profiles"
+        ]
+      }
+    },
+    "/api/v1/map/metrics/{metric_id}": {
+      "get": {
+        "description": "One metric for every unit of a level: a value, or the reason there is none.",
+        "operationId": "get_map_metric_api_v1_map_metrics__metric_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "metric_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "pattern": "^[a-z0-9_]+$",
+              "title": "Metric Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Defaults to the metric's first level.",
+            "in": "query",
+            "name": "level",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AdminLevel"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Defaults to the metric's first level.",
+              "title": "Level"
+            }
+          },
+          {
+            "description": "A label from `available_periods`. Defaults to the newest.",
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A label from `available_periods`. Defaults to the newest.",
+              "title": "Period"
+            }
+          },
+          {
+            "description": "Boundary version code. Defaults to the version published for this deployment.",
+            "in": "query",
+            "name": "boundary_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Boundary version code. Defaults to the version published for this deployment.",
+              "title": "Boundary Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-None-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 1000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_MapMetricValuesOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "304": {
+            "description": "Unchanged since the ETag in If-None-Match"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Request"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          }
+        },
+        "summary": "Get Map Metric",
+        "tags": [
+          "unit profiles"
         ]
       }
     },

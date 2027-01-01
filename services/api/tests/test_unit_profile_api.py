@@ -1,0 +1,311 @@
+"""Metric registry, map values and unit profiles."""
+
+import os
+from datetime import UTC, date, datetime
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from pydantic import ValidationError
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.config import Settings
+from app.db.models import AdminUnit, BoundaryVersion, LayerPublication
+from app.domain import AdminLevel, DataNature, PublicationAudience, PublicationStatus
+from app.geo.demo import load_demo
+from app.main import create_app
+from app.schemas.profile import SourcedValueOut
+from app.services import metric_registry as reg
+from tests.metric_fixtures import MetricData, codes_at
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def data(demo_loaded: Session) -> MetricData:
+    return MetricData(demo_loaded)
+
+
+def _values(client: TestClient, metric: str, **params: str) -> dict[str, Any]:
+    r = client.get(f"/api/v1/map/metrics/{metric}", params=params)
+    assert r.status_code == 200, r.text
+    out: dict[str, Any] = r.json()["data"]
+    return out
+
+
+def test_every_unit_has_a_value_or_a_reason(client: TestClient, data: MetricData) -> None:
+    data.crop_value("DEMO-A1", 2023, 4.5)
+    data.crop_value("DEMO-A2", 2023, None)
+    body = _values(client, "boro_yield")
+    codes = codes_at(data.db, AdminLevel.DISTRICT)
+    assert set(body["values"]) == codes
+    assert body["values"]["DEMO-A1"] == 4.5
+    missing = {c for c, v in body["values"].items() if v is None}
+    assert missing == codes - {"DEMO-A1"}
+    assert set(body["null_reasons"]) == missing
+    assert all(body["null_reasons"].values())
+    assert body["boundary_version"] == "demo-grid-v1"
+    assert body["period"] == "2023-24"
+    assert body["unit"] == "t/ha"
+    assert body["data_nature"] == "observed"
+    assert body["dataset_slug"] == reg.CROP_SLUG
+    assert body["citation"] == f"Citation for {reg.CROP_SLUG}"
+    assert body["is_demo"] is True
+
+
+def test_latest_period_is_the_default_and_older_ones_are_selectable(
+    client: TestClient, data: MetricData
+) -> None:
+    data.crop_value("DEMO-A1", 2022, 4.0)
+    data.crop_value("DEMO-A1", 2023, 4.5)
+    body = _values(client, "boro_yield")
+    assert body["available_periods"] == ["2023-24", "2022-23"]
+    assert _values(client, "boro_yield", period="2022-23")["values"]["DEMO-A1"] == 4.0
+    unknown = client.get("/api/v1/map/metrics/boro_yield", params={"period": "1999-00"})
+    assert unknown.status_code == 400
+
+
+def test_metric_without_any_data_is_all_null_with_reasons(
+    client: TestClient, data: MetricData
+) -> None:
+    body = _values(client, "spei3")
+    assert body["period"] is None
+    assert body["available_periods"] == []
+    assert set(body["values"].values()) == {None}
+    assert set(body["null_reasons"]) == codes_at(data.db, AdminLevel.DISTRICT)
+
+
+def test_price_change_uses_the_same_calendar_month(client: TestClient, data: MetricData) -> None:
+    # A1 has a gap, so its 12th earlier observation is not the same month.
+    for month in (1, 2, 3, 10, 11, 12):
+        data.price("DEMO-A1", 2025, month, 40.0)
+    data.price("DEMO-A1", 2026, 10, 50.0)
+    data.price("DEMO-A1", 2026, 11, 44.0)
+    data.price("DEMO-A2", 2026, 11, 60.0)  # nothing a year earlier
+    data.price("DEMO-A1", 2026, 12, None)
+    body = _values(client, "rice_price_yoy")
+    assert body["period"] == "2026-11"  # December has no pair
+    assert body["available_periods"] == ["2026-11", "2026-10"]
+    assert body["values"]["DEMO-A1"] == pytest.approx(10.0)
+    assert body["values"]["DEMO-A2"] is None
+    assert "2025-11" in body["null_reasons"]["DEMO-A2"]
+    assert "2026-11" in body["null_reasons"]["DEMO-B1"]
+
+
+def test_zero_price_a_year_earlier_gives_no_percentage(
+    client: TestClient, data: MetricData
+) -> None:
+    data.price("DEMO-A1", 2025, 5, 0.0)
+    data.price("DEMO-A1", 2026, 5, 40.0)
+    data.price("DEMO-A2", 2025, 5, 40.0)
+    data.price("DEMO-A2", 2026, 5, 40.0)
+    body = _values(client, "rice_price_yoy")
+    assert body["values"]["DEMO-A1"] is None
+    assert body["values"]["DEMO-A2"] == 0.0
+
+
+def test_heat_months_need_twelve_known_months(client: TestClient, data: MetricData) -> None:
+    for month in range(1, 13):
+        data.month("DEMO-A1", 2025, month, flag=int(month in (4, 5)))
+        # A flag of 0 beside a missing temperature is not a measurement.
+        data.month("DEMO-A2", 2025, month, temp=None if month == 7 else 30.0)
+        if month != 2:
+            data.month("DEMO-B1", 2025, month)
+    data.month("DEMO-A1", 2026, 1)  # an unfinished year is never the default
+    body = _values(client, "heat_stress_months")
+    assert body["period"] == "2025"
+    assert body["available_periods"] == ["2025"]
+    assert body["values"]["DEMO-A1"] == 2
+    assert body["values"]["DEMO-A2"] is None
+    assert "11 of 12" in body["null_reasons"]["DEMO-A2"]
+    assert "11 of 12" in body["null_reasons"]["DEMO-B1"]
+    assert "0 of 12" in body["null_reasons"]["DEMO-B2"]
+
+
+def test_flood_periods_follow_time_order(client: TestClient, data: MetricData) -> None:
+    data.flood("DEMO-A1", date(2026, 11, 21), 5.0)
+    data.flood("DEMO-A1", date(2026, 12, 1), 0.0)
+    body = _values(client, "flooded_cropland")
+    assert body["available_periods"] == ["2026-12-D1", "2026-11-D3"]
+    assert body["values"]["DEMO-A1"] == 0.0  # a measured zero stays zero
+
+
+def test_landscape_metrics_work_at_both_levels(client: TestClient, data: MetricData) -> None:
+    upazila = sorted(codes_at(data.db, AdminLevel.UPAZILA))[0]
+    data.landscape("DEMO-A1", "lc_40", 61.5)
+    data.landscape(upazila, "lc_40", None, reason="No classified cell.")
+    assert _values(client, "cropland_share")["values"]["DEMO-A1"] == 61.5
+    body = _values(client, "cropland_share", level="upazila")
+    assert set(body["values"]) == codes_at(data.db, AdminLevel.UPAZILA)
+    assert body["null_reasons"][upazila] == "No classified cell."
+
+
+def test_bad_requests_are_named(client: TestClient, data: MetricData) -> None:
+    r = client.get("/api/v1/map/metrics/boro_yield", params={"level": "upazila"})
+    assert r.status_code == 400
+    assert "district" in r.json()["error"]["message"]
+    assert client.get("/api/v1/map/metrics/not_a_metric").status_code == 404
+    r = client.get("/api/v1/map/metrics/cropland_share", params={"level": "division"})
+    assert r.status_code == 400
+    assert client.get("/api/v1/map/metrics/boro_yield?boundary_version=nope").status_code == 404
+
+
+def test_catalogue_lists_levels_periods_and_both_languages(
+    client: TestClient, data: MetricData
+) -> None:
+    data.crop_value("DEMO-A1", 2023, 4.5)
+    body = client.get("/api/v1/map/metrics").json()["data"]
+    assert body["boundary_version"] == "demo-grid-v1"
+    metrics = {m["id"]: m for m in body["metrics"]}
+    assert set(metrics) == {
+        "boro_yield",
+        "boro_production",
+        "boro_area",
+        "spei3",
+        "heat_stress_months",
+        "flooded_cropland",
+        "rice_price_yoy",
+        "cropland_share",
+        "tree_cover_share",
+        "water_share",
+        "drainage_density",
+    }
+    assert metrics["boro_yield"]["levels"] == ["district"]
+    assert metrics["boro_yield"]["available_periods"] == ["2023-24"]
+    assert metrics["cropland_share"]["levels"] == ["district", "upazila"]
+    for metric in metrics.values():
+        for key in ("label_en", "label_bn", "note_en", "note_bn", "unit", "dataset_slug"):
+            assert metric[key], (metric["id"], key)
+
+
+def test_unpublished_boundaries_and_tokens_are_enforced(db: Session) -> None:
+    load_demo(db, audience=PublicationAudience.INTERNAL)
+    url = os.environ["DATABASE_URL"]
+    public = TestClient(create_app(Settings(database_url=url)))
+    token = "metric-test-token-0123456789abcdef"
+    internal = TestClient(
+        create_app(
+            Settings(
+                database_url=url,
+                spatial_audience=PublicationAudience.INTERNAL,
+                internal_access_token=token,
+            )
+        )
+    )
+    for path in ("/api/v1/map/metrics", "/api/v1/map/metrics/boro_yield"):
+        assert public.get(path).status_code == 404
+        assert internal.get(path).status_code == 401
+        ok = internal.get(path, headers={"Authorization": f"Bearer {token}"})
+        assert ok.status_code == 200
+        assert ok.headers["x-spatial-audience"] == "internal"
+
+
+def _second_version(db: Session) -> str:
+    first = db.scalars(select(BoundaryVersion)).one()
+    pub = db.scalars(
+        select(LayerPublication).where(LayerPublication.boundary_version_id == first.id)
+    ).one()
+    other = BoundaryVersion(
+        code="demo-grid-v0", name="Older", dataset_id=first.dataset_id, is_demo=True
+    )
+    db.add(other)
+    db.flush()
+    div = AdminUnit(
+        boundary_version_id=other.id,
+        level=AdminLevel.DIVISION,
+        code="OLD",
+        name_en="Old",
+        is_demo=True,
+    )
+    db.add(div)
+    db.flush()
+    db.add(
+        AdminUnit(
+            boundary_version_id=other.id,
+            level=AdminLevel.DISTRICT,
+            code="OLD-1",
+            name_en="Old 1",
+            parent_id=div.id,
+            is_demo=True,
+        )
+    )
+    now = datetime.now(UTC)
+    db.add(
+        LayerPublication(
+            layer_id=pub.layer_id,
+            version="demo-grid-v0",
+            boundary_version_id=other.id,
+            status=PublicationStatus.SUPERSEDED,
+            audience=pub.audience,
+            published_by="test",
+            published_at=now,
+            ended_by="test",
+            ended_at=now,
+        )
+    )
+    db.commit()
+    return other.code
+
+
+def test_another_boundary_version_returns_only_its_own_units(
+    client: TestClient, data: MetricData
+) -> None:
+    data.crop_value("DEMO-A1", 2023, 4.5)
+    version = _second_version(data.db)
+    data.crop_value("OLD-1", 2020, 3.0)
+    old = _values(client, "boro_yield", boundary_version=version)
+    assert old["boundary_version"] == version
+    assert old["values"] == {"OLD-1": 3.0}
+    assert old["available_periods"] == ["2020-21"]
+    assert _values(client, "boro_yield")["available_periods"] == ["2023-24"]
+
+
+def test_new_rows_are_visible_at_once_even_from_an_older_run(
+    client: TestClient, data: MetricData
+) -> None:
+    older, newer = data.run(reg.WORLDCOVER_SLUG), data.run(reg.WORLDCOVER_SLUG)
+    data.landscape("DEMO-A1", "lc_40", 10.0, run=newer)
+    first = client.get("/api/v1/map/metrics/cropland_share")
+    data.landscape("DEMO-A2", "lc_40", 20.0, run=older)
+    second = client.get(
+        "/api/v1/map/metrics/cropland_share", headers={"If-None-Match": first.headers["etag"]}
+    )
+    assert second.status_code == 200
+    assert second.json()["data"]["values"]["DEMO-A2"] == 20.0
+
+
+def test_etag_revalidation(client: TestClient, data: MetricData) -> None:
+    data.crop_value("DEMO-A1", 2023, 4.5)
+    for path in ("/api/v1/map/metrics", "/api/v1/map/metrics/boro_yield"):
+        first = client.get(path)
+        etag = first.headers["etag"]
+        assert first.headers["cache-control"] == "private, no-cache"
+        same = client.get(path, headers={"If-None-Match": f'"other", {etag}'})
+        assert same.status_code == 304
+        assert same.content == b""
+        assert same.headers["etag"] == etag
+        assert same.headers["cache-control"] == "private, no-cache"
+    data.crop_value("DEMO-A2", 2024, 5.0)
+    changed = client.get(path, headers={"If-None-Match": etag})
+    assert changed.status_code == 200
+    assert changed.headers["etag"] != etag
+
+
+def test_sourced_value_requires_its_source_or_a_reason() -> None:
+    full: dict[str, Any] = {
+        "value": 1.0,
+        "unit": "t",
+        "period": "2021",
+        "data_nature": DataNature.OBSERVED,
+        "dataset_slug": "x",
+    }
+    SourcedValueOut(**full)
+    SourcedValueOut(value=None, null_reason="No data")
+    for key in ("unit", "period", "data_nature", "dataset_slug"):
+        with pytest.raises(ValidationError, match="source"):
+            SourcedValueOut(**(full | {key: None}))
+    with pytest.raises(ValidationError, match="reason"):
+        SourcedValueOut(value=None)
+    with pytest.raises(ValidationError, match="reason"):
+        SourcedValueOut(**full, null_reason="but it has a value")

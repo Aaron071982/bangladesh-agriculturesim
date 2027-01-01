@@ -5,6 +5,10 @@ Public, versioned tiles of immutable publications may be cached. Audience is a d
 setting, not a request header, so we do not rely on `Vary`.
 """
 
+import hashlib
+
+from pydantic import BaseModel
+
 from app.domain import PublicationAudience
 
 AUDIENCE_HEADER = "x-spatial-audience"
@@ -31,3 +35,24 @@ def spatial_error_headers(audience: PublicationAudience) -> dict[str, str]:
         "Cache-Control": "private, no-store",
         AUDIENCE_HEADER: audience.value,
     }
+
+
+def data_etag(data: BaseModel) -> str:
+    """Weak tag over the payload only: `meta` changes on every request."""
+    return f'W/"{hashlib.sha256(data.model_dump_json().encode()).hexdigest()[:32]}"'
+
+
+def revalidation_headers(audience: PublicationAudience, etag: str) -> dict[str, str]:
+    """Browsers may keep a copy but must ask before using it; shared caches may not store it."""
+    return {
+        "Cache-Control": "private, no-cache",
+        "ETag": etag,
+        AUDIENCE_HEADER: audience.value,
+    }
+
+
+def etag_matches(if_none_match: str | None, etag: str) -> bool:
+    if not if_none_match:
+        return False
+    tags = [tag.strip().removeprefix("W/") for tag in if_none_match.split(",")]
+    return "*" in tags or etag.removeprefix("W/") in tags

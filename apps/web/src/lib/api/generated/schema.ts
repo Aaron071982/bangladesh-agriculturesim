@@ -558,6 +558,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Map Metrics
+         * @description Metrics the map can be coloured by, with the periods that have data.
+         */
+        get: operations["list_map_metrics_api_v1_map_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/map/metrics/{metric_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Map Metric
+         * @description One metric for every unit of a level: a value, or the reason there is none.
+         */
+        get: operations["get_map_metric_api_v1_map_metrics__metric_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports/district/{code}": {
         parameters: {
             query?: never;
@@ -1885,6 +1925,16 @@ export interface components {
             data: components["schemas"]["LivenessOut"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        /** Envelope[MapMetricCatalogueOut] */
+        Envelope_MapMetricCatalogueOut_: {
+            data: components["schemas"]["MapMetricCatalogueOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** Envelope[MapMetricValuesOut] */
+        Envelope_MapMetricValuesOut_: {
+            data: components["schemas"]["MapMetricValuesOut"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         /** Envelope[ModelVersionOut] */
         Envelope_ModelVersionOut_: {
             data: components["schemas"]["ModelVersionOut"];
@@ -2454,6 +2504,71 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /** MapMetricCatalogueOut */
+        MapMetricCatalogueOut: {
+            /** Boundary Version */
+            boundary_version: string;
+            /** Metrics */
+            metrics: components["schemas"]["MapMetricOut"][];
+        };
+        /** MapMetricOut */
+        MapMetricOut: {
+            /** Available Periods */
+            available_periods: string[];
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Group */
+            group: string;
+            /** Id */
+            id: string;
+            /** Label Bn */
+            label_bn: string;
+            /** Label En */
+            label_en: string;
+            /** Levels */
+            levels: components["schemas"]["AdminLevel"][];
+            /** Note Bn */
+            note_bn: string;
+            /** Note En */
+            note_en: string;
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * MapMetricValuesOut
+         * @description Every unit of the level is a key of `values`; each null one has a `null_reasons` entry.
+         */
+        MapMetricValuesOut: {
+            /** Available Periods */
+            available_periods: string[];
+            /** Boundary Version */
+            boundary_version: string;
+            /** Citation */
+            citation: string | null;
+            data_nature: components["schemas"]["DataNature"];
+            /** Dataset Slug */
+            dataset_slug: string;
+            /** Is Demo */
+            is_demo: boolean;
+            level: components["schemas"]["AdminLevel"];
+            /** Metric Id */
+            metric_id: string;
+            /** Null Reasons */
+            null_reasons: {
+                [key: string]: string;
+            };
+            /** Period */
+            period: string | null;
+            /** Unit */
+            unit: string;
+            /** Values */
+            values: {
+                [key: string]: number | null;
+            };
         };
         /** MarketPriceOut */
         MarketPriceOut: {
@@ -5665,6 +5780,148 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_ReadinessOut_"];
+                };
+            };
+        };
+    };
+    list_map_metrics_api_v1_map_metrics_get: {
+        parameters: {
+            query?: {
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: {
+                "If-None-Match"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_MapMetricCatalogueOut_"];
+                };
+            };
+            /** @description Unchanged since the ETag in If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_map_metric_api_v1_map_metrics__metric_id__get: {
+        parameters: {
+            query?: {
+                /** @description Defaults to the metric's first level. */
+                level?: components["schemas"]["AdminLevel"] | null;
+                /** @description A label from `available_periods`. Defaults to the newest. */
+                period?: string | null;
+                /** @description Boundary version code. Defaults to the version published for this deployment. */
+                boundary_version?: string | null;
+            };
+            header?: {
+                "If-None-Match"?: string | null;
+            };
+            path: {
+                metric_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_MapMetricValuesOut_"];
+                };
+            };
+            /** @description Unchanged since the ETag in If-None-Match */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

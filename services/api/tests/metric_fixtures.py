@@ -1,0 +1,202 @@
+"""Demo rows under the pinned dataset slugs that the metric registry reads."""
+
+from datetime import UTC, date, datetime
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.db.models import (
+    AdminUnit,
+    AdminUnitMetric,
+    Crop,
+    Dataset,
+    DatasetVariable,
+    HazardExposureRecord,
+    IngestionRun,
+    MarketPrice,
+    Observation,
+    Source,
+    WaterBalanceRecord,
+)
+from app.domain import (
+    AdminLevel,
+    CropSeason,
+    DataNature,
+    HazardType,
+    IngestionRunStatus,
+    PriceStage,
+    VariableValueType,
+)
+from app.services import metric_registry as reg
+
+
+class MetricData:
+    """Adds only the rows a test asks for, so gaps stay gaps."""
+
+    def __init__(self, db: Session) -> None:
+        self.db = db
+        source = Source(slug="metric-src", name="Metric test", publisher="Test", is_demo=True)
+        db.add(source)
+        self.datasets = {
+            slug: Dataset(
+                slug=slug,
+                title=slug,
+                source=source,
+                data_nature=DataNature.OBSERVED,
+                citation=f"Citation for {slug}",
+                is_demo=True,
+            )
+            for slug in (
+                reg.CROP_SLUG,
+                reg.WATER_SLUG,
+                reg.FLOOD_SLUG,
+                reg.PRICE_SLUG,
+                reg.WORLDCOVER_SLUG,
+                reg.HYDRORIVERS_SLUG,
+            )
+        }
+        db.add_all(self.datasets.values())
+        self.crop = Crop(code="rice_boro", name_en="Boro rice", season=CropSeason.BORO)
+        db.add(self.crop)
+        db.flush()
+        self.variables = {
+            code: DatasetVariable(
+                dataset_id=self.datasets[reg.CROP_SLUG].id,
+                code=code,
+                name=code,
+                unit=unit,
+                value_type=VariableValueType.NUMERIC,
+            )
+            for code, unit in (("yield_t_ha", "t/ha"), ("production_mt", "t"), ("area_ha", "ha"))
+        }
+        db.add_all(self.variables.values())
+        db.commit()
+
+    def unit(self, code: str) -> AdminUnit:
+        return self.db.scalars(select(AdminUnit).where(AdminUnit.code == code)).one()
+
+    def crop_value(
+        self, code: str, year: int, value: float | None, variable: str = "yield_t_ha"
+    ) -> None:
+        self.db.add(
+            Observation(
+                dataset_id=self.datasets[reg.CROP_SLUG].id,
+                variable_id=self.variables[variable].id,
+                admin_unit_id=self.unit(code).id,
+                crop_id=self.crop.id,
+                period_start=date(year, 7, 1),
+                period_end=date(year + 1, 6, 30),
+                period_label=f"{year}-{str(year + 1)[-2:]}",
+                value=value,
+                data_nature=DataNature.OBSERVED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def month(
+        self,
+        code: str,
+        year: int,
+        month: int,
+        *,
+        spei: float | None = 0.0,
+        temp: float | None = 30.0,
+        flag: int | None = 0,
+    ) -> None:
+        self.db.add(
+            WaterBalanceRecord(
+                dataset_id=self.datasets[reg.WATER_SLUG].id,
+                admin_unit_id=self.unit(code).id,
+                record_kind="monthly_drought",
+                period_start=date(year, month, 1),
+                period_end=date(year, month, 28),
+                period_label=f"{year}-{month:02d}",
+                spei_3=spei,
+                max_temp_c=temp,
+                heat_stress_months=flag,
+                data_nature=DataNature.ESTIMATED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def flood(self, code: str, start: date, cropland_ha: float | None) -> None:
+        self.db.add(
+            HazardExposureRecord(
+                dataset_id=self.datasets[reg.FLOOD_SLUG].id,
+                admin_unit_id=self.unit(code).id,
+                hazard_type=HazardType.FLOOD_EXPOSURE,
+                period_start=start,
+                period_end=start,
+                period_label=f"{start:%Y-%m}-D{(start.day - 1) // 10 + 1}",
+                exposed_cropland_ha=cropland_ha,
+                unit="ha",
+                data_nature=DataNature.OBSERVED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def price(self, code: str, year: int, month: int, value: float | None) -> None:
+        self.db.add(
+            MarketPrice(
+                dataset_id=self.datasets[reg.PRICE_SLUG].id,
+                admin_unit_id=self.unit(code).id,
+                commodity_code="rice_coarse",
+                commodity_name="Rice (coarse)",
+                price_stage=PriceStage.RETAIL,
+                unit="BDT/kg",
+                period_start=date(year, month, 1),
+                period_end=date(year, month, 28),
+                period_label=f"{year}-{month:02d}",
+                value=value,
+                data_nature=DataNature.OBSERVED,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+    def run(self, slug: str) -> IngestionRun:
+        run = IngestionRun(
+            dataset_id=self.datasets[slug].id,
+            status=IngestionRunStatus.SUCCEEDED,
+            started_at=datetime.now(UTC),
+        )
+        self.db.add(run)
+        self.db.commit()
+        return run
+
+    def landscape(
+        self,
+        code: str,
+        metric: str,
+        value: float | None,
+        *,
+        reason: str | None = None,
+        slug: str = "esa-worldcover-2021-v200",
+        unit: str = "%",
+        period: str = "2021",
+        run: IngestionRun | None = None,
+        text: str | None = None,
+    ) -> None:
+        self.db.add(
+            AdminUnitMetric(
+                admin_unit_id=self.unit(code).id,
+                metric_code=metric,
+                value=value,
+                value_text=text,
+                unit=unit,
+                period_label=period,
+                data_nature=DataNature.ESTIMATED,
+                dataset_id=self.datasets[slug].id,
+                ingestion_run_id=(run or self.run(slug)).id,
+                null_reason=reason,
+                is_demo=True,
+            )
+        )
+        self.db.commit()
+
+
+def codes_at(db: Session, level: AdminLevel) -> set[str]:
+    return set(db.scalars(select(AdminUnit.code).where(AdminUnit.level == level)))
