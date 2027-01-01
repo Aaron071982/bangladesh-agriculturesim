@@ -16,6 +16,7 @@ const WORDS: Record<string, MessageKey> = {
   moderate: "valueModerate",
   marginal: "valueMarginal",
   unsuitable: "valueUnsuitable",
+  incomplete_data: "valueIncomplete",
 };
 const NATURES: Record<NonNullable<ProfileItem["data_nature"]>, MessageKey> = {
   observed: "natureObserved",
@@ -25,10 +26,17 @@ const NATURES: Record<NonNullable<ProfileItem["data_nature"]>, MessageKey> = {
   reference: "natureReference",
 };
 /** Units that only say what kind of value it is, which the label already does. */
-const SILENT_UNITS = new Set(["category", "class", "pH"]);
+export const SILENT_UNITS = new Set(["category", "class", "pH"]);
 
 /** Crop seasons look like months, so their periods need to be told apart. */
-const isCrop = (id: string) => /^(boro|aman|aus)_/.test(id);
+export const isCrop = (id: string) => /^(boro|aman|aus)_/.test(id);
+
+/** A value without its unit: a number, or the name of a class. */
+export function useValueText(): (value: number | string) => string {
+  const { t, locale } = useLocale();
+  return (value) =>
+    typeof value === "number" ? formatValue(value, locale) : WORDS[value] ? t(WORDS[value]) : value;
+}
 
 function Note({ item }: { item: ProfileItem }) {
   const { locale } = useLocale();
@@ -73,6 +81,7 @@ export function Provenance({
  */
 export function SourcedValues({ items, sources }: { items: ProfileItem[]; sources: ProfileSource[] }) {
   const { t, locale } = useLocale();
+  const valueText = useValueText();
   const groups: ProfileItem[][] = [];
   for (const item of items) {
     const last = groups.at(-1);
@@ -104,11 +113,7 @@ export function SourcedValues({ items, sources }: { items: ProfileItem[]; source
                     </dd>
                   ) : (
                     <dd className="text-sm font-semibold tabular-nums text-slate-900">
-                      {typeof item.value === "number"
-                        ? formatValue(item.value, locale)
-                        : WORDS[item.value]
-                          ? t(WORDS[item.value]!)
-                          : item.value}
+                      {valueText(item.value)}
                       {item.unit && !SILENT_UNITS.has(item.unit) && ` ${formatUnit(item.unit, locale)}`}
                     </dd>
                   )}

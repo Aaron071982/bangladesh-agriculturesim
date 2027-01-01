@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ vi.mock("echarts", () => ({ init: () => ({ setOption, resize: vi.fn(), dispose: 
 
 import { clearHeld } from "@/features/map/hooks/useRevalidated";
 import { ProfilePanel } from "@/features/map/profile/ProfilePanel";
+import { useValueText } from "@/features/map/profile/SourcedValue";
 import type { AdminUnit } from "@/lib/api/schemas";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 
@@ -97,6 +98,7 @@ const DISTRICT_SECTIONS = {
   drought_heat: section(),
   flood: section(),
   soil: section([
+    item("suitability_boro", "Suitability for Boro", "incomplete_data", { unit: "class", period: "static", dataset_slug: "soil" }),
     item("salinity", "Soil salinity", null, {
       unit: "dS/m",
       period: null,
@@ -190,6 +192,17 @@ const open = async (name: string) => {
   return screen.getByRole("tabpanel");
 };
 
+describe("class names", () => {
+  // SuitabilityClass and LandscapeType in the API.
+  it.each(["high", "moderate", "marginal", "unsuitable", "incomplete_data", "tree_cover", "cropland", "mixed"])(
+    "has words for %s",
+    (value) => {
+      const { result } = renderHook(() => useValueText());
+      expect(result.current(value)).not.toBe(value);
+    },
+  );
+});
+
 describe("unit profile panel", () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -238,6 +251,13 @@ describe("unit profile panel", () => {
       expect(row).toHaveTextContent(text);
     }
     expect(within(row).getByRole("link", { name: /Title of rice/ })).toHaveAttribute("href", "/datasets/rice");
+  });
+
+  it("words every class of the API", async () => {
+    show();
+    const panel = await open("Climate & water");
+    expect(panel).toHaveTextContent("Not enough data to classify");
+    expect(panel).not.toHaveTextContent("incomplete_data");
   });
 
   it("gives the reason for a missing value", async () => {

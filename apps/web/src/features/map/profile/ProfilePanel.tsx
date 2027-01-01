@@ -12,6 +12,7 @@ import { useLocale, type MessageKey } from "@/lib/i18n/LocaleContext";
 
 import { formatValue } from "../format";
 import { useUnitProfile } from "../hooks/useUnitProfile";
+import { MAX_PINS } from "../map-state";
 import { ProfileTabs } from "./ProfileTabs";
 
 const LEVELS: Record<string, MessageKey> = {
@@ -31,6 +32,7 @@ export function ProfilePanel({
   boundaryVersion,
   onClose,
   onSelect,
+  compare,
 }: {
   unit: AdminUnit;
   /** Units only refer to their parent in English. */
@@ -40,6 +42,8 @@ export function ProfilePanel({
   boundaryVersion: string | null;
   onClose: () => void;
   onSelect: (code: string) => void;
+  /** Adds the unit to the comparison, or takes it out. */
+  compare?: { isPinned: boolean; isFull: boolean; onToggle: () => void };
 }) {
   const { t, locale, formatPlaceName } = useLocale();
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -166,8 +170,22 @@ export function ProfilePanel({
               <UnavailableTranslation language="Bangla" />
             )}
           </div>
-          <Button ref={closeRef} size="sm" label={t("profileClose")} onClick={onClose} className="shrink-0 scroll-mt-24" />
+          <div className="flex shrink-0 gap-1.5">
+            {compare && hasProfile && (
+              <Button
+                size="sm"
+                label={t(compare.isPinned ? "compareStop" : "compareAdd")}
+                onClick={compare.onToggle}
+              />
+            )}
+            <Button ref={closeRef} size="sm" label={t("profileClose")} onClick={onClose} className="scroll-mt-24" />
+          </div>
         </div>
+        {compare?.isFull && (
+          <p role="status" className="mb-3 text-sm text-slate-700">
+            {t("compareFull", { max: formatValue(MAX_PINS, locale) })}
+          </p>
+        )}
         {unit.is_demo && (
           <div className="mb-3">
             <DemoBadge />

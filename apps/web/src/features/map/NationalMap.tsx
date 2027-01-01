@@ -36,6 +36,7 @@ import { resolveLevel } from "./hooks/mapLevel";
 import { useMapMetric, useMetricCatalogue } from "./hooks/useMapMetric";
 import { useThematic } from "./hooks/useThematic";
 import { LayerPanel } from "./LayerPanel";
+import { ComparePanel } from "./profile/ComparePanel";
 import { ProfilePanel } from "./profile/ProfilePanel";
 import { MapViewport } from "./MapViewport";
 import {
@@ -44,6 +45,7 @@ import {
   parseMapSearchParams,
   parseMapSettings,
   serializeMapSearchParams,
+  togglePin,
   viewStateFromUrl,
   type MapSettings,
 } from "./map-state";
@@ -136,6 +138,8 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
   // Colouring reacts at once; the address follows. The router answers too late for a repaint.
   const [settings, setSettings] = useState<MapSettings>(() => parseMapSettings(searchParams ?? new URLSearchParams()));
   const settingsRef = useRef(settings);
+  /** The unit that did not fit in the comparison. */
+  const [refusedPin, setRefusedPin] = useState<string | null>(null);
   const [zoom, setZoom] = useState(urlState.zoom);
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const { t, locale, formatPlaceName } = useLocale();
@@ -201,6 +205,12 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
     },
     [urlState.selectedCode, writeUrl],
   );
+
+  const onTogglePin = (code: string) => {
+    const pins = togglePin(settings.pins, code);
+    setRefusedPin(pins ? null : code);
+    if (pins) changeSettings({ pins });
+  };
 
   useEffect(() => {
     const onHistory = () => {
@@ -545,7 +555,7 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             : "grid gap-4 xl:grid-cols-4"
       }
     >
-      <div className={compact ? "" : selected ? "min-w-0" : "xl:col-span-3"}>
+      <div className={compact ? "" : selected ? "min-w-0" : "min-w-0 xl:col-span-3"}>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div className={compact ? "w-full" : "min-w-64 flex-1"}>
             <AdminSearch
@@ -734,6 +744,9 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
             : ""}
           {hovered?.name ? ` Hover: ${hovered.name}.` : ""}
         </p>
+        {!compact && settings.pins.length > 0 && (
+          <ComparePanel codes={settings.pins} boundaryVersion={boundaryVersion} onRemove={onTogglePin} />
+        )}
       </div>
 
       {!compact && (
@@ -748,6 +761,11 @@ export function NationalMap({ variant = "workspace" }: { variant?: "workspace" |
                 boundaryVersion={boundaryVersion}
                 onClose={() => void selectCode(null)}
                 onSelect={(code) => void selectCode(code)}
+                compare={{
+                  isPinned: settings.pins.includes(selected.code),
+                  isFull: refusedPin === selected.code,
+                  onToggle: () => onTogglePin(selected.code),
+                }}
               />
             </div>
           )}

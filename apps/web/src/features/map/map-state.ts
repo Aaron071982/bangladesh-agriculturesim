@@ -30,6 +30,12 @@ export const DEFAULT_SETTINGS: MapSettings = {
   pins: [],
 };
 
+/** Adds or removes a compared unit. Null when there is no room for another. */
+export function togglePin(pins: string[], code: string): string[] | null {
+  if (pins.includes(code)) return pins.filter((pin) => pin !== code);
+  return pins.length < MAX_PINS ? [...pins, code] : null;
+}
+
 export interface MapUrlState extends Partial<MapSettings> {
   selectedCode: string | null;
   center: LngLat;

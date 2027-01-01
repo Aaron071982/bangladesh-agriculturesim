@@ -311,6 +311,20 @@ describe("map colouring controls", () => {
     await waitFor(() => expect(lastUrl().get("unit")).toBe("D1"));
   });
 
+  it("restores compared areas from the link, and explains the limit of three", async () => {
+    const user = userEvent.setup();
+    show("unit=D2&pin=D1,U1,X1");
+    expect(await screen.findByRole("region", { name: "Comparison" })).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "Compare" }));
+    expect(screen.getByText(/Up to 3 areas can be compared/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Remove X1" }));
+    expect(screen.queryByText(/Up to 3 areas can be compared/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Compare" }));
+    expect(lastUrl().get("pin")).toBe("D1,U1,D2");
+    await user.click(screen.getByRole("button", { name: "Stop comparing" }));
+    expect(lastUrl().get("pin")).toBe("D1,U1");
+  });
+
   it("explains that 3D is not coloured", async () => {
     show("mode=3d");
     expect(await screen.findByText(/Colours are shown on the 2D map only/)).toBeInTheDocument();
