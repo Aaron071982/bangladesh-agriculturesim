@@ -13,6 +13,7 @@ from bdtwin_models.economics import (
 )
 from bdtwin_models.model_card import ModelCard
 from bdtwin_models.water import (
+    compute_district_water_and_drought,
     compute_standardized_index_3m,
     fao56_et0_mm_day,
     usda_scs_effective_rain_mm,
@@ -142,3 +143,25 @@ def test_price_forecast_suite_has_no_future_leakage_and_validates_model_cards() 
                 <= f["upper_80"]
                 <= f["upper_95"]
             )
+
+
+def test_month_without_a_temperature_has_unknown_heat_stress() -> None:
+    values = {
+        "T2M": 30.0,
+        "T2M_MIN": 24.0,
+        "RH2M": 70.0,
+        "WS2M": 2.0,
+        "ALLSKY_SFC_SW_DWN": 20.0,
+        "PRECTOTCORR": 5.0,
+    }
+    months = ["202403", "202404", "202405"]
+    params = {name: dict.fromkeys(months, value) for name, value in values.items()}
+    params["T2M_MAX"] = {"202403": 30.0, "202404": 38.0, "202405": -999.0}
+    monthly, _ = compute_district_water_and_drought(
+        admin_code="BD5064",
+        latitude_deg=24.8,
+        monthly_nasa_params=params,
+        harvested_area_by_crop_year={},
+    )
+    flags = {r["period_label"]: (r["heat_stress_months"], r["max_temp_c"]) for r in monthly}
+    assert flags == {"2024-03": (0, 30.0), "2024-04": (1, 38.0), "2024-05": (None, None)}

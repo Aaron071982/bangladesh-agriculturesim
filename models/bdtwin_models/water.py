@@ -267,7 +267,7 @@ def compute_district_water_and_drought(
                 "spi_3": spi3.get((yr, mo)),
                 "spei_3": spei3.get((yr, mo)),
                 "heat_stress_months": (
-                    1 if (tmax is not None and tmax > HEAT_STRESS_THRESHOLD_C) else 0
+                    None if tmax is None else int(tmax > HEAT_STRESS_THRESHOLD_C)
                 ),
                 "max_temp_c": round(tmax, 2) if tmax is not None else None,
                 "method_note": (
