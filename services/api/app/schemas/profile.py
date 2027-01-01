@@ -111,8 +111,9 @@ class ProfileRunOut(ApiModel):
     run_id: int
     scenario_slug: str
     scenario_name: str
+    crop_code: str
     target_period: str
-    completed_at: datetime | None
+    finished_at: datetime | None
 
 
 class ProfileSimulationsOut(ApiModel):

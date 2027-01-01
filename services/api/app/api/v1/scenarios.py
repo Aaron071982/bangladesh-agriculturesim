@@ -16,8 +16,6 @@ from app.api.deps import (
     WriteDbSession,
 )
 from app.api.v1.admin_units import ERRORS, BoundaryVersionQ
-from app.db.models import Scenario
-from app.errors import NotFoundError
 from app.schemas.envelope import Envelope, PageEnvelope, PageMeta
 from app.schemas.phase6 import (
     AuditEventOut,
@@ -83,7 +81,7 @@ def list_scenarios(
     offset: Offset = 0,
 ) -> PageEnvelope[ScenarioSummaryOut]:
     response.headers.update(spatial_cache_headers(audience))
-    items, total = phase6.list_scenarios(db, limit=limit, offset=offset)
+    items, total = phase6.list_scenarios(db, audience, limit=limit, offset=offset)
     return PageEnvelope(data=items, meta=PageMeta(total=total, limit=limit, offset=offset))
 
 
@@ -116,11 +114,11 @@ def create_scenario(
         if sync or not enqueue_simulation_run(run.id, settings):
             phase6.execute_simulation_run(write_db, run.id)
             write_db.commit()
-        run_out = phase6.get_simulation_run(write_db, run.id)
+        run_out = phase6.get_simulation_run(write_db, run.id, audience)
     else:
         write_db.commit()
 
-    summaries, _ = phase6.list_scenarios(write_db, limit=1, offset=0)
+    summaries, _ = phase6.list_scenarios(write_db, audience, limit=1, offset=0)
     summary = next(
         (s for s in summaries if s.id == scenario.id),
         ScenarioSummaryOut(
@@ -164,9 +162,7 @@ def trigger_scenario_run(
     settings: AppSettings,
     sync: bool = False,
 ) -> Envelope[SimulationRunOut]:
-    scenario = write_db.get(Scenario, scenario_id)
-    if scenario is None:
-        raise NotFoundError(f"Scenario {scenario_id} not found.")
+    scenario = phase6.get_scenario(write_db, scenario_id, audience)
     req_id = getattr(request.state, "request_id", None)
     run = phase6.create_simulation_run(
         write_db, scenario, audience, seed=payload.seed, actor=actor, request_id=req_id
@@ -175,7 +171,7 @@ def trigger_scenario_run(
     if sync or not enqueue_simulation_run(run.id, settings):
         phase6.execute_simulation_run(write_db, run.id)
         write_db.commit()
-    return Envelope(data=phase6.get_simulation_run(write_db, run.id))
+    return Envelope(data=phase6.get_simulation_run(write_db, run.id, audience))
 
 
 @router.get(
@@ -190,7 +186,7 @@ def get_simulation_run(
     response: Response,
 ) -> Envelope[SimulationRunOut]:
     response.headers.update(spatial_cache_headers(audience))
-    return Envelope(data=phase6.get_simulation_run(db, run_id))
+    return Envelope(data=phase6.get_simulation_run(db, run_id, audience))
 
 
 @router.get(
@@ -203,7 +199,7 @@ def download_scenario_brief_markdown(
     db: DbSession,
     audience: Audience,
 ) -> PlainTextResponse:
-    run = phase6.get_simulation_run(db, run_id)
+    run = phase6.get_simulation_run(db, run_id, audience)
     md = phase6.render_scenario_brief_markdown(run)
     headers = dict(spatial_cache_headers(audience))
     headers["Content-Disposition"] = f'attachment; filename="bdtwin-scenario-run-{run_id}.md"'

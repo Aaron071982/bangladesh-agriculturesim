@@ -3187,8 +3187,10 @@ export interface components {
         };
         /** ProfileRunOut */
         ProfileRunOut: {
-            /** Completed At */
-            completed_at: string | null;
+            /** Crop Code */
+            crop_code: string;
+            /** Finished At */
+            finished_at: string | null;
             /** Run Id */
             run_id: number;
             /** Scenario Name */

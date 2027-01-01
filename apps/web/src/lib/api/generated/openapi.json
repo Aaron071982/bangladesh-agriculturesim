@@ -6529,7 +6529,11 @@
       },
       "ProfileRunOut": {
         "properties": {
-          "completed_at": {
+          "crop_code": {
+            "title": "Crop Code",
+            "type": "string"
+          },
+          "finished_at": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -6539,7 +6543,7 @@
                 "type": "null"
               }
             ],
-            "title": "Completed At"
+            "title": "Finished At"
           },
           "run_id": {
             "title": "Run Id",
@@ -6562,8 +6566,9 @@
           "run_id",
           "scenario_slug",
           "scenario_name",
+          "crop_code",
           "target_period",
-          "completed_at"
+          "finished_at"
         ],
         "title": "ProfileRunOut",
         "type": "object"

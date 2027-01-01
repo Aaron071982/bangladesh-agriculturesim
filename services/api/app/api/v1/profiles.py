@@ -126,4 +126,6 @@ def get_unit_profile(
 ) -> Envelope[UnitProfileOut] | Response:
     """Every sourced fact held for a district or upazila."""
     bv = geography.resolve_boundary_version(db, boundary_version, audience)
-    return _revalidated(unit_profile.build_profile(db, bv, code), response, audience, if_none_match)
+    return _revalidated(
+        unit_profile.build_profile(db, bv, code, audience), response, audience, if_none_match
+    )

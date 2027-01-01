@@ -24,7 +24,7 @@ from app.db.models import (
     SoilProfile,
     WaterBalanceRecord,
 )
-from app.domain import AdminLevel, DataNature, HazardType, PriceStage
+from app.domain import AdminLevel, DataNature, HazardType, PriceStage, PublicationAudience
 from app.errors import InvalidRequestError
 from app.schemas.profile import (
     DistrictSectionsOut,
@@ -40,7 +40,7 @@ from app.schemas.profile import (
     ProfileSourceOut,
     UnitProfileOut,
 )
-from app.services import analytics, geography
+from app.services import analytics, geography, phase6
 from app.services import metric_registry as reg
 
 NO_UPAZILA_DATA = "No verified upazila figures are held. See the district-level values."
@@ -433,11 +433,12 @@ def _soil(session: Session, unit: AdminUnit) -> ProfileSectionOut:
 
 
 def _district_sections(
-    session: Session, bv: BoundaryVersion, unit: AdminUnit
+    session: Session, bv: BoundaryVersion, unit: AdminUnit, audience: PublicationAudience
 ) -> DistrictSectionsOut:
     def metric(metric_id: str) -> ProfileItemOut:
         return _from_registry(session, bv, unit, metric_id)
 
+    runs = phase6.district_runs(session, unit.id, audience)
     return DistrictSectionsOut(
         crops=_crops(session, unit),
         climate=_climate(session, unit),
@@ -447,7 +448,8 @@ def _district_sections(
         prices=ProfileSectionOut(items=[_latest_price(session, unit), metric("rice_price_yoy")]),
         alerts=ProfileAlertsOut(items=analytics.district_alerts(session, unit)),
         simulations=ProfileSimulationsOut(
-            runs=[], null_reason="Scenario runs are not listed here yet."
+            runs=runs,
+            null_reason=None if runs else "No scenario has been run for this district alone.",
         ),
     )
 
@@ -498,7 +500,9 @@ def _sources(session: Session, slugs: set[str]) -> list[ProfileSourceOut]:
     ]
 
 
-def build_profile(session: Session, bv: BoundaryVersion, code: str) -> UnitProfileOut:
+def build_profile(
+    session: Session, bv: BoundaryVersion, code: str, audience: PublicationAudience
+) -> UnitProfileOut:
     unit = geography.find_unit(session, bv, code, load_geom=False)
     if unit.level is AdminLevel.DIVISION or unit.parent is None:
         raise InvalidRequestError("Profiles are held for districts and upazilas, not divisions.")
@@ -515,7 +519,7 @@ def build_profile(session: Session, bv: BoundaryVersion, code: str) -> UnitProfi
         null_reason=None if held else NO_LANDSCAPE,
     )
     district = unit if unit.level is AdminLevel.DISTRICT else unit.parent
-    sections = _district_sections(session, bv, district)
+    sections = _district_sections(session, bv, district, audience)
     own = sections if district is unit else _upazila_sections()
 
     shown = [area, *landscape.items]

@@ -14,7 +14,7 @@ import time
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, func, or_, select
 from sqlalchemy.orm import Session
 
 from app import __version__
@@ -50,6 +50,7 @@ from app.schemas.phase6 import (
     SimulationOutputOut,
     SimulationRunOut,
 )
+from app.schemas.profile import ProfileRunOut
 from app.services import geography
 from app.services.auth import Actor, record_audit_event
 from app.services.simulation_engine import (
@@ -427,6 +428,27 @@ def create_scenario(
     return scenario
 
 
+def visible_scenarios(audience: PublicationAudience) -> ColumnElement[bool]:
+    """Scenarios an audience may know about, by the same publication rule as the boundaries.
+
+    Every read of a scenario or of its runs must apply this. One that records no version is only
+    for the internal audience.
+    """
+    published = Scenario.boundary_version_id.in_(geography.servable_version_ids(audience))
+    if audience is PublicationAudience.INTERNAL:
+        return or_(published, Scenario.boundary_version_id.is_(None))
+    return published
+
+
+def get_scenario(db: Session, scenario_id: int, audience: PublicationAudience) -> Scenario:
+    scenario = db.scalars(
+        select(Scenario).where(Scenario.id == scenario_id, visible_scenarios(audience))
+    ).one_or_none()
+    if scenario is None:
+        raise NotFoundError(f"Scenario {scenario_id} not found.")
+    return scenario
+
+
 def scenario_version(
     db: Session, scenario: Scenario, audience: PublicationAudience
 ) -> BoundaryVersion:
@@ -638,17 +660,22 @@ def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
     )
 
 
-def get_simulation_run(db: Session, run_id: int) -> SimulationRunOut:
-    run = db.get(SimulationRun, run_id)
+def get_simulation_run(db: Session, run_id: int, audience: PublicationAudience) -> SimulationRunOut:
+    run = db.scalars(
+        select(SimulationRun)
+        .join(Scenario, Scenario.id == SimulationRun.scenario_id)
+        .where(SimulationRun.id == run_id, visible_scenarios(audience))
+    ).one_or_none()
     if run is None:
         raise NotFoundError(f"Simulation run {run_id} not found.")
     return _build_run_out(db, run)
 
 
 def list_scenarios(
-    db: Session, *, limit: int = 100, offset: int = 0
+    db: Session, audience: PublicationAudience, *, limit: int = 100, offset: int = 0
 ) -> tuple[list[ScenarioSummaryOut], int]:
-    total = int(db.scalar(select(func.count(Scenario.id))) or 0)
+    visible = visible_scenarios(audience)
+    total = int(db.scalar(select(func.count(Scenario.id)).where(visible)) or 0)
     rows = db.execute(
         select(
             Scenario.id,
@@ -672,6 +699,7 @@ def list_scenarios(
         )
         .join(Crop, Crop.id == Scenario.crop_id)
         .outerjoin(AdminUnit, AdminUnit.id == Scenario.admin_unit_id)
+        .where(visible)
         .order_by(Scenario.id.desc())
         .limit(limit)
         .offset(offset)
@@ -711,6 +739,42 @@ def list_scenarios(
             )
         )
     return out, total
+
+
+def district_runs(
+    db: Session, admin_unit_id: int, audience: PublicationAudience, *, limit: int = 20
+) -> list[ProfileRunOut]:
+    """Finished runs for one district, newest first."""
+    rows = db.execute(
+        select(
+            SimulationRun.id,
+            Scenario.slug,
+            Scenario.name,
+            Scenario.target_period_label,
+            Crop.code.label("crop_code"),
+            SimulationRun.finished_at,
+        )
+        .join(Scenario, Scenario.id == SimulationRun.scenario_id)
+        .join(Crop, Crop.id == Scenario.crop_id)
+        .where(
+            Scenario.admin_unit_id == admin_unit_id,
+            SimulationRun.status == SimulationRunStatus.SUCCEEDED,
+            visible_scenarios(audience),
+        )
+        .order_by(SimulationRun.id.desc())
+        .limit(limit)
+    ).all()
+    return [
+        ProfileRunOut(
+            run_id=r.id,
+            scenario_slug=r.slug,
+            scenario_name=r.name,
+            crop_code=r.crop_code,
+            target_period=r.target_period_label,
+            finished_at=r.finished_at,
+        )
+        for r in rows
+    ]
 
 
 def render_scenario_brief_markdown(run: SimulationRunOut) -> str:

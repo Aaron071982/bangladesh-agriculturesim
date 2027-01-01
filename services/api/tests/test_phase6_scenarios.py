@@ -32,6 +32,7 @@ from app.domain import (
     LicenseStatus,
     PublicationAudience,
     PublicationStatus,
+    SimulationRunStatus,
     UserRole,
 )
 from app.main import create_app
@@ -325,3 +326,90 @@ def test_rerun_on_a_hidden_version_is_not_found(
     assert r.status_code == 404
     assert queued == []
     assert demo_loaded.scalars(select(SimulationRun)).all() == []
+
+
+def _finished_run(db: Session, scenario: Scenario) -> int:
+    run = SimulationRun(
+        scenario_id=scenario.id,
+        status=SimulationRunStatus.SUCCEEDED,
+        seed=1,
+        code_version="test",
+        model_version_slug="test",
+        dataset_checksums={},
+        requested_by="test",
+        requested_role=UserRole.POLICY_ANALYST,
+        finished_at=datetime(2026, 12, 1, tzinfo=UTC),
+        is_demo=True,
+    )
+    db.add(run)
+    db.commit()
+    return run.id
+
+
+def _hidden_version(db: Session, case: str) -> str | None:
+    if case == "internal_only":
+        return add_version(db, audience=PublicationAudience.INTERNAL)
+    if case == "withdrawn":
+        return add_version(db, status=PublicationStatus.WITHDRAWN)
+    return None
+
+
+@pytest.mark.parametrize("case", ["internal_only", "withdrawn", "no_version"])
+def test_public_reads_never_show_a_hidden_scenario(demo_loaded: Session, case: str) -> None:
+    district = _seed_phase6(demo_loaded)
+    shown = _scenario(demo_loaded, "demo-grid-v1", district.code)
+    shown_run = _finished_run(demo_loaded, shown)
+    hidden = _scenario(demo_loaded, _hidden_version(demo_loaded, case))
+    hidden_run = _finished_run(demo_loaded, hidden)
+    public = _client(PublicationAudience.PUBLIC)
+
+    body = public.get("/api/v1/scenarios").json()
+    assert [(s["id"], s["latest_run_id"]) for s in body["data"]] == [(shown.id, shown_run)]
+    assert body["meta"]["total"] == 1
+    assert public.get(f"/api/v1/scenarios/runs/{shown_run}").status_code == 200
+
+    missing = public.get("/api/v1/scenarios/runs/999999").json()["error"]["message"]
+    for suffix in ("", "/brief"):
+        r = public.get(f"/api/v1/scenarios/runs/{hidden_run}{suffix}")
+        assert r.status_code == 404
+        assert r.json()["error"]["message"] == missing.replace("999999", str(hidden_run))
+    rerun = public.post(f"/api/v1/scenarios/{hidden.id}/runs", json={})
+    absent = public.post("/api/v1/scenarios/999999/runs", json={})
+    assert rerun.status_code == absent.status_code == 404
+    assert rerun.json()["error"]["message"] == absent.json()["error"]["message"].replace(
+        "999999", str(hidden.id)
+    )
+
+
+@pytest.mark.parametrize(
+    ("case", "visible"), [("internal_only", True), ("withdrawn", False), ("no_version", True)]
+)
+def test_internal_reads(demo_loaded: Session, case: str, visible: bool) -> None:
+    _seed_phase6(demo_loaded)
+    scenario = _scenario(demo_loaded, _hidden_version(demo_loaded, case))
+    run_id = _finished_run(demo_loaded, scenario)
+    internal = _client(PublicationAudience.INTERNAL)
+    ids = [s["id"] for s in internal.get("/api/v1/scenarios").json()["data"]]
+    assert ids == ([scenario.id] if visible else [])
+    status = internal.get(f"/api/v1/scenarios/runs/{run_id}").status_code
+    assert status == (200 if visible else 404)
+
+
+def test_profile_lists_only_visible_runs(demo_loaded: Session) -> None:
+    district = _seed_phase6(demo_loaded)
+    run_id = _finished_run(demo_loaded, _scenario(demo_loaded, "demo-grid-v1", district.code))
+    other = add_version(demo_loaded, audience=PublicationAudience.INTERNAL)
+    # A scenario stored against a hidden version but pointing at the public district.
+    hidden = _scenario(demo_loaded, other)
+    hidden.admin_unit_id = district.id
+    demo_loaded.commit()
+    _finished_run(demo_loaded, hidden)
+    public = _client(PublicationAudience.PUBLIC)
+    section = public.get(f"/api/v1/admin-units/{district.code}/profile").json()["data"][
+        "simulations"
+    ]
+    assert [r["run_id"] for r in section["runs"]] == [run_id]
+    assert section["null_reason"] is None
+    other_district = public.get("/api/v1/admin-units/DEMO-B1/profile").json()["data"]["simulations"]
+    assert other_district["runs"] == []
+    assert other_district["null_reason"]

@@ -55,6 +55,11 @@ def _servable_publications(audience: PublicationAudience) -> Select[tuple[LayerP
     )
 
 
+def servable_version_ids(audience: PublicationAudience) -> Select[tuple[int | None]]:
+    """Ids of boundary versions published to this audience and not withdrawn."""
+    return _servable_publications(audience).with_only_columns(LayerPublication.boundary_version_id)
+
+
 def active_boundary_version_id(session: Session, audience: PublicationAudience) -> int | None:
     pub = session.scalars(
         _servable_publications(audience).where(LayerPublication.status == PublicationStatus.ACTIVE)
@@ -77,9 +82,7 @@ def resolve_boundary_version(
                 "?boundary_version=<code>."
             )
         return session.scalars(stmt.where(BoundaryVersion.id == bv_id)).one()
-    published_ids = _servable_publications(audience).with_only_columns(
-        LayerPublication.boundary_version_id
-    )
+    published_ids = servable_version_ids(audience)
     bv = session.scalars(
         stmt.where(BoundaryVersion.code == code, BoundaryVersion.id.in_(published_ids))
     ).one_or_none()
@@ -106,9 +109,7 @@ def boundary_version_out(bv: BoundaryVersion, active_id: int | None) -> Boundary
 def list_boundary_versions(
     session: Session, audience: PublicationAudience
 ) -> list[BoundaryVersionOut]:
-    published_ids = _servable_publications(audience).with_only_columns(
-        LayerPublication.boundary_version_id
-    )
+    published_ids = servable_version_ids(audience)
     rows = session.scalars(
         select(BoundaryVersion)
         .options(joinedload(BoundaryVersion.dataset))
