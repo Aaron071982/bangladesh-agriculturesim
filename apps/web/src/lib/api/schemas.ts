@@ -880,6 +880,7 @@ export const simulationRunSchema = z.object({
   districts_done: z.number().int().nullable(),
   districts_failed: z.number().int().nullable(),
   national_null_reason: z.string().nullable(),
+  is_demo: z.boolean(),
   scenario_id: z.number().int(),
   scenario_slug: z.string(),
   scenario_name: z.string(),
@@ -918,6 +919,7 @@ export const districtResultsSchema = z.object({
   scenario_id: z.number().int(),
   status: simulationRunStatusSchema,
   boundary_version: z.string().nullable(),
+  is_demo: z.boolean(),
   data_nature: dataNatureSchema,
   supports_causal_claims: z.boolean(),
   districts: z.array(
@@ -938,6 +940,7 @@ export const scenarioSummarySchema = z.object({
   id: z.number().int(),
   scope: scenarioScopeSchema,
   boundary_version: z.string().nullable(),
+  is_demo: z.boolean(),
   slug: z.string(),
   name: z.string(),
   description: z.string().nullable(),

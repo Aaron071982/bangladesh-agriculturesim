@@ -95,6 +95,30 @@ describe("useMapMetric", () => {
     expect(result.current).toMatchObject({ status: "ready", values: { A: 4 }, error: null });
   });
 
+  it.each([401, 403, 404])("drops kept values when the API answers %i", async (status) => {
+    const { result, rerender } = mount(first);
+    calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    rerender({ ...first, metric: null });
+    rerender(first);
+    calls.at(-1)!.respond(new Response("{}", { status }));
+    await waitFor(() => expect(result.current).toMatchObject({ status: "error", values: null }));
+    rerender({ ...first, metric: null });
+    rerender(first);
+    expect(result.current).toMatchObject({ values: null });
+  });
+
+  it("keeps values, with the error, when the API is down", async () => {
+    const { result, rerender } = mount(first);
+    calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));
+    await waitFor(() => expect(result.current.status).toBe("ready"));
+    rerender({ ...first, metric: null });
+    rerender(first);
+    calls.at(-1)!.respond(new Response("{}", { status: 503 }));
+    await waitFor(() => expect(result.current.error).toContain("503"));
+    expect(result.current.values).toEqual({ A: 4 });
+  });
+
   it("repaints when the kept value has changed", async () => {
     const { result, rerender } = mount(first);
     calls[0]!.respond(ok(body("boro_yield", 4), '"a"'));

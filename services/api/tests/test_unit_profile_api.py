@@ -11,8 +11,16 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import Settings
-from app.db.models import AdminUnit
-from app.domain import AdminLevel, DataNature, PublicationAudience
+from app.db.models import (
+    AdminUnit,
+    AdminUnitMetric,
+    HazardExposureRecord,
+    MarketPrice,
+    Observation,
+    SoilProfile,
+    WaterBalanceRecord,
+)
+from app.domain import AdminLevel, DataNature, PriceStage, PublicationAudience
 from app.geo.demo import load_demo
 from app.main import create_app
 from app.schemas.profile import SourcedValueOut
@@ -427,3 +435,63 @@ def test_profile_errors_version_and_etag(client: TestClient, data: MetricData) -
         "/api/v1/admin-units/DEMO-A1/profile", headers={"If-None-Match": first.headers["etag"]}
     )
     assert again.status_code == 304
+
+
+def test_real_rows_never_mix_into_demo_units(client: TestClient, data: MetricData) -> None:
+    """A newer row of the other kind, under the same dataset and unit, changes nothing."""
+    _fill(data, "DEMO-A1")
+    db = data.db
+    db.scalars(select(SoilProfile)).one().depth_interval = "0-60cm"
+    db.commit()
+    models = (Observation, WaterBalanceRecord, HazardExposureRecord, MarketPrice, SoilProfile)
+    tables: tuple[Any, ...] = (*models, AdminUnitMetric)
+    known = {m: set(db.scalars(select(m.id))) for m in tables}
+
+    def served() -> list[Any]:
+        return [_profile(client, "DEMO-A1"), *(_values(client, metric) for metric in reg.METRICS)]
+
+    before = served()
+    for variable in ("yield_t_ha", "area_ha", "production_mt"):
+        data.crop_value("DEMO-A1", 2030, 99.0, variable)
+    for month in range(1, 13):
+        data.month("DEMO-A1", 2030, month, spei=-3.0, temp=45.0, flag=1)
+        for variable in ("precip_mm", "temp_mean_c", "temp_max_c"):
+            data.climate("DEMO-A1", 2030, month, variable, 99.0)
+    data.season("DEMO-A1", 2030)
+    data.flood("DEMO-A1", date(2030, 8, 1), 9e6)
+    data.price("DEMO-A1", 2029, 8, 10.0)
+    data.price("DEMO-A1", 2030, 8, 99.0)
+    data.soil("DEMO-A1")
+    data.landscape("DEMO-A1", "lc_40", 99.0, period="2030")
+    for model in tables:
+        for row in db.scalars(select(model).where(model.id.not_in(known[model]))):
+            row.is_demo = False
+    db.commit()
+    assert served() == before
+
+
+def test_price_alerts_compare_within_one_provider(client: TestClient, data: MetricData) -> None:
+    db = data.db
+    data.price("DEMO-A1", 2025, 11, 40.0)
+    data.price("DEMO-A1", 2026, 11, 41.0)
+    # The other provider is half the price. Only a mix of the two looks like a surge.
+    for year, month, value in ((2025, 11, 20.0), (2026, 10, 20.5)):
+        db.add(
+            MarketPrice(
+                dataset_id=data.datasets[reg.FLOOD_SLUG].id,
+                admin_unit_id=data.unit("DEMO-A1").id,
+                commodity_code="rice_coarse",
+                commodity_name="Rice (coarse)",
+                price_stage=PriceStage.RETAIL,
+                unit="BDT/kg",
+                period_start=date(year, month, 1),
+                period_end=date(year, month, 28),
+                period_label=f"{year}-{month}",
+                value=value,
+                data_nature=DataNature.OBSERVED,
+                is_demo=True,
+            )
+        )
+    db.commit()
+    alerts = _profile(client, "DEMO-A1")["alerts"]["items"]
+    assert [a for a in alerts if a["category"] == "price_surge"] == []

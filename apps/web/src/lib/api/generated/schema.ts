@@ -1800,6 +1800,11 @@ export interface components {
             data_nature: components["schemas"]["DataNature"];
             /** Districts */
             districts: components["schemas"]["DistrictResultOut"][];
+            /**
+             * Is Demo
+             * @description True when the run used synthetic demo data
+             */
+            is_demo: boolean;
             /** Run Id */
             run_id: number;
             /** Scenario Id */
@@ -3612,6 +3617,11 @@ export interface components {
             horizon_type: components["schemas"]["ForecastHorizonType"];
             /** Id */
             id: number;
+            /**
+             * Is Demo
+             * @description True for a scenario on synthetic demo boundaries
+             */
+            is_demo: boolean;
             /** Is Hypothetical */
             is_hypothetical: boolean;
             /** Latest Run Id */
@@ -3756,6 +3766,11 @@ export interface components {
             horizon_type: components["schemas"]["ForecastHorizonType"];
             /** Id */
             id: number;
+            /**
+             * Is Demo
+             * @description True when the run used synthetic demo data
+             */
+            is_demo: boolean;
             /**
              * Is Hypothetical
              * @default true

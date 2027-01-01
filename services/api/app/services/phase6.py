@@ -332,17 +332,30 @@ def scenario_version(
 
 
 def _scope_names(
-    scope: ScenarioScope, code: str | None, name_en: str | None, name_bn: str | None
+    scope: ScenarioScope,
+    code: str | None,
+    name_en: str | None,
+    name_bn: str | None,
+    *,
+    is_demo: bool,
 ) -> tuple[str, str, str | None]:
     """Code and names of what a scenario or run covers."""
     if code is not None and name_en is not None:
         return code, name_en, name_bn
     if scope is ScenarioScope.ALL_DISTRICTS:
+        if is_demo:
+            return (
+                "ALL_DISTRICTS",
+                "All demo districts (run separately)",
+                "সকল ডেমো জেলা (আলাদাভাবে চালানো)",
+            )
         return (
             "ALL_DISTRICTS",
             "All 64 districts (run separately)",
             "সকল ৬৪ জেলা (আলাদাভাবে চালানো)",
         )
+    if is_demo:
+        return "NATIONAL", "National (demo districts)", "জাতীয় (ডেমো জেলা)"
     return "NATIONAL", "National (all 64 districts)", "জাতীয় (সকল ৬৪ জেলা)"
 
 
@@ -417,11 +430,12 @@ def _build_run_out(db: Session, run: SimulationRun) -> SimulationRunOut:
 
     summary = run.summary_json or {}
     scope_code, scope_en, scope_bn = _scope_names(
-        row.scope, row.admin_code, row.admin_name_en, row.admin_name_bn
+        row.scope, row.admin_code, row.admin_name_en, row.admin_name_bn, is_demo=run.is_demo
     )
     return SimulationRunOut(
         id=run.id,
         run_kind=run.run_kind,
+        is_demo=run.is_demo,
         national_null_reason=summary.get("national_null_reason"),
         **_district_progress(db, run),
         scenario_id=run.scenario_id,
@@ -506,6 +520,7 @@ def district_results(db: Session, run_id: int, audience: PublicationAudience) ->
         run_id=run_id,
         scenario_id=parent.scenario_id,
         status=parent.status,
+        is_demo=parent.is_demo,
         boundary_version=db.scalar(
             select(BoundaryVersion.code)
             .join(Scenario, Scenario.boundary_version_id == BoundaryVersion.id)
@@ -545,6 +560,7 @@ def list_scenarios(
             Scenario.name,
             Scenario.description,
             Scenario.scope,
+            Scenario.is_demo,
             BoundaryVersion.code.label("boundary_version"),
             Scenario.target_period_label,
             Scenario.horizon_type,
@@ -579,12 +595,13 @@ def list_scenarios(
             .limit(1)
         ).one_or_none()
         scope_code, scope_en, scope_bn = _scope_names(
-            r.scope, r.admin_code, r.admin_name_en, r.admin_name_bn
+            r.scope, r.admin_code, r.admin_name_en, r.admin_name_bn, is_demo=r.is_demo
         )
         out.append(
             ScenarioSummaryOut(
                 id=r.id,
                 scope=r.scope,
+                is_demo=r.is_demo,
                 boundary_version=r.boundary_version,
                 slug=r.slug,
                 name=r.name,
@@ -648,6 +665,7 @@ def district_runs(
 
 def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
     """Generate a reproducible Markdown policy brief for a scenario run (DSS-05/GOV-04)."""
+    demo_lines = ["> **SYNTHETIC DEMO DATA** - not real districts.", ""] if run.is_demo else []
     batch_lines = []
     if run.districts_total:
         batch_lines.append(
@@ -664,6 +682,7 @@ def render_scenario_brief_markdown(run: SimulationRunOut) -> str:
         "(`supports_causal_claims = false`), NOT scientifically peer-reviewed (`SCI-08`), and "
         "NOT government-certified.",
         "",
+        *demo_lines,
         "## Scenario Metadata & Reproducibility (REPRO-02)",
         f"- **Scenario:** {run.scenario_name} (`{run.scenario_slug}`)",
         f"- **Geography:** {run.scope_name_en} (`{run.scope_code}`)",

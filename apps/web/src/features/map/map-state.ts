@@ -48,8 +48,6 @@ export interface MapUrlState extends Partial<MapSettings> {
 }
 
 const CODE_RE = /^[A-Za-z0-9_.-]{1,32}$/;
-const METRIC_RE = /^[a-z0-9_]{1,64}$/;
-const PERIOD_RE = /^[A-Za-z0-9-]{1,32}$/;
 const VERSION_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
 
 function parseNumber(raw: string | null, fallback: number, min: number, max: number): number {
@@ -60,12 +58,11 @@ function parseNumber(raw: string | null, fallback: number, min: number, max: num
 }
 
 export function parseMapSettings(params: URLSearchParams): MapSettings {
-  const metric = params.get("metric");
-  const period = params.get("period");
   const pins = (params.get("pin") ?? "").split(",").filter((code) => CODE_RE.test(code));
   return {
-    metric: metric && METRIC_RE.test(metric) ? metric : null,
-    period: period && PERIOD_RE.test(period) ? period : null,
+    // Kept as they came: the map looks them up in the catalogue, and names one it does not know.
+    metric: params.get("metric")?.slice(0, 64) || null,
+    period: params.get("period")?.slice(0, 32) || null,
     level: ADMIN_LEVELS.find((level) => level === params.get("level")) ?? null,
     classMethod: params.get("cls") === "equal" ? "equal" : "quantile",
     pins: [...new Set(pins)].slice(0, MAX_PINS),

@@ -163,6 +163,7 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
         )
         demo_loaded.add(
             WaterBalanceRecord(
+                is_demo=True,
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
                 record_kind="monthly_drought",
@@ -176,6 +177,7 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
         )
         demo_loaded.add(
             HazardExposureRecord(
+                is_demo=True,
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
                 hazard_type=HazardType.FLOOD_EXPOSURE,
@@ -204,6 +206,7 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
         )
         demo_loaded.add(
             MarketPrice(
+                is_demo=True,
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
                 commodity_code="rice_coarse",
@@ -219,6 +222,7 @@ def test_advanced_analytics_endpoints_end_to_end(demo_loaded: Session, client: T
         )
         demo_loaded.add(
             MarketPrice(
+                is_demo=True,
                 dataset_id=ds.id,
                 admin_unit_id=u.id,
                 commodity_code="rice_coarse",

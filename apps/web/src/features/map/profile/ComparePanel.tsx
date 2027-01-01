@@ -70,9 +70,9 @@ export function ComparePanel({
                       className="sticky top-0 z-10 min-w-32 border-b border-slate-300 bg-white px-3 py-2 text-right align-bottom"
                     >
                       <span className="block font-semibold text-slate-900">{name}</span>
-                      {c.status === "error" && (
+                      {c.error && (
                         <span className="block text-xs font-normal text-red-800">
-                          {t("profileFailed", { message: c.error ?? "" })}
+                          {t(c.data ? "mapRefreshFailed" : "profileFailed", { message: c.error })}
                         </span>
                       )}
                       <Button

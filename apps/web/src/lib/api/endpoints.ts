@@ -91,8 +91,11 @@ export const getCropSummary = () => apiGet("/crops/summary", envelope(cropSummar
 export const listForecastModels = () =>
   apiGet("/forecasts/models", envelope(modelVersionSchema.array()));
 
-export const getDistrictReport = (code: string) =>
-  apiGet(`/reports/district/${encodeURIComponent(code)}`, envelope(districtReportSchema));
+export const getDistrictReport = (code: string, boundaryVersion?: string) =>
+  apiGet(
+    `/reports/district/${encodeURIComponent(code)}${qs({ boundary_version: boundaryVersion })}`,
+    envelope(districtReportSchema),
+  );
 
 export const getEconomicsSummary = () =>
   apiGet("/economics/summary", envelope(economicsSummarySchema));

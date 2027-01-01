@@ -547,3 +547,141 @@ Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/r5/claudex-oqh
 ## Build decision (2027-01-01)
 
 The user was told that the plan is not approved by Codex and that the I-22 revision is unreviewed, was offered a sixth round, and answered "go ahead". The build proceeds as a recorded user override on the unreviewed-spec path. The plan is still **not approved**. Claude builds; a fresh Codex session inspects the final code against the pre-build commit.
+
+## Final inspection 1 (fresh Codex session, at 2bbe6c0)
+
+Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/i1/claudex-q76wmtmi/result.json`
+
+```json
+{
+  "status": "completed",
+  "mode": "inspect",
+  "provider": "codex",
+  "roles": {
+    "host": "claude",
+    "planner": "claude",
+    "reviewer": "codex",
+    "builder": "claude",
+    "inspector": "codex"
+  },
+  "repo": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles",
+  "plan": "/Volumes/2TB/bangladesh-agriculture/.claude/worktrees/milestone-i-map-profiles/docs/superpowers/plans/2026-12-31-map-unit-profiles.md",
+  "plan_sha256": "96f5494a6be185e12d02980ebf4f6db3a253d56b27481c114062a64fea04f0f4",
+  "requested_model": null,
+  "requested_effort": null,
+  "base": "a6fca583cdc7ec184ac7bc1b1bcf038cd68bb255",
+  "snapshot": "omitted here (file manifest); see the runner result",
+  "previous": null,
+  "started_at": 1798837963.109291,
+  "artifacts": "/private/tmp/claude-501/s/906163114432/scratchpad/i1/claudex-q76wmtmi",
+  "cli_version": "codex-cli 0.180.0",
+  "executable": [
+    "/Users/aaron/.nvm/versions/node/v22.23.3/bin/codex"
+  ],
+  "disabled_mcp_servers": [
+    "playwright"
+  ],
+  "exit_code": 0,
+  "session_id": "01a2d319-0d70-7973-8d8c-70bb8089bb18",
+  "response": {
+    "verdict": "REVISE",
+    "summary": "The implementation has material defects in demo-data isolation, cache invalidation, simulation provenance, and boundary-version preservation. Several additional edge cases can produce misleading results or unsafe test behaviour.",
+    "findings": [
+      {
+        "id": "I-01",
+        "severity": "high",
+        "path": "services/api/app/services/metric_registry.py; services/api/app/services/unit_profile.py",
+        "evidence": "The registry's _record_source filters by boundary, dataset slug and variable but never checks the observation's is_demo flag. The profile's _crops query has the same omission. test_other_series_do_not_change_the_baseline demonstrates that a newer non-demo observation can exist alongside demo observations for the same unit and dataset. That newer observation would become the default map and profile value, with its demo classification derived from the dataset instead of the observation.",
+        "fix": "Apply consistent demo isolation to period discovery, value queries, profile sections and source metadata. Require the record, unit, dataset and resolved boundary version to agree on demo status. Add mixed-series tests for both map and profile endpoints."
+      },
+      {
+        "id": "I-02",
+        "severity": "high",
+        "path": "apps/web/src/features/map/hooks/useRevalidated.ts",
+        "evidence": "The unsuccessful-response branch retains keptData for every error. The returned status is ready whenever cached data exists. After a boundary publication is withdrawn or access is revoked, a subsequent 401, 403 or 404 therefore leaves previously cached values or profiles available. NationalMap only reports mapped errors when status is error, so the old colouring can remain without a warning.",
+        "fix": "Evict cached responses on authoritative access and availability failures, clear the corresponding rendered state, and propagate the error to consumers. Limit stale-data fallback to explicitly supported transient failures and visibly identify stale results."
+      },
+      {
+        "id": "I-03",
+        "severity": "high",
+        "path": "apps/web/src/features/scenarios/ScenarioLabWorkspace.tsx",
+        "evidence": "reopen restores the scope and six controls but discards scenario.boundary_version. handleRunScenario always posts a new scenario to /scenarios without a boundary_version parameter. Reopening a deferred scenario on a superseded publication can silently execute against the current default publication. The three configurable baseline price and cost parameters declared in schemas/phase6.py are also discarded and replaced by defaults.",
+        "fix": "Use the existing scenario rerun endpoint when executing an unchanged saved scenario. For an edited copy, preserve its boundary version and complete parameter set, with an explicit choice if the user wants to switch versions. Test a deferred scenario on a superseded publication with non-default costs."
+      },
+      {
+        "id": "I-04",
+        "severity": "high",
+        "path": "services/api/app/services/simulation_batch.py",
+        "evidence": "request_run records dataset_checksums when the request is created. _fan_out refreshes them inside the batch input snapshot, but _execute resolves standalone baselines later without refreshing those checksums. An ingestion between enqueue and execution therefore produces a successful standalone run whose stored baseline and outputs use newer data while its provenance identifies the older datasets.",
+        "fix": "Resolve standalone inputs and their checksums together in one repeatable-read snapshot and persist the matching checksums with the baseline and result. Extend the ingestion-between-request-and-execution test to standalone district and national runs."
+      },
+      {
+        "id": "I-05",
+        "severity": "medium",
+        "path": "services/api/app/services/analytics.py",
+        "evidence": "_price_alerts queries every retail coarse-rice dataset and indexes rows only by district and calendar month. The market_prices uniqueness constraint includes dataset_id, so two providers can legitimately supply the same month. One provider can overwrite another, or a current price from one provider can be compared with a previous-year price from another. The alert then attributes the result to the latest row's dataset. These alerts are also exposed through district_alerts in unit profiles.",
+        "fix": "Use the registry's pinned price series for profile alerts or partition comparisons by dataset, currency, unit and demo status. Require both observations to belong to the same series and add overlapping-provider tests."
+      },
+      {
+        "id": "I-06",
+        "severity": "medium",
+        "path": "apps/web/src/features/map/profile/ProfilePanel.tsx; apps/web/src/app/reports/district/[code]/page.tsx",
+        "evidence": "The profile displays unit.boundary_version, but its district report and Markdown links contain only the unit code. The report page also fetches without a version. The existing reports API accepts boundary_version. Opening either report from a historical map can therefore return the current district's data or a 404 when the historical code no longer exists.",
+        "fix": "Carry the selected boundary version through both report links and the report page's API request. Add a navigation test using two published versions with different values for the same code."
+      },
+      {
+        "id": "I-07",
+        "severity": "medium",
+        "path": "apps/web/src/features/scenarios/DistrictResultsMap.tsx; services/api/app/schemas/phase6.py; services/api/app/services/phase6.py",
+        "evidence": "DistrictResultsMap hardcodes isDemo to false, and the scenario response schemas do not expose the stored run's demo flag. The batch API test explicitly exercises a four-district demo publication while expecting the label 'All 64 districts (run separately)'. A demo batch can consequently appear to represent the full national dataset without the required DEMO identification.",
+        "fix": "Expose scenario and run demo status through the API and browser schemas, propagate it into the map and reports, and display a persistent demo badge. Derive the district count from the resolved publication for demo and other nonstandard versions."
+      },
+      {
+        "id": "I-08",
+        "severity": "medium",
+        "path": "apps/web/src/features/map/map-state.ts; apps/web/src/features/map/NationalMap.tsx",
+        "evidence": "parseMapSettings converts metric and period values that fail METRIC_RE or PERIOD_RE to null. NationalMap uses null as the default selection and only displays its unknown-metric or unknown-period notice when the parsed value is truthy. A shared link such as ?metric=old-metric therefore silently opens Boro yield, and a malformed period silently selects the latest period.",
+        "fix": "Preserve a separate invalid-parameter indicator during parsing and display the localized fallback notice whenever a supplied metric or period is rejected. Cover invalid syntax as well as syntactically valid but removed identifiers."
+      },
+      {
+        "id": "I-09",
+        "severity": "medium",
+        "path": "services/api/tests/test_simulation_batch.py",
+        "evidence": "test_owner_connection_loss_releases_the_claim calls pg_terminate_backend for every advisory-lock holder in the current database. Its predicate does not identify the paused worker or even the requested simulation lock. Running this integration test can disconnect unrelated sessions holding advisory locks in the shared test database.",
+        "fix": "Capture the paused owner's backend PID and terminate only that verified connection. Alternatively constrain the lock lookup to the exact advisory lock key and assert that exactly one expected owner was found before terminating it."
+      },
+      {
+        "id": "I-10",
+        "severity": "low",
+        "path": "services/api/app/services/metric_registry.py; services/api/tests/test_unit_profile_api.py",
+        "evidence": "Task 6 explicitly specifies HTTP 400 naming valid levels for a district-only metric requested at upazila level. metric_values rejects divisions but returns HTTP 200 with an all-null payload for unsupported upazila requests, and test_a_district_metric_gives_upazilas_a_reason enshrines that different contract. The design's desired browser behaviour can still be provided independently.",
+        "fix": "Return the specified 400 for unsupported API levels and let the map construct the all-no-data presentation from catalogue metadata, or explicitly reconcile and document the API contract change in the approved plan and API documentation."
+      }
+    ],
+    "coverage": [
+      "Verified the supplied plan's SHA-256 against the workspace and inspected the approved design.",
+      "Reviewed the supplied changes and repository implementation across landscape ingestion, profile and metric queries, migrations, scenario baselines, batch execution, worker recovery, API routes, map state, browser caching, scenario UI, reports and associated tests.",
+      "Traced shared-state and related consumers including market-price uniqueness constraints, water ingestion and nullable heat-flag readers, scenario artifact synchronization, district report routes, and simulation output readers.",
+      "Examined the supplied synthetic coverage for islands, polygon holes, raster nodata, worker interruption, duplicate delivery, delayed map responses, and zero-baseline percentage handling."
+    ],
+    "limitations": [
+      "Static review only. No tests, builds, migrations, benchmarks or live database queries were run.",
+      "The supplied tracked diff was truncated. Repository inspection supplemented it, but exhaustive line-by-line verification of every generated artifact and manifest file was not completed.",
+      "Real-data coverage, browser rendering, accessibility, performance measurements and actual worker crash recovery remain unverified."
+    ]
+  },
+  "usage": {
+    "input_tokens": 1196358,
+    "cached_input_tokens": 802008,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3186,
+    "reasoning_output_tokens": 61
+  },
+  "observed_models": [],
+  "effective_model": "gpt-6.3-astra",
+  "effective_sandbox": "read-only",
+  "elapsed_seconds": 117.36
+}
+```
+
+Dispositions: all ten accepted. I-01 to I-09 fixed in code or tests. I-10: the code stands and the plan was changed to match it. The fixes have not been inspected by Codex; one inspection round is left.

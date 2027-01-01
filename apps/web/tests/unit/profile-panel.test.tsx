@@ -316,7 +316,11 @@ describe("unit profile panel", () => {
     await screen.findByText("Title of cod");
     expect(screen.getByRole("tabpanel")).toHaveTextContent(/Three hot months/);
     expect(screen.getByRole("link", { name: /Open Crop/ })).toHaveAttribute("href", "/crops?unit=BD2003");
-    expect(screen.getByRole("link", { name: /Export PDF/ })).toHaveAttribute("href", "/reports/district/BD2003");
+    expect(screen.getByRole("link", { name: /Export PDF/ })).toHaveAttribute("href", `/reports/district/BD2003?bv=${unit().boundary_version}`);
+    expect(screen.getByRole("link", { name: ".md" })).toHaveAttribute(
+      "href",
+      `/api/v1/reports/district/BD2003/markdown?boundary_version=${unit().boundary_version}`,
+    );
     await userEvent.setup().click(screen.getByRole("button", { name: /Ali Kadam/ }));
     expect(onSelect).toHaveBeenCalledWith("BD200304");
     expect(await open("Simulations")).toHaveTextContent("Dry season check");

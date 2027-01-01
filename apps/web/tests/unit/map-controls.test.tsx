@@ -301,6 +301,15 @@ describe("map colouring controls", () => {
     expect(screen.queryByRole("region", { name: "Comparison" })).not.toBeInTheDocument();
   });
 
+  it("says so when a link names a metric or period that cannot exist", async () => {
+    const view = show("metric=Old%20Metric!");
+    await painted();
+    expect(await screen.findByText(/“Old Metric!” is not a metric on this map/)).toBeInTheDocument();
+    view.unmount();
+    show("metric=boro_yield&period=2023%2F24");
+    expect(await screen.findByText(/no data for “2023\/24”/)).toBeInTheDocument();
+  });
+
   it("does not colour divisions, and says why", async () => {
     show("level=division");
     await waitFor(() => expect(engine.props.level).toBe("division"));

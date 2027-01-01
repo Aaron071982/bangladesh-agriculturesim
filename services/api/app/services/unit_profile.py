@@ -164,7 +164,7 @@ def _landscape_items(session: Session, unit: AdminUnit) -> dict[str, ProfileItem
     rows = session.execute(
         select(AdminUnitMetric, Dataset.slug)
         .join(Dataset, Dataset.id == AdminUnitMetric.dataset_id)
-        .where(AdminUnitMetric.admin_unit_id == unit.id)
+        .where(AdminUnitMetric.admin_unit_id == unit.id, AdminUnitMetric.is_demo == unit.is_demo)
     ).tuples()
     labels = {**LANDSCAPE_LABELS, "area_km2": AREA_LABEL}
     return {
@@ -193,7 +193,11 @@ def _crops(session: Session, unit: AdminUnit) -> ProfileSectionOut:
         .join(Dataset, Dataset.id == Observation.dataset_id)
         .join(Crop, Crop.id == Observation.crop_id)
         .join(DatasetVariable, DatasetVariable.id == Observation.variable_id)
-        .where(Dataset.slug == reg.CROP_SLUG, Crop.code.in_(CROPS))
+        .where(
+            Dataset.slug == reg.CROP_SLUG,
+            Crop.code.in_(CROPS),
+            Observation.is_demo == unit.is_demo,
+        )
     )
     held = (
         base.join(AdminUnit, AdminUnit.id == Observation.admin_unit_id)
@@ -269,6 +273,7 @@ def _climate(session: Session, unit: AdminUnit) -> ProfileSectionOut:
         .join(DatasetVariable, DatasetVariable.id == Observation.variable_id)
         .where(
             Observation.admin_unit_id == unit.id,
+            Observation.is_demo == unit.is_demo,
             Dataset.slug == reg.CLIMATE_SLUG,
             DatasetVariable.code.in_(CLIMATE),
             Observation.value.is_not(None),
@@ -319,6 +324,7 @@ def _irrigation(session: Session, unit: AdminUnit) -> ProfileItemOut:
         .join(Crop, Crop.id == WaterBalanceRecord.crop_id)
         .where(
             WaterBalanceRecord.admin_unit_id == unit.id,
+            WaterBalanceRecord.is_demo == unit.is_demo,
             WaterBalanceRecord.record_kind == "seasonal_irrigation",
             WaterBalanceRecord.gross_irrigation_mm.is_not(None),
             Dataset.slug == reg.WATER_SLUG,
@@ -349,6 +355,7 @@ def _flood_peak(session: Session, unit: AdminUnit) -> ProfileItemOut:
         .join(Dataset, Dataset.id == HazardExposureRecord.dataset_id)
         .where(
             HazardExposureRecord.admin_unit_id == unit.id,
+            HazardExposureRecord.is_demo == unit.is_demo,
             HazardExposureRecord.hazard_type == HazardType.FLOOD_EXPOSURE,
             HazardExposureRecord.exposed_cropland_ha.is_not(None),
             Dataset.slug == reg.FLOOD_SLUG,
@@ -378,6 +385,7 @@ def _latest_price(session: Session, unit: AdminUnit) -> ProfileItemOut:
         .join(Dataset, Dataset.id == MarketPrice.dataset_id)
         .where(
             MarketPrice.admin_unit_id == unit.id,
+            MarketPrice.is_demo == unit.is_demo,
             MarketPrice.commodity_code == reg.RICE_COMMODITY,
             MarketPrice.price_stage == PriceStage.RETAIL,
             MarketPrice.value.is_not(None),
@@ -405,7 +413,11 @@ def _soil(session: Session, unit: AdminUnit) -> ProfileSectionOut:
     soil = session.scalars(
         select(SoilProfile)
         .join(Dataset, Dataset.id == SoilProfile.dataset_id)
-        .where(SoilProfile.admin_unit_id == unit.id, Dataset.slug == reg.SOIL_SLUG)
+        .where(
+            SoilProfile.admin_unit_id == unit.id,
+            SoilProfile.is_demo == unit.is_demo,
+            Dataset.slug == reg.SOIL_SLUG,
+        )
         .order_by(SoilProfile.depth_interval)
         .limit(1)
     ).one_or_none()

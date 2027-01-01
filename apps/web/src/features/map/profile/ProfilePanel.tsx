@@ -71,11 +71,11 @@ export function ProfilePanel({
           >
             {t("openCrops")}
           </Link>
-          <Link href={`/reports/district/${encodeURIComponent(unit.code)}`} className={linkButton}>
+          <Link href={`/reports/district/${encodeURIComponent(unit.code)}?bv=${encodeURIComponent(unit.boundary_version)}`} className={linkButton}>
             {t("exportPdf")}
           </Link>
           <a
-            href={`/api/v1/reports/district/${encodeURIComponent(unit.code)}/markdown`}
+            href={`/api/v1/reports/district/${encodeURIComponent(unit.code)}/markdown?boundary_version=${encodeURIComponent(unit.boundary_version)}`}
             download={`bdtwin-district-${unit.code}.md`}
             className={linkButton}
           >

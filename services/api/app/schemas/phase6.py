@@ -143,6 +143,7 @@ class DistrictResultsOut(ApiModel):
     scenario_id: int
     status: SimulationRunStatus
     boundary_version: str | None
+    is_demo: bool = Field(description="True when the run used synthetic demo data")
     data_nature: DataNature = DataNature.SCENARIO
     supports_causal_claims: bool = False
     districts: list[DistrictResultOut]
@@ -155,6 +156,7 @@ class SimulationRunOut(ApiModel):
     districts_done: int | None = Field(default=None, description="Finished, failed ones included")
     districts_failed: int | None = None
     national_null_reason: str | None = None
+    is_demo: bool = Field(description="True when the run used synthetic demo data")
     scenario_id: int
     scenario_slug: str
     scenario_name: str
@@ -191,6 +193,7 @@ class ScenarioSummaryOut(ApiModel):
     id: int
     scope: ScenarioScope
     boundary_version: str | None
+    is_demo: bool = Field(description="True for a scenario on synthetic demo boundaries")
     slug: str
     name: str
     description: str | None = None

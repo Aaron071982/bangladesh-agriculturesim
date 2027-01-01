@@ -60,6 +60,7 @@ const run = (over: object = {}) =>
     requested_role: "policy_analyst",
     data_nature: "scenario",
     is_hypothetical: true,
+    is_demo: false,
     supports_causal_claims: false,
     parameters: {},
     assumptions: [],
@@ -99,6 +100,7 @@ const scenario = (over: object = {}) =>
     created_at: "2026-01-01T00:00:00Z",
     data_nature: "scenario",
     is_hypothetical: true,
+    is_demo: false,
     latest_run_id: null,
     latest_run_status: null,
     ...over,
@@ -111,6 +113,7 @@ const json = (data: unknown, status = 200) =>
 
 const gets: string[] = [];
 const posts: Record<string, unknown>[] = [];
+const postUrls: string[] = [];
 let answers: (id: number) => Response | Promise<Response>;
 let onPost: () => Response;
 
@@ -133,6 +136,7 @@ describe("Scenario Lab runs", () => {
     window.localStorage.clear();
     gets.length = 0;
     posts.length = 0;
+    postUrls.length = 0;
     setOption.mockReset();
     answers = () => json(run());
     onPost = () => json({ scenario: scenario(), run: run({ status: "queued" }) });
@@ -140,6 +144,7 @@ describe("Scenario Lab runs", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === "POST") {
+          postUrls.push(String(input));
           posts.push(JSON.parse(String(init.body)) as Record<string, unknown>);
           return onPost();
         }
@@ -245,6 +250,59 @@ describe("Scenario Lab runs", () => {
     fireEvent.click(screen.getByTestId("run-scenario-btn"));
     await pass(10);
     expect(posts[0]).toMatchObject({ scope: "all_districts", admin_code: null });
+  });
+
+  describe("a saved scenario that is reopened", () => {
+    const COSTS = {
+      baseline_farm_gate_price_bdt_kg: 41,
+      baseline_fertilizer_cost_bdt_ha: 20000,
+      baseline_other_input_cost_bdt_ha: 90000,
+    };
+    const old = () =>
+      scenario({ boundary_version: "v0", parameters: { ...scenario().parameters, ...COSTS } });
+    const reopen = (saved = old()) => {
+      show(null, [saved]);
+      fireEvent.click(screen.getByRole("button", { name: /Saved plan/ }));
+    };
+    const submit = async () => {
+      fireEvent.click(screen.getByTestId("run-scenario-btn"));
+      await pass(10);
+    };
+
+    it("runs as it is when nothing was changed", async () => {
+      onPost = () => json(run({ id: 12, status: "queued" }));
+      reopen();
+      await submit();
+      expect(postUrls).toEqual(["/api/v1/scenarios/1/runs"]);
+      expect(screen.getByRole("button", { name: /Saved plan/ })).toHaveTextContent("queued");
+    });
+
+    it("keeps its boundaries and cost assumptions in a changed copy", async () => {
+      reopen();
+      expect(screen.getByText(/made for boundaries v0/)).toBeInTheDocument();
+      fireEvent.change(screen.getByLabelText(/Scenario title/), { target: { value: "Changed" } });
+      await submit();
+      expect(postUrls).toEqual(["/api/v1/scenarios?boundary_version=v0"]);
+      expect(posts[0]!.parameters).toMatchObject({ ...COSTS, temp_delta_c: 2 });
+    });
+
+    it("moves to the current boundaries only when asked", async () => {
+      reopen();
+      fireEvent.click(screen.getByRole("button", { name: /Use the current boundaries/ }));
+      await submit();
+      expect(postUrls).toEqual(["/api/v1/scenarios"]);
+      expect(posts[0]!.parameters).not.toHaveProperty("baseline_farm_gate_price_bdt_kg");
+    });
+
+    it("names a district that the current boundaries do not have", () => {
+      reopen(scenario({ scope: "single", scope_code: "OLD1", scope_name_en: "Old district", boundary_version: "v0" }));
+      expect(screen.getByLabelText("Geography")).toHaveDisplayValue(/Old district/);
+    });
+  });
+
+  it("marks a run on synthetic data", () => {
+    show(run({ ...DONE, is_demo: true }));
+    expect(screen.getByText(/Demo · synthetic/)).toBeInTheDocument();
   });
 
   it("explains that another batch is running", async () => {

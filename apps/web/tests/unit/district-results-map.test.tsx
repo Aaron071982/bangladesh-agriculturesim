@@ -67,6 +67,7 @@ const RESULTS = {
   boundary_version: "v7",
   data_nature: "scenario",
   supports_causal_claims: false,
+  is_demo: false,
   districts: [
     district(1, "Alpha"),
     district(2, "Beta", { outputs: outputs({ scenario_value: 97, delta_value: -3, delta_pct: -3, spans_zero: true, upper_95: 104 }) }),
@@ -104,6 +105,22 @@ describe("district results map", () => {
         String(input).includes("/scenarios/runs/4/districts") ? json({ data: RESULTS, meta }) : json({}, 404),
       ),
     );
+  });
+
+  it("marks results of synthetic data, and only those", async () => {
+    const view = await show();
+    expect(screen.queryByText(/Demo · synthetic/)).not.toBeInTheDocument();
+    view.unmount();
+    clearHeld();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/districts") ? json({ data: { ...RESULTS, is_demo: true }, meta }) : json({}, 404),
+      ),
+    );
+    await show();
+    expect(await screen.findByText(/Demo · synthetic/)).toBeInTheDocument();
+    expect(engine.props.layers[0]).toMatchObject({ isDemo: true });
   });
 
   it("opens on the change in production, in tonnes, in the boundaries of the run", async () => {

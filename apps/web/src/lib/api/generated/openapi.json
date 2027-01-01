@@ -2127,6 +2127,11 @@
             "title": "Districts",
             "type": "array"
           },
+          "is_demo": {
+            "description": "True when the run used synthetic demo data",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
           "run_id": {
             "title": "Run Id",
             "type": "integer"
@@ -2149,6 +2154,7 @@
           "scenario_id",
           "status",
           "boundary_version",
+          "is_demo",
           "data_nature",
           "supports_causal_claims",
           "districts"
@@ -7609,6 +7615,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_demo": {
+            "description": "True for a scenario on synthetic demo boundaries",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
           "is_hypothetical": {
             "title": "Is Hypothetical",
             "type": "boolean"
@@ -7678,6 +7689,7 @@
           "id",
           "scope",
           "boundary_version",
+          "is_demo",
           "slug",
           "name",
           "description",
@@ -8104,6 +8116,11 @@
             "title": "Id",
             "type": "integer"
           },
+          "is_demo": {
+            "description": "True when the run used synthetic demo data",
+            "title": "Is Demo",
+            "type": "boolean"
+          },
           "is_hypothetical": {
             "default": true,
             "title": "Is Hypothetical",
@@ -8232,6 +8249,7 @@
           "districts_done",
           "districts_failed",
           "national_null_reason",
+          "is_demo",
           "scenario_id",
           "scenario_slug",
           "scenario_name",

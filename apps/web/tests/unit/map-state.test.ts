@@ -81,11 +81,11 @@ describe("map URL state", () => {
     expect(serializeMapSearchParams(state).toString()).toBe(query);
   });
 
-  it("falls back to defaults for unusable colouring parameters", () => {
+  it("keeps an unknown metric or period to be named, and drops other unusable parameters", () => {
     const state = parseMapSearchParams(
       new URLSearchParams("metric=../x&period=<b>&level=country&cls=jenks&pin=A,A,b%20d,B,C,D"),
     );
-    expect(state).toMatchObject({ metric: null, period: null, level: null, classMethod: "quantile" });
+    expect(state).toMatchObject({ metric: "../x", period: "<b>", level: null, classMethod: "quantile" });
     expect(state.pins).toEqual(["A", "B", "C"]);
   });
 });

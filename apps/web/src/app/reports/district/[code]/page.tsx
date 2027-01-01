@@ -16,11 +16,14 @@ function fmt(v: number | null | undefined, digits = 2): string {
 
 export default async function DistrictReportPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ code: string }>;
+  searchParams: Promise<{ bv?: string | string[] }>;
 }) {
   const { code } = await params;
-  const res = await getDistrictReport(code);
+  const { bv } = await searchParams;
+  const res = await getDistrictReport(code, typeof bv === "string" ? bv : undefined);
   if (!res.ok) {
     if (res.status === 404) notFound();
     return <ErrorNotice failure={res} what={`district report for ${code}`} />;
@@ -34,7 +37,7 @@ export default async function DistrictReportPage({
       <PageHeader
         title={`District Profile: ${r.admin_name_en}${r.admin_name_bn ? ` (${r.admin_name_bn})` : ""}`}
         description={`P-Code ${r.admin_code} · Division: ${r.division_name_en ?? "Unknown"} · Boundary release: ${r.boundary_version} · Generated ${r.generated_at.slice(0, 19).replace("T", " ")} UTC`}
-        actions={<ReportActions code={r.admin_code} />}
+        actions={<ReportActions code={r.admin_code} boundaryVersion={r.boundary_version} />}
       />
 
       <section className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">

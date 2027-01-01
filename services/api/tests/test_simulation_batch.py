@@ -334,6 +334,19 @@ def test_ingestion_between_children_does_not_change_inputs(data: MetricData) -> 
     assert _outputs(db, max(latest)) != expected
 
 
+@pytest.mark.parametrize("district", ["DEMO-A1", None])
+def test_checksums_of_a_single_run_match_its_inputs(data: MetricData, district: str | None) -> None:
+    db = data.db
+    run_id = _request(db, _scenario(db, ScenarioScope.SINGLE, district))
+    for dataset in data.datasets.values():  # new data arrives before the run starts
+        dataset.checksum_sha256 = "b" * 64
+    db.commit()
+    _drain(db, [run_id])
+    run = _run(db, run_id)
+    assert run.status is SimulationRunStatus.SUCCEEDED
+    assert set(run.dataset_checksums.values()) == {"b" * 64}
+
+
 def test_baseline_checksums_match_inputs_used(data: MetricData) -> None:
     db = data.db
     parent_id = _request(db)
@@ -580,13 +593,16 @@ def test_owner_connection_loss_releases_the_claim(
     queued = process_run(db, parent_id)
     paused = _Paused(monkeypatch, queued[0])
     try:
-        db.execute(
+        owners = db.scalars(
             text(
-                "SELECT pg_terminate_backend(pid) FROM pg_locks "
-                "WHERE locktype = 'advisory' AND database = "
+                "SELECT pid FROM pg_locks WHERE locktype = 'advisory' AND granted "
+                "AND classid = :lock_class AND objid = :run_id AND database = "
                 "(SELECT oid FROM pg_database WHERE datname = current_database())"
-            )
-        )
+            ),
+            {"lock_class": simulation_batch.RUN_LOCK_CLASS, "run_id": queued[0]},
+        ).all()
+        assert len(owners) == 1  # only the paused worker may be cut off
+        db.execute(text("SELECT pg_terminate_backend(:pid)"), {"pid": owners[0]})
         db.commit()
         _drain(db, queued)
         done = _outputs(db, queued[0])
@@ -711,7 +727,7 @@ def test_artifact_sync_keeps_batches_visible(
 # --- API -------------------------------------------------------------------------------------
 
 ALL_DISTRICTS = {"name": "Everywhere", "crop_code": "rice_boro", "scope": "all_districts"}
-ALL_NAMES = ("All 64 districts (run separately)", "সকল ৬৪ জেলা (আলাদাভাবে চালানো)")
+ALL_NAMES = ("All demo districts (run separately)", "সকল ডেমো জেলা (আলাদাভাবে চালানো)")
 
 
 def _districts(client: TestClient, run_id: int) -> dict[str, Any]:
@@ -729,10 +745,13 @@ def test_all_district_scenario_end_to_end(data: MetricData, client: TestClient) 
     assert (scenario["scope"], scenario["boundary_version"]) == ("all_districts", "demo-grid-v1")
     assert (scenario["scope_name_en"], scenario["scope_name_bn"]) == ALL_NAMES
     assert (run["scope_name_en"], run["scope_name_bn"]) == ALL_NAMES
+    assert (scenario["is_demo"], run["is_demo"]) == (True, True)
     assert run["run_kind"] == "batch"
     assert [run[f"districts_{k}"] for k in ("total", "done", "failed")] == [4, 4, 0]
 
+    assert "SYNTHETIC DEMO DATA" in client.get(f"/api/v1/scenarios/runs/{run['id']}/brief").text
     body = _districts(client, run["id"])
+    assert body["is_demo"] is True
     assert body["boundary_version"] == "demo-grid-v1"
     assert [d["admin_code"] for d in body["districts"]] == [
         "DEMO-A1",
@@ -829,7 +848,7 @@ def test_deferred_scenarios_can_be_told_apart(data: MetricData, client: TestClie
     rows = client.get("/api/v1/scenarios").json()["data"]
     assert [(r["scope"], r["scope_name_en"], r["latest_run_id"]) for r in rows] == [
         ("all_districts", ALL_NAMES[0], None),
-        ("single", "National (all 64 districts)", None),
+        ("single", "National (demo districts)", None),
     ]
 
 

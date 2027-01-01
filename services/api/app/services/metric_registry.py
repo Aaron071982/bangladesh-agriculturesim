@@ -102,6 +102,12 @@ class MetricValues:
     is_demo: bool
 
 
+def same_kind(model: Any) -> ColumnElement[bool]:
+    """Synthetic rows belong to synthetic units only, and real rows to real ones."""
+    matches: ColumnElement[bool] = model.is_demo == AdminUnit.is_demo
+    return matches
+
+
 def _record_source(
     model: Any, value: InstrumentedAttribute[float | None], slug: str, *where: ColumnElement[bool]
 ) -> Source:
@@ -112,7 +118,13 @@ def _record_source(
             select(model.period_label)
             .join(AdminUnit, AdminUnit.id == model.admin_unit_id)
             .join(Dataset, Dataset.id == model.dataset_id)
-            .where(*scope.units(), Dataset.slug == slug, value.is_not(None), *where)
+            .where(
+                *scope.units(),
+                same_kind(model),
+                Dataset.slug == slug,
+                value.is_not(None),
+                *where,
+            )
             .group_by(model.period_label)
             .order_by(func.max(model.period_start).desc())
         )
@@ -125,6 +137,7 @@ def _record_source(
             .join(Dataset, Dataset.id == model.dataset_id)
             .where(
                 *scope.units(),
+                same_kind(model),
                 Dataset.slug == slug,
                 model.period_label == period,
                 value.is_not(None),
@@ -166,6 +179,7 @@ def _heat_source() -> Source:
             .join(Dataset, Dataset.id == WaterBalanceRecord.dataset_id)
             .where(
                 *scope.units(),
+                same_kind(WaterBalanceRecord),
                 Dataset.slug == WATER_SLUG,
                 WaterBalanceRecord.record_kind == "monthly_drought",
                 WaterBalanceRecord.heat_stress_months.is_not(None),
@@ -218,6 +232,7 @@ def rice_price_changes(
         .join(Dataset, Dataset.id == MarketPrice.dataset_id)
         .where(
             *scope.units(),
+            same_kind(MarketPrice),
             Dataset.slug == PRICE_SLUG,
             MarketPrice.commodity_code == commodity,
             MarketPrice.price_stage == PriceStage.RETAIL,
@@ -274,7 +289,12 @@ def _landscape(code: str, slug: str) -> Source:
             )
             .join(AdminUnitMetric, AdminUnitMetric.admin_unit_id == AdminUnit.id)
             .join(Dataset, Dataset.id == AdminUnitMetric.dataset_id)
-            .where(*scope.units(), Dataset.slug == slug, AdminUnitMetric.metric_code == code)
+            .where(
+                *scope.units(),
+                same_kind(AdminUnitMetric),
+                Dataset.slug == slug,
+                AdminUnitMetric.metric_code == code,
+            )
         )
         return list(scope.session.execute(stmt).tuples())
 
@@ -520,7 +540,7 @@ def metric_values(
     else:
         fallback = "No data is loaded for this metric."
     codes = _unit_codes(scope)
-    citation, is_demo = dataset_facts(session, {metric.dataset_slug}).get(
+    citation, _ = dataset_facts(session, {metric.dataset_slug}).get(
         metric.dataset_slug, (None, False)
     )
     return MetricValues(
@@ -535,5 +555,5 @@ def metric_values(
             if code not in reading.values
         },
         citation=citation,
-        is_demo=is_demo,
+        is_demo=bv.is_demo,
     )

@@ -5,7 +5,7 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { Selector } from "@astryxdesign/core/Selector";
 
 import { AstryxTheme } from "@/components/ui/AstryxTheme";
-import { DataNatureBadge } from "@/components/ui/Badges";
+import { DataNatureBadge, DemoBadge } from "@/components/ui/Badges";
 import type { ClassifyMethod } from "@/features/map/choropleth";
 import { ChoroplethLegend, UNCERTAIN_SWATCH } from "@/features/map/controls/ChoroplethLegend";
 import { MapTooltip } from "@/features/map/controls/MapTooltip";
@@ -86,6 +86,7 @@ export function DistrictResultsMap({ runId }: { runId: number }) {
   const hasInterval = shown.some((o) => o.lower_95 !== null);
 
   const version = results.data?.boundary_version;
+  const isDemo = results.data?.is_demo ?? false;
   const layers = useMemo(
     (): MapLayerDescriptor[] =>
       version
@@ -97,13 +98,13 @@ export function DistrictResultsMap({ runId }: { runId: number }) {
               sourcePath: `/spatial/tiles/admin-boundaries/${encodeURIComponent(version)}/{z}/{x}/{y}`,
               datasetSlug: "admin-boundaries",
               dataNature: "reference",
-              isDemo: false,
+              isDemo,
               visible: true,
               opacity: 1,
             },
           ]
         : [],
-    [version],
+    [version, isDemo],
   );
 
   if (results.status === "error") {
@@ -157,8 +158,16 @@ export function DistrictResultsMap({ runId }: { runId: number }) {
           <h3 id="district-results-title" className="text-base font-semibold text-slate-900">
             {t("simResultsTitle")}
           </h3>
-          <DataNatureBadge nature="scenario" label={t("natureScenario")} />
+          <span className="flex flex-wrap gap-1.5">
+            {isDemo && <DemoBadge />}
+            <DataNatureBadge nature="scenario" label={t("natureScenario")} />
+          </span>
         </div>
+        {results.error && (
+          <p role="alert" className="text-sm text-red-800">
+            {t("mapRefreshFailed", { message: results.error })}
+          </p>
+        )}
         <CoefficientNote />
         <div className="flex flex-wrap items-end gap-3">
           <Selector

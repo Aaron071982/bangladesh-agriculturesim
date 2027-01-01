@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PrintButton } from "@/components/ui/PrintButton";
-import { DataNatureBadge } from "@/components/ui/Badges";
+import { DataNatureBadge, DemoBadge } from "@/components/ui/Badges";
 import { CoefficientNote, CorrelatedErrorsNote, DeltaText } from "@/features/scenarios/RunNotes";
 import { getSimulationRun } from "@/lib/api/endpoints";
 
@@ -46,6 +46,7 @@ export default async function ScenarioBriefReportPage({
       <header className="border-b border-slate-200 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <DataNatureBadge nature="scenario" />
+          {run.is_demo && <DemoBadge />}
           <span className="font-mono text-xs text-slate-600">
             Run #{run.id} · {run.scenario_slug}
           </span>

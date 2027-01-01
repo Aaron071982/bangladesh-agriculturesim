@@ -116,6 +116,7 @@ def _drought_and_heat_alerts(
         .where(
             WaterBalanceRecord.record_kind == "monthly_drought",
             WaterBalanceRecord.admin_unit_id.in_(list(units_by_id.keys())),
+            WaterBalanceRecord.is_demo.in_({u.is_demo for u in units_by_id.values()}),
         )
         .order_by(WaterBalanceRecord.period_start.desc())
     ).all()
@@ -185,6 +186,7 @@ def _flood_alerts(
         .where(
             HazardExposureRecord.hazard_type == HazardType.FLOOD_EXPOSURE,
             HazardExposureRecord.admin_unit_id.in_(list(units_by_id.keys())),
+            HazardExposureRecord.is_demo.in_({u.is_demo for u in units_by_id.values()}),
             HazardExposureRecord.exposed_cropland_ha.is_not(None),
         )
         .order_by(HazardExposureRecord.exposed_cropland_ha.desc())
@@ -226,7 +228,10 @@ def _flood_alerts(
 def _price_alerts(
     session: Session, units_by_id: dict[int, AdminUnit]
 ) -> list[EarlyWarningAlertOut]:
-    """Latest price against the same calendar month a year earlier; no pair, no alert."""
+    """Latest price against the same calendar month a year earlier; no pair, no alert.
+
+    Prices are only compared within one provider's series.
+    """
     alerts: list[EarlyWarningAlertOut] = []
     if not units_by_id:
         return alerts
@@ -238,12 +243,14 @@ def _price_alerts(
             MarketPrice.value.is_not(None),
         )
     ).all()
-    by_unit: dict[int, dict[date, MarketPrice]] = defaultdict(dict)
+    series: dict[tuple[int, int, str, str], dict[date, MarketPrice]] = defaultdict(dict)
     for row in rows:
-        if row.admin_unit_id is not None:
-            by_unit[row.admin_unit_id][row.period_start.replace(day=1)] = row
+        uid = row.admin_unit_id
+        if uid is not None and row.is_demo == units_by_id[uid].is_demo:
+            key = (uid, row.dataset_id, row.currency, row.unit)
+            series[key][row.period_start.replace(day=1)] = row
 
-    for uid, months in by_unit.items():
+    for (uid, dataset_id, *_), months in series.items():
         month = max(months)
         latest = months[month]
         prior = months.get(month.replace(year=month.year - 1))
@@ -258,7 +265,7 @@ def _price_alerts(
             sev: AlertSeverity = "critical" if pct >= 18.0 else "warning"
             alerts.append(
                 EarlyWarningAlertOut(
-                    alert_id=f"price-{u.code}-{latest.period_label}",
+                    alert_id=f"price-{u.code}-{dataset_id}-{latest.period_label}",
                     category="price_surge",
                     severity=sev,
                     admin_code=u.code,

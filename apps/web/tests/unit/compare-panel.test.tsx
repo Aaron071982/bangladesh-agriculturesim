@@ -138,6 +138,17 @@ describe("comparison", () => {
     expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["4", "No verified data", "Title of rice"]);
   });
 
+  it("warns when kept figures could not be checked", async () => {
+    show(["D1", "D2"]).unmount();
+    const first = show(["D1", "D2"]);
+    await screen.findByRole("row", { name: /Boro rice yield/ });
+    first.unmount();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })));
+    show(["D1", "D2"]);
+    expect(screen.getByRole("row", { name: /Boro rice yield/ })).toBeInTheDocument();
+    expect((await screen.findAllByText(/Could not check for newer values/)).length).toBeGreaterThan(0);
+  });
+
   it("says which area could not be loaded, and lets it be removed", async () => {
     show(["D1", "XX"]);
     const head = await screen.findByRole("columnheader", { name: /XX.*could not be loaded/ });

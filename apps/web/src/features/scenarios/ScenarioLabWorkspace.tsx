@@ -5,12 +5,13 @@ import Link from "next/link";
 import type * as echarts from "echarts";
 
 import { ProvenanceChart } from "@/components/charts/EChart";
-import { DataNatureBadge } from "@/components/ui/Badges";
+import { DataNatureBadge, DemoBadge } from "@/components/ui/Badges";
 import { formatValue } from "@/features/map/format";
 import { browserPost } from "@/lib/api/browser";
 import {
   envelope,
   scenarioCreateSchema,
+  simulationRunSchema,
   type AdminUnit,
   type Crop,
   type ScenarioSummary,
@@ -25,6 +26,9 @@ import { isActive, useSimulationRun } from "./useSimulationRun";
 /** Choices of area besides the districts. The first runs on one national baseline. */
 const NATIONAL = "NATIONAL";
 const ALL_DISTRICTS = "ALL_DISTRICTS";
+
+/** The choice of area that stands for a saved scenario. */
+const areaOf = (s: ScenarioSummary) => (s.scope === "all_districts" ? ALL_DISTRICTS : s.scope_code);
 
 interface PresetSpec {
   id: string;
@@ -110,7 +114,7 @@ interface Props {
 }
 
 export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initialRun, initialError = null }: Props) {
-  const { t, formatPlaceName } = useLocale();
+  const { t, locale, formatPlaceName } = useLocale();
   const deltaText = useDeltaText();
   const [scenarios, setScenarios] = useState<ScenarioSummary[]>(initialScenarios);
   const { run: activeRun, statuses, show: showRun, open: openRun, hasStalled, checkAgain } = useSimulationRun(initialRun);
@@ -133,8 +137,17 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
   const [subsidyPct, setSubsidyPct] = useState<number>(15);
   const [priceShock, setPriceShock] = useState<number>(0);
   const [seed, setSeed] = useState<number>(20261228);
+  /** The saved scenario in the builder. A copy keeps its boundaries and the costs not shown here. */
+  const [origin, setOrigin] = useState<ScenarioSummary | null>(null);
+
+  /** The reopened scenario is about a district that the current boundaries do not have. */
+  const hasOldDistrict =
+    origin !== null &&
+    ![NATIONAL, ALL_DISTRICTS].includes(areaOf(origin)) &&
+    !districts.some((d) => d.code === origin.scope_code);
 
   const applyPreset = (p: PresetSpec) => {
+    setOrigin(null);
     setName(p.name);
     setAdminCode(
       p.adminCode === "NATIONAL" || districts.some((d) => d.code === p.adminCode)
@@ -157,8 +170,9 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
       const value = scenario.parameters[key];
       if (typeof value === "number") set(value);
     };
+    setOrigin(scenario);
     setName(scenario.name);
-    setAdminCode(scenario.scope === "all_districts" ? ALL_DISTRICTS : scenario.scope_code);
+    setAdminCode(areaOf(scenario));
     setCropCode(scenario.crop_code);
     setTargetPeriod(scenario.target_period_label);
     number("rainfall_delta_pct", setRainfallDelta);
@@ -173,22 +187,46 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
     ev.preventDefault();
     setSubmitting(true);
     setErrorMsg(null);
+    const controls = {
+      rainfall_delta_pct: rainfallDelta,
+      temp_delta_c: tempDelta,
+      irrigation_efficiency_target: effTarget,
+      irrigated_area_change_pct: areaDelta,
+      fertilizer_subsidy_pct: subsidyPct,
+      farm_gate_price_shock_pct: priceShock,
+    };
+    const isUnchanged =
+      origin !== null &&
+      name.trim() === origin.name &&
+      adminCode === areaOf(origin) &&
+      cropCode === origin.crop_code &&
+      targetPeriod === origin.target_period_label &&
+      Object.entries(controls).every(([key, value]) => origin.parameters[key] === value);
+    // One that records no boundaries cannot run itself; it becomes a new scenario on current ones.
+    if (isUnchanged && origin.boundary_version !== null) {
+      const res = await browserPost(`/scenarios/${origin.id}/runs`, { seed }, envelope(simulationRunSchema));
+      setSubmitting(false);
+      if (!res.ok) {
+        setErrorMsg(res.status === 409 ? t("simBatchBusy") : res.message);
+        return;
+      }
+      const run = res.data.data;
+      setScenarios((prev) =>
+        prev.map((s) => (s.id === origin.id ? { ...s, latest_run_id: run.id, latest_run_status: run.status } : s)),
+      );
+      showRun(run);
+      return;
+    }
+    const version = origin?.boundary_version;
     const res = await browserPost(
-      "/scenarios",
+      version ? `/scenarios?${new URLSearchParams({ boundary_version: version })}` : "/scenarios",
       {
         name: name.trim() || "Custom Policy Scenario",
         scope: adminCode === ALL_DISTRICTS ? "all_districts" : "single",
         admin_code: adminCode === NATIONAL || adminCode === ALL_DISTRICTS ? null : adminCode,
         crop_code: cropCode,
         target_period_label: targetPeriod,
-        parameters: {
-          rainfall_delta_pct: rainfallDelta,
-          temp_delta_c: tempDelta,
-          irrigation_efficiency_target: effTarget,
-          irrigated_area_change_pct: areaDelta,
-          fertilizer_subsidy_pct: subsidyPct,
-          farm_gate_price_shock_pct: priceShock,
-        },
+        parameters: { ...origin?.parameters, ...controls },
         seed,
         run_immediately: true,
       },
@@ -349,6 +387,28 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
             ))}
           </div>
 
+          {origin && (
+            <div role="status" className="space-y-1.5 rounded border border-slate-200 bg-slate-50 p-2.5 text-xs text-slate-800">
+              <p>
+                {origin.boundary_version
+                  ? t("simReopened", { name: origin.name, version: origin.boundary_version })
+                  : t("simReopenedNoVersion", { name: origin.name })}
+              </p>
+              {origin.boundary_version && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (hasOldDistrict) setAdminCode(NATIONAL);
+                    setOrigin(null);
+                  }}
+                  className="font-semibold text-brand-800 underline"
+                >
+                  {t("simReopenedClear")}
+                </button>
+              )}
+            </div>
+          )}
+
           <label className="block text-xs">
             <span className="font-semibold text-slate-700">Scenario title</span>
             <input
@@ -371,7 +431,14 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                 className="mt-1 w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900"
               >
                 <option value={NATIONAL}>National (one combined baseline)</option>
-                <option value={ALL_DISTRICTS}>{t("simAllDistricts")}</option>
+                <option value={ALL_DISTRICTS}>
+                  {t("simAllDistricts", { count: formatValue(districts.length, locale) })}
+                </option>
+                {origin && hasOldDistrict && (
+                  <option value={origin.scope_code}>
+                    {formatPlaceName(origin.scope_name_en, origin.scope_name_bn).label} ({origin.scope_code})
+                  </option>
+                )}
                 {districts.map((d) => {
                   const fmt = formatPlaceName(d.name_en, d.name_bn);
                   return (
@@ -606,6 +673,7 @@ export function ScenarioLabWorkspace({ crops, districts, initialScenarios, initi
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <DataNatureBadge nature="scenario" />
+                    {activeRun.is_demo && <DemoBadge />}
                     <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700">
                       Run #{activeRun.id} · {activeRun.status}
                       {activeRun.execution_ms != null ? ` (${activeRun.execution_ms} ms)` : ""}

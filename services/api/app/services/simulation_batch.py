@@ -231,12 +231,16 @@ def _fan_out(session: Session, parent: SimulationRun) -> list[int]:
 def _execute(session: Session, run: SimulationRun) -> list[int]:
     run_id, attempts, started = run.id, run.attempts, time.perf_counter()
     district = run.run_kind is SimulationRunKind.DISTRICT
+    checksums: dict[str, str] | None = None
     try:
+        if not district:  # the inputs and their checksums must come from one moment
+            session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         scenario = session.get_one(Scenario, run.scenario_id)
         if district:
             baseline = _stored_baseline(run)
         else:
             baseline = resolve_baseline(session, scenario, scenario.admin_unit_id)
+            checksums = dataset_checksums(session)
         params = SimParameters(**scenario.parameters)
         unit_id = run.admin_unit_id or scenario.admin_unit_id
         seed = run.seed
@@ -248,7 +252,13 @@ def _execute(session: Session, run: SimulationRun) -> list[int]:
             ]
             result["food_security_risk"] = None
         _succeed(
-            session, run_id, unit_id, result, started=started, baseline=dataclasses.asdict(baseline)
+            session,
+            run_id,
+            unit_id,
+            result,
+            started=started,
+            baseline=dataclasses.asdict(baseline),
+            checksums=checksums,
         )
     except Exception as exc:
         session.rollback()
@@ -294,13 +304,19 @@ def _succeed(
     *,
     started: float,
     baseline: dict[str, Any],
+    checksums: dict[str, str] | None,
 ) -> bool:
-    """Write the outputs and the final status together, once."""
+    """Write the outputs and the final status together, once.
+
+    `checksums` are those of the datasets the baseline was read from, if it was read just now.
+    """
     run = _unfinished(session, run_id)
     if run is None:
         return False
     _store_result(session, run, unit_id, result, started)
     run.baseline_json, run.baseline_sha256 = baseline, _pack(baseline)
+    if checksums is not None:
+        run.dataset_checksums = checksums
     session.commit()
     return True
 
