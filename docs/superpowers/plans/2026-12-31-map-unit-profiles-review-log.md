@@ -543,3 +543,7 @@ Runner result: `/private/tmp/claude-501/s/906163114432/scratchpad/r5/claudex-oqh
 | I-22 | Accepted | Confirmed: the web proxy drops `If-None-Match`. Task 6 forwards it with a proxy test; Task 14 tests the 304 path |
 
 **Status: not approved.** The round limit ended on REVISE. The I-22 revision has not been reviewed by Codex. Building needs the user's decision.
+
+## Build decision (2027-01-01)
+
+The user was told that the plan is not approved by Codex and that the I-22 revision is unreviewed, was offered a sixth round, and answered "go ahead". The build proceeds as a recorded user override on the unreviewed-spec path. The plan is still **not approved**. Claude builds; a fresh Codex session inspects the final code against the pre-build commit.
