@@ -1,4 +1,10 @@
+/* Must stay first: a layer's rank is fixed by the first line that names it. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/theme-neutral/theme.css";
 
 /* Design tokens. Primary green follows the Bangladesh national flag (#006A4E); the flag red is
    reserved for alerts. All text/background pairs below meet WCAG 2.1 AA contrast. */
